@@ -65,6 +65,17 @@ dt{color:var(--mute)}dd{margin:0}
 .cam .c{padding:12px 16px}
 .cam .c b{font-size:20px}
 .cam p{margin:6px 0 0;font-size:15px;color:var(--mute)}
+.hist{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 0 8px;margin-top:12px}
+.hist figure{flex:0 0 46%;max-width:220px;margin:0;scroll-snap-align:start}
+.hist button{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#000;cursor:pointer}
+.hist img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.hist figcaption{font-size:13px;color:var(--mute);margin-top:4px}
+.hist figcaption b{color:var(--ink);font-weight:600}
+.view{position:fixed;inset:0;z-index:20;background:rgba(0,8,16,.94);display:flex;flex-direction:column;justify-content:center;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+.view img{width:100%;max-height:75vh;object-fit:contain}
+.view p{text-align:center;margin:12px 0}
+.view .row{display:flex;gap:10px;justify-content:center}
+.view button{min-height:44px;min-width:88px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:500 16px Outfit,sans-serif}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
@@ -92,7 +103,7 @@ const SPOTS=[['wipeout','Wipeout'],['shores','La Jolla Shores'],['windansea','Wi
 const short={wipeout:'Wipeout',shores:'Shores',windansea:'Windansea'};
 const col=s=>{s=Math.max(1,Math.min(5,+s||1));const t=(s-1)/4;return `hsl(${Math.round(22+t*168)} ${Math.round(48+t*22)}% ${Math.round(40+t*14)}%)`};
 const fmtNum=n=>Number.isInteger(+n)?String(n):(+n).toFixed(1);
-let D=null,spot=(()=>{try{return localStorage.getItem('dive-spot')||'wipeout'}catch{return 'wipeout'}})(),selDate=null;
+let HIST=[],VI=0,D=null,spot=(()=>{try{return localStorage.getItem('dive-spot')||'wipeout'}catch{return 'wipeout'}})(),selDate=null;
 const localISO=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 function ago(iso){const m=(Date.now()-new Date(iso))/6e4;if(!(m>=0))return'';if(m<60)return Math.round(m)+' min ago';const h=m/60;if(h<36)return Math.round(h)+' h ago';return Math.round(h/24)+' days ago'}
 function when(iso){const d=new Date(iso);return d.toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})}
@@ -119,9 +130,12 @@ function render(){
     <p class="notes">${esc(r.notes)}</p></article>`).join(''):'<p class="mute">No days for this spot in the latest forecast.</p>'}</div>`;
   if((D.alerts||[]).length)h+=`<h2>Things to watch</h2><div class="alerts">${D.alerts.map(a=>`<div class="al"><b>${esc(a.kind)}</b>${esc(a.text)}</div>`).join('')}</div>`;
   const c=D.cam||{};
-  if(c.at){h+=`<h2>Scripps Pier cam</h2><div class="cam">${typeof c.image==='string'&&c.image.startsWith('data:image/')?`<img src="${esc(c.image)}" alt="Underwater frame from the Scripps Pier cam" loading="lazy">`:''}
+  if(c.at){h+=`<h2>Scripps Pier cam</h2><div class="cam">${typeof c.image==='string'&&c.image.startsWith('data:image/')?`<img src="${esc(c.image)}" alt="Underwater frame from the Scripps Pier cam" loading="lazy">`:(typeof c.img==='string'&&/^cam\/\d{4}-\d{2}-\d{2}\.jpg$/.test(c.img)?`<img src="${esc(c.img)}" alt="Underwater frame from the Scripps Pier cam" loading="lazy">`:'')}
     <div class="c"><b>${c.vis_low_ft!=null?esc(c.vis_low_ft)+'–'+esc(c.vis_high_ft)+' ft':'No estimate (dark frame)'}</b> <span class="mute small">at ${esc(when(c.at))} · not used in ratings yet</span>
     ${c.pilings?`<p>${esc(c.pilings)}</p>`:''}${c.water?`<p>${esc(c.water)}</p>`:''}</div></div>`;}
+  const hist=(D.cam_history||[]).filter(x=>x.img&&/^cam\/\d{4}-\d{2}-\d{2}\.jpg$/.test(x.img)).reverse();
+  if(hist.length){h+=`${c.at?'':'<h2>Scripps Pier cam</h2>'}<h2 style="font-size:18px;margin-top:20px">Past mornings <span class="mute small">(${hist.length})</span></h2><div class="hist">${hist.map((x,i)=>`<figure><button data-cam="${i}" aria-label="Open the ${esc(x.date)} frame"><img src="${esc(x.img)}" alt="" loading="lazy"></button><figcaption><b>${esc(new Date(x.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}</b> · ${x.vis_low_ft!=null?esc(x.vis_low_ft)+'–'+esc(x.vis_high_ft)+' ft':'dark'}</figcaption></figure>`).join('')}</div>`}
+  HIST=hist;
   if((D.buoys||[]).length)h+=`<h2>Buoys</h2><div class="scroll"><table><thead><tr><th>Station</th><th class="n">Swell</th><th class="n">24 h ago</th><th class="n">Period</th><th class="n">From</th><th class="n">Water</th><th>Read</th></tr></thead><tbody>${D.buoys.map(b=>`<tr><td>${esc(b.station)} ${esc(b.name)}<br><span class="mute small">${esc(b.near)}</span></td><td class="n">${esc(b.hs_ft)} ft</td><td class="n">${esc(b.hs_24h_ft)} ft</td><td class="n">${esc(b.tp_s)} s</td><td class="n">${esc(b.dp_deg)}°</td><td class="n">${esc(b.sst_f)}°F</td><td>${esc(when(b.at))}</td></tr>`).join('')}</tbody></table></div>`;
   const tr=D.track||[];
   if(tr.length)h+=`<h2>Track record</h2><p class="mute small" style="margin-top:-4px">Your logged dives vs that morning's forecast.</p><div class="scroll"><table><thead><tr><th>Date</th><th>Spot</th><th class="n">You saw</th><th class="n">Forecast</th><th class="n">Your rating</th><th class="n">Ours</th></tr></thead><tbody>${tr.slice(0,20).map(t=>{
@@ -138,7 +152,12 @@ function header(){
   $('stale').hidden=hrs<30;
   if(hrs>=30)$('stale').textContent=`This forecast is from ${when(g)} — today's update hasn't arrived yet${navigator.onLine?'':' (you look offline)'}.`;
 }
+function showCam(i){VI=(i+HIST.length)%HIST.length;const x=HIST[VI];let v=$('view');if(!v){v=document.createElement('div');v.id='view';v.className='view';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');document.body.appendChild(v)}
+  v.innerHTML=`<img src="${esc(x.img)}" alt="Scripps Pier cam frame, ${esc(x.date)}"><p><b>${esc(new Date(x.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))}</b><br><span class="mute">${x.vis_low_ft!=null?'Estimated '+esc(x.vis_low_ft)+'–'+esc(x.vis_high_ft)+' ft':'No estimate'}${x.at?' · '+esc(new Date(x.at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})):''}</span></p><div class="row"><button data-v="-1" aria-label="Newer">‹ Newer</button><button data-v="0">Close</button><button data-v="1" aria-label="Older">Older ›</button></div>`;v.hidden=false;v.querySelector('[data-v="0"]').focus()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const d=+b.dataset.v;if(d)showCam(VI+d);else $('view').hidden=true});
+document.addEventListener('keydown',e=>{const v=$('view');if(!v||v.hidden)return;if(e.key==='Escape')v.hidden=true;if(e.key==='ArrowRight')showCam(VI+1);if(e.key==='ArrowLeft')showCam(VI-1)});
 $('app').addEventListener('click',e=>{
+  const cb=e.target.closest('[data-cam]');if(cb){showCam(+cb.dataset.cam);return}
   const t=e.target.closest('[data-spot]');if(t){spot=t.dataset.spot;selDate=null;try{localStorage.setItem('dive-spot',spot)}catch{}render();return}
   const g=e.target.closest('[data-go]');if(g){const [s,d]=g.dataset.go.split('|');spot=s;selDate=d;try{localStorage.setItem('dive-spot',spot)}catch{}render();document.getElementById('d-'+d)?.scrollIntoView({behavior:'smooth',block:'start'})}
 });

@@ -6,6 +6,7 @@ Run by the daily dive forecast task after it writes its dashboard files:
 
 <scratchpad> holds outlook.json, summary.json, alerts.json, buoys.json,
 cam.json, sources.json, forecast_log.json, cam_log.json (any may be missing).
+It also saves each pier cam frame as dive/cam/<date>.jpg (staged with git add).
 <observations_dir> holds the dashboard's "observations" documents (one JSON
 file each, as ArtifactData list out_dir writes them); it may be missing.
 """
@@ -50,8 +51,42 @@ for o in sorted(obs, key=lambda o: (o["date"], o["spot_id"]), reverse=True):
     track.append(dict(o, spot=f.get("spot"), fc_vis_ft=f.get("vis_ft"), fc_low_ft=f.get("vis_low_ft"),
                       fc_high_ft=f.get("vis_high_ft"), fc_score=f.get("score")))
 
-# Pier cam history without the images (keeps the file small); the latest frame is kept below.
-cam_hist = [{k: c.get(k) for k in ("date", "at", "vis_low_ft", "vis_high_ft")} for c in clog][-60:]
+# Pier cam history: every saved frame becomes its own picture, dive/cam/<date>.jpg, next to
+# the data folder (written once, never changed), and forecast.json lists them without the image data.
+import base64, re, subprocess
+dive_dir = os.path.dirname(os.path.dirname(os.path.abspath(out)))
+cam_dir = os.path.join(dive_dir, "cam")
+os.makedirs(cam_dir, exist_ok=True)
+frames = {c.get("date"): c for c in clog if c.get("date")}
+if cam.get("image") and cam.get("at"):
+    today = summary.get("generated_at", "")[:10]
+    run_day = (clog[-1].get("date") if clog else None) or today
+    frames.setdefault(run_day, {"date": run_day, "at": cam.get("at"), "vis_low_ft": cam.get("vis_low_ft"),
+                                "vis_high_ft": cam.get("vis_high_ft"), "image": cam.get("image")})
+new_files, cam_hist = [], []
+for day in sorted(frames):
+    c = frames[day]
+    row = {k: c.get(k) for k in ("date", "at", "vis_low_ft", "vis_high_ft")}
+    img = c.get("image")
+    path = os.path.join(cam_dir, f"{day}.jpg")
+    if isinstance(img, str) and re.match(r"^data:image/jpe?g;base64,", img) and re.match(r"^\d{4}-\d{2}-\d{2}$", day):
+        if not os.path.exists(path):
+            open(path, "wb").write(base64.b64decode(img.split(",", 1)[1]))
+            new_files.append(path)
+    if os.path.exists(path):
+        row["img"] = f"cam/{day}.jpg"
+    cam_hist.append(row)
+# Point today's cam card at its saved picture instead of repeating the image data.
+if cam.get("image") and cam_hist and cam_hist[-1].get("img") and cam_hist[-1].get("at") == cam.get("at"):
+    cam = {k: v for k, v in cam.items() if k != "image"}
+    cam["img"] = cam_hist[-1]["img"]
+if new_files:
+    # Stage the new frames so the task's commit of forecast.json includes them.
+    try:
+        subprocess.run(["git", "-C", dive_dir, "add", "--", *new_files], check=True)
+    except Exception as e:
+        print("could not git-add the new cam frames:", e)
+print(f"pier cam: {len(new_files)} new frame(s) saved and staged in dive/cam (commit them with forecast.json)")
 
 data = {
     "generated_at": summary.get("generated_at") or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
