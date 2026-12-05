@@ -17,6 +17,7 @@
 /* Bench Log — standalone version of the Claude artifact. Data lives on this device (localStorage) with file backup/import. */
 :root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#121212);--card:light-dark(#fff,#1c1c1c);--ink:light-dark(#141414,#efede8);--mute:light-dark(#6a6863,#9b9892);--line:light-dark(#dcdad4,#2e2e2e);--red:#d7262b;--red2:light-dark(#fbe4e4,#3a1516);--steel:light-dark(#3a3d40,#c9ccd0)}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;letter-spacing:.01em}
 h1{font-size:40px;line-height:1.05;margin:0}
@@ -169,7 +170,7 @@ button:disabled{opacity:.5;cursor:default}
       <button type="button" id="pick">Import from file</button>
       <input type="file" id="file" accept=".json,application/json,text/plain" hidden>
     </div>
-    <label for="paste" style="margin-top:14px">Or paste a backup here (from the Claude Bench Log's "Copy all workouts" button)</label>
+    <label for="paste" style="margin-top:14px">Or paste a backup here (from the Claude Bench Log's copy buttons — one part at a time is fine)</label>
     <textarea id="paste" placeholder='[{"date":"2026-12-01","sets":[{"w":225,"r":5}],"note":""}]'></textarea>
     <div class="row" style="margin-top:10px"><button type="button" id="imp">Import pasted backup</button></div>
     <p class="status" id="bkMsg" style="margin-top:10px"></p>
@@ -355,14 +356,25 @@ $('dl').onclick=()=>{
 };
 $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(backupText());markBackup();$('bkMsg').textContent='Copied '+workouts.length+' workouts. Paste them somewhere safe.'}catch{$('bkMsg').textContent="Couldn't copy — use Download backup instead."}};
 function importText(txt){
-  let data;try{data=JSON.parse(txt)}catch{$('bkMsg').textContent="That doesn't look like a Bench Log backup.";return}
+  let data=null,cut=false;
+  try{data=JSON.parse(txt)}catch{const r=salvage(txt);data=r.items;cut=r.cut}
   if(data&&!Array.isArray(data))data=data.workouts||data.docs||[];
   const inc=clean(Array.isArray(data)?data.map(d=>d&&d.data&&!d.date?{id:d.id,...d.data}:d):[]);
-  if(!inc.length){$('bkMsg').textContent='No workouts found in that backup.';return}
+  if(!inc.length){$('bkMsg').textContent="Couldn't find any workouts in that text. Make sure you pasted the whole copy.";return}
   const byId=new Map(workouts.map(w=>[w.id,w]));let added=0,updated=0;
   for(const w of inc){byId.has(w.id)?updated++:added++;byId.set(w.id,w)}
-  if(persist([...byId.values()])){$('bkMsg').textContent=`Imported: ${added} new, ${updated} updated. You now have ${workouts.length} workouts.`;$('paste').value=''}
+  if(persist([...byId.values()])){$('bkMsg').textContent=`Imported: ${added} new, ${updated} updated. You now have ${workouts.length} workouts.`+(cut?' The pasted text looked cut off, so anything after that point didn\'t come through — copy and import the next part too.':'');$('paste').value=''}
   else $('bkMsg').textContent="Couldn't save the import — phone storage refused.";
+}
+function salvage(t){
+  const items=[];let depth=0,inStr=false,escp=false,start=-1;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(inStr){if(escp)escp=false;else if(c==='\\')escp=true;else if(c==='"')inStr=false;continue}
+    if(c==='"'){inStr=true;continue}
+    if(c==='{'){if(depth===0)start=i;depth++}
+    else if(c==='}'&&depth>0){depth--;if(depth===0&&start>=0){try{items.push(JSON.parse(t.slice(start,i+1)))}catch{}start=-1}}
+  }
+  return{items,cut:depth>0||inStr};
 }
 $('imp').onclick=()=>importText($('paste').value);
 $('pick').onclick=()=>$('file').click();
