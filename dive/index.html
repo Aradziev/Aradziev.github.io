@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dive Forecast</title>
+<meta name="theme-color" content="#08263a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dive">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Dive Forecast — phone app for the daily San Diego shore-dive visibility forecast.
+   One deep-water theme; mask yellow accent; score colours run murky brown → clear aqua. */
+:root{--bg:#06182a;--bg2:#0b2740;--card:#0f2f4c;--line:rgba(220,240,255,.13);--ink:#e9f4fb;--mute:#9db6c8;--acc:#f5c828;
+--s1:#8a5a3c;--s2:#b8792f;--s3:#c9b23a;--s4:#3fae8f;--s5:#36c6e0;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-padding-top:64px}
+body{margin:0;background:linear-gradient(180deg,#0a3350 0,var(--bg) 420px);background-color:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px 40px}
+h1{font-size:34px;line-height:1.05;margin:0;font-weight:700}
+h2{font-size:22px;margin:30px 0 12px;font-weight:600}
+.mute{color:var(--mute)}.small{font-size:14px}
+a{color:var(--acc)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:20px 0 6px}
+.stale{background:#5a2a1c;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:15px}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:10px}
+.hero b{font-size:21px;font-weight:600;display:block;line-height:1.25}
+.hero p{margin:6px 0 0;color:var(--mute)}
+.grid{display:grid;grid-template-columns:7.2em repeat(var(--n),minmax(0,1fr));gap:5px;margin-top:14px;font-size:14px}
+.grid .h{color:var(--mute);text-align:center;font-size:13px;white-space:nowrap}
+.grid .sp{align-self:center;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{border:0;border-radius:9px;min-height:40px;font:600 17px Outfit,sans-serif;color:#06182a;cursor:pointer}
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;padding:10px 0;margin-top:18px;background:var(--bg)}
+.tabs button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:500 15px Outfit,sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#1a1400;font-weight:600}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.days{display:grid;gap:12px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.day.sel{border-color:var(--acc)}
+.dh{display:flex;align-items:center;gap:14px}
+.badge{flex:none;width:58px;height:58px;border-radius:14px;display:grid;place-items:center;font-size:26px;font-weight:700;color:#06182a;line-height:1}
+.badge small{display:block;font-size:11px;font-weight:500;margin-top:-6px}
+.dh .t{flex:1}
+.dh .d{font-size:20px;font-weight:600}
+.dh .v{color:var(--mute);font-size:15px}
+.pill{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:2px}
+.pill.Low{background:#1d5a49;color:#c8f5e3}.pill.Medium{background:#6b5418;color:#ffe9a8}.pill.High{background:#6e2a22;color:#ffd2c8}
+.best{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(245,200,40,.1);border-left:3px solid var(--acc)}
+.best b{font-size:19px;white-space:nowrap}
+.best span{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+dl{display:grid;grid-template-columns:4.2em 1fr;gap:4px 10px;margin:12px 0 0;font-size:15px}
+dt{color:var(--mute)}dd{margin:0}
+.notes{margin:10px 0 0;font-size:15px;line-height:1.5}
+.alerts{display:grid;gap:8px}
+.al{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px}
+.al b{color:var(--acc);font-weight:600;margin-right:6px}
+.cam{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.cam img{display:block;width:100%;height:auto;background:#000}
+.cam .c{padding:12px 16px}
+.cam .c b{font-size:20px}
+.cam p{margin:6px 0 0;font-size:15px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mute);font-weight:500}
+td.n,th.n{text-align:right}
+.miss.up{color:#7fe0b6}.miss.dn{color:#ff9f8a}
+.src{font-size:14px;color:var(--mute);margin:0;padding-left:18px}
+.src li{margin:4px 0}
+.foot{margin-top:28px;font-size:14px;color:var(--mute)}
+.load{padding:60px 0;text-align:center;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>Dive forecast</h1><span class="mute small" id="upd">Loading…</span></div>
+  <div id="stale" hidden class="stale"></div>
+  <div id="app"><p class="load">Loading the latest forecast…</p></div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SPOTS=[['wipeout','Wipeout'],['shores','La Jolla Shores'],['windansea','Windansea']];
+const short={wipeout:'Wipeout',shores:'Shores',windansea:'Windansea'};
+const col=s=>{s=Math.max(1,Math.min(5,+s||1));const t=(s-1)/4;return `hsl(${Math.round(22+t*168)} ${Math.round(48+t*22)}% ${Math.round(40+t*14)}%)`};
+const fmtNum=n=>Number.isInteger(+n)?String(n):(+n).toFixed(1);
+let D=null,spot=(()=>{try{return localStorage.getItem('dive-spot')||'wipeout'}catch{return 'wipeout'}})(),selDate=null;
+const localISO=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+function ago(iso){const m=(Date.now()-new Date(iso))/6e4;if(!(m>=0))return'';if(m<60)return Math.round(m)+' min ago';const h=m/60;if(h<36)return Math.round(h)+' h ago';return Math.round(h/24)+' days ago'}
+function when(iso){const d=new Date(iso);return d.toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})}
+
+function render(){
+  const out=D.outlook||[],today=localISO();
+  const days=[...new Set(out.map(r=>r.date))].sort().filter(d=>d>=today);
+  const byKey=new Map(out.map(r=>[r.spot_id+'|'+r.date,r]));
+  const dayLabel=d=>(out.find(r=>r.date===d)||{}).day||d;
+  const s=D.summary||{};
+  let h=`<div class="hero"><b>${esc(s.headline||'No forecast yet')}</b>${s.takeaway?`<p>${esc(s.takeaway)}</p>`:''}</div>`;
+  if(days.length){
+    h+=`<div class="grid" style="--n:${days.length}" role="table" aria-label="Visibility rating by spot and day"><div></div>${days.map(d=>`<div class="h">${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}<br>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</div>`).join('')}`;
+    for(const [id] of SPOTS){h+=`<div class="sp">${esc(short[id])}</div>`+days.map(d=>{const r=byKey.get(id+'|'+d);return r?`<button class="chip" style="background:${col(r.score)}" data-go="${id}|${esc(d)}" aria-label="${esc(short[id])} ${esc(r.day)}: ${esc(fmtNum(r.score))} out of 5">${esc(fmtNum(r.score))}</button>`:'<div></div>'}).join('')}
+    h+='</div><p class="mute small" style="margin:6px 0 0">Visibility only, 1 = under 5 ft · 5 = 25 ft+. Tap a number for that day.</p>';
+  }
+  h+=`<div class="tabs" role="tablist">${SPOTS.map(([id,n])=>`<button role="tab" data-spot="${id}" aria-selected="${id===spot}">${esc(short[id])}</button>`).join('')}</div>`;
+  const rows=out.filter(r=>r.spot_id===spot&&r.date>=today).sort((a,b)=>a.date<b.date?-1:1);
+  h+=`<div class="days">${rows.length?rows.map(r=>`<article class="day${r.date===selDate?' sel':''}" id="d-${esc(r.date)}">
+    <div class="dh"><div class="badge" style="background:${col(r.score)}">${esc(fmtNum(r.score))}<small>/5</small></div>
+    <div class="t"><div class="d">${esc(r.day)}</div><div class="v">${esc(r.vis_ft)} ft visibility<span class="pill ${esc(r.surge)}">${esc(r.surge)} surge</span></div></div></div>
+    ${r.best_time?`<div class="best">Best time <b>${esc(r.best_time)}</b><span>${esc(r.best_time_why||'')}</span></div>`:''}
+    <dl><dt>Swell</dt><dd>${esc(r.swell)}</dd><dt>Wind</dt><dd>${esc(r.wind)}</dd></dl>
+    <p class="notes">${esc(r.notes)}</p></article>`).join(''):'<p class="mute">No days for this spot in the latest forecast.</p>'}</div>`;
+  if((D.alerts||[]).length)h+=`<h2>Things to watch</h2><div class="alerts">${D.alerts.map(a=>`<div class="al"><b>${esc(a.kind)}</b>${esc(a.text)}</div>`).join('')}</div>`;
+  const c=D.cam||{};
+  if(c.at){h+=`<h2>Scripps Pier cam</h2><div class="cam">${typeof c.image==='string'&&c.image.startsWith('data:image/')?`<img src="${esc(c.image)}" alt="Underwater frame from the Scripps Pier cam" loading="lazy">`:''}
+    <div class="c"><b>${c.vis_low_ft!=null?esc(c.vis_low_ft)+'–'+esc(c.vis_high_ft)+' ft':'No estimate (dark frame)'}</b> <span class="mute small">at ${esc(when(c.at))} · not used in ratings yet</span>
+    ${c.pilings?`<p>${esc(c.pilings)}</p>`:''}${c.water?`<p>${esc(c.water)}</p>`:''}</div></div>`;}
+  if((D.buoys||[]).length)h+=`<h2>Buoys</h2><div class="scroll"><table><thead><tr><th>Station</th><th class="n">Swell</th><th class="n">24 h ago</th><th class="n">Period</th><th class="n">From</th><th class="n">Water</th><th>Read</th></tr></thead><tbody>${D.buoys.map(b=>`<tr><td>${esc(b.station)} ${esc(b.name)}<br><span class="mute small">${esc(b.near)}</span></td><td class="n">${esc(b.hs_ft)} ft</td><td class="n">${esc(b.hs_24h_ft)} ft</td><td class="n">${esc(b.tp_s)} s</td><td class="n">${esc(b.dp_deg)}°</td><td class="n">${esc(b.sst_f)}°F</td><td>${esc(when(b.at))}</td></tr>`).join('')}</tbody></table></div>`;
+  const tr=D.track||[];
+  if(tr.length)h+=`<h2>Track record</h2><p class="mute small" style="margin-top:-4px">Your logged dives vs that morning's forecast.</p><div class="scroll"><table><thead><tr><th>Date</th><th>Spot</th><th class="n">You saw</th><th class="n">Forecast</th><th class="n">Your rating</th><th class="n">Ours</th></tr></thead><tbody>${tr.slice(0,20).map(t=>{
+      const seen=t.vis_low_ft!=null?(t.vis_low_ft===t.vis_high_ft?t.vis_low_ft:t.vis_low_ft+'–'+t.vis_high_ft)+' ft':'—';
+      let miss='';if(t.vis_low_ft!=null&&t.fc_low_ft!=null){const m=((+t.vis_low_ft+ +t.vis_high_ft)-(+t.fc_low_ft+ +t.fc_high_ft))/2;miss=` <span class="miss ${m>=0?'up':'dn'}">${m>=0?'+':''}${fmtNum(Math.round(m*2)/2)}</span>`}
+      return `<tr><td>${esc(new Date(t.date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</td><td>${esc(short[t.spot_id]||t.spot||t.spot_id)}</td><td class="n">${esc(seen)}${miss}</td><td class="n">${t.fc_vis_ft?esc(t.fc_vis_ft)+' ft':'—'}</td><td class="n">${t.score!=null?esc(fmtNum(t.score)):'—'}</td><td class="n">${t.fc_score!=null?esc(fmtNum(t.fc_score)):'—'}</td></tr>`}).join('')}</tbody></table></div>`;
+  if((D.sources||[]).length)h+=`<h2>Sources</h2><ul class="src">${D.sources.map(x=>`<li>${esc(x.source)} — ${esc(x.issued)} <span>(${esc(x.via)})</span></li>`).join('')}</ul>`;
+  h+=`<p class="foot">Forecast by Claude, updated every morning around 7 AM. Log your dives on the <a href="https://claude.ai/artifact/7PYS73XknZPNjoMDtBnUV8">full dashboard</a>.</p>`;
+  $('app').innerHTML=h;
+}
+function header(){
+  const g=D.generated_at;$('upd').textContent=g?'Updated '+ago(g):'';
+  const hrs=g?(Date.now()-new Date(g))/36e5:99;
+  $('stale').hidden=hrs<30;
+  if(hrs>=30)$('stale').textContent=`This forecast is from ${when(g)} — today's update hasn't arrived yet${navigator.onLine?'':' (you look offline)'}.`;
+}
+$('app').addEventListener('click',e=>{
+  const t=e.target.closest('[data-spot]');if(t){spot=t.dataset.spot;selDate=null;try{localStorage.setItem('dive-spot',spot)}catch{}render();return}
+  const g=e.target.closest('[data-go]');if(g){const [s,d]=g.dataset.go.split('|');spot=s;selDate=d;try{localStorage.setItem('dive-spot',spot)}catch{}render();document.getElementById('d-'+d)?.scrollIntoView({behavior:'smooth',block:'start'})}
+});
+async function load(){
+  try{
+    const r=await fetch('data/forecast.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error(r.status);
+    D=await r.json();try{localStorage.setItem('dive-last',JSON.stringify(D))}catch{}
+  }catch(err){
+    if(!D){try{D=JSON.parse(localStorage.getItem('dive-last')||'null')}catch{}}
+    if(!D){$('app').innerHTML='<p class="load">Couldn\'t load the forecast. Check your connection and reopen the app.</p>';$('upd').textContent='';return}
+  }
+  header();render();
+}
+load();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+setInterval(()=>D&&header(),60000);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
