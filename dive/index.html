@@ -57,6 +57,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 dl{display:grid;grid-template-columns:4.2em 1fr;gap:4px 10px;margin:12px 0 0;font-size:15px}
 dt{color:var(--mute)}dd{margin:0}
 .notes{margin:10px 0 0;font-size:15px;line-height:1.5}
+.wip{margin:10px 0 0;padding:9px 12px;border-radius:10px;background:rgba(245,200,40,.12);border-left:3px solid var(--acc);font-size:14px;line-height:1.45}
+.wip b{color:var(--acc);font-weight:600}
 .alerts{display:grid;gap:8px}
 .al{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px}
 .al b{color:var(--acc);font-weight:600;margin-right:6px}
@@ -118,7 +120,7 @@ function render(){
   if(days.length){
     h+=`<div class="grid" style="--n:${days.length}" role="table" aria-label="Visibility rating by spot and day"><div></div>${days.map(d=>`<div class="h">${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}<br>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</div>`).join('')}`;
     for(const [id] of SPOTS){h+=`<div class="sp">${esc(short[id])}</div>`+days.map(d=>{const r=byKey.get(id+'|'+d);return r?`<button class="chip" style="background:${col(r.score)}" data-go="${id}|${esc(d)}" aria-label="${esc(short[id])} ${esc(r.day)}: ${esc(fmtNum(r.score))} out of 5">${esc(fmtNum(r.score))}</button>`:'<div></div>'}).join('')}
-    h+='</div><p class="mute small" style="margin:6px 0 0">Visibility only, 1 = under 5 ft · 5 = 25 ft+. Tap a number for that day.</p>';
+    h+='</div><p class="mute small" style="margin:6px 0 0">Visibility only, 1 = under 5 ft · 5 = 25 ft+. Tap a number for that day.</p><p class="wip" role="note"><b>Work in progress:</b> these visibility numbers are still being calibrated against logged dives and can be off by a band or more. Treat them as a rough guide, and log your dives to help tune them.</p>';
   }
   h+=`<div class="tabs" role="tablist">${SPOTS.map(([id,n])=>`<button role="tab" data-spot="${id}" aria-selected="${id===spot}">${esc(short[id])}</button>`).join('')}</div>`;
   const rows=out.filter(r=>r.spot_id===spot&&r.date>=today).sort((a,b)=>a.date<b.date?-1:1);
