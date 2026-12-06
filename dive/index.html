@@ -47,12 +47,24 @@ a{color:var(--link)}
 .block .meta b{display:block;font-weight:800;font-size:17px;line-height:1.15}
 .block .meta small{font-size:12px;opacity:.85}
 .block p{color:var(--fg);opacity:.9;font-size:14px;line-height:1.45;margin:12px 0 0}
-.grid{display:grid;grid-template-columns:7.2em repeat(var(--n),minmax(0,4.5em));justify-content:start;gap:5px;margin-top:14px;font-size:14px}
+.grid{display:grid;grid-template-columns:2.2em repeat(var(--n),minmax(0,6em));justify-content:start;gap:5px;margin-top:14px;font-size:14px}
 .grid .h{color:var(--mute);text-align:center;font-size:13px;white-space:nowrap}
 .grid .sp{align-self:center;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip{border:0;border-radius:10px;min-height:40px;font:800 17px Manrope,sans-serif;cursor:pointer}
+.chip{border:0;border-radius:10px;min-height:50px;font:800 17px Manrope,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 2px;line-height:1.1}
+.chip small{font:600 10.5px Manrope,sans-serif;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.tabs button small{font-size:11px;font-weight:600;opacity:.75}
+.rk{color:var(--mute);font-weight:700}
+.tag{display:inline-block;margin-top:5px;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--bg2)}
+.tag.ok{color:#7fe0b6}.tag.lim{color:#ffd27a}.tag.no{color:#ff9f8a}
+details.all{margin-top:12px;background:var(--card);border-radius:18px;padding:12px 16px}
+details.all summary{cursor:pointer;font-weight:700;min-height:28px;list-style-position:inside}
+details.all ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+details.all li{display:flex;gap:12px;align-items:flex-start}
+details.all .sc{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:800}
+details.all li p{margin:3px 0 0;font-size:14px;color:var(--mute)}
+details.all .tag{margin-left:6px;margin-top:0}
 .tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;padding:10px 0;margin-top:18px;background:var(--bg)}
-.tabs button{flex:1;min-height:44px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:700 15px Manrope,sans-serif;cursor:pointer}
+.tabs button{flex:1;min-height:48px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:700 15px Manrope,sans-serif;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 button:focus-visible{outline:3px solid var(--link);outline-offset:2px}
 .days{display:grid;gap:12px}
@@ -150,20 +162,30 @@ function render(){
       <div class="meta"><div><b>${esc(best.vis_ft)} ft</b><small>Visibility</small></div><div><b>${esc(best.surge||'—')}</b><small>Surge</small></div><div><b>${esc(t?t[1]:(best.best_time||'—'))}</b><small>Best time${t?', '+t[2]:''}</small></div></div>
       ${s.takeaway?`<p>${esc(s.takeaway)}</p>`:''}</section>`;
   } else h=`<div class="hero"><b>${esc(s.headline||'No forecast yet')}</b>${s.takeaway?`<p>${esc(s.takeaway)}</p>`:''}</div>`;
+  // Each day's beaches, best first: the forecast's rank 1-3 when given, otherwise by score, then calmer surge.
+  const SG={Low:0,Medium:1,High:2};
+  const ranked=d=>{const rs=fut.filter(r=>r.date===d);const top=rs.filter(r=>+r.rank>=1&&+r.rank<=3).sort((x,y)=>x.rank-y.rank);
+    const rest=rs.filter(r=>!top.includes(r)).sort((x,y)=>(+y.score||0)-(+x.score||0)||(SG[x.surge]??1)-(SG[y.surge]??1));return [...top,...rest]};
+  const name=r=>r.best_beach?`${r.spot} (${r.best_beach})`:r.spot;
+  const shortName=r=>r.short||r.best_beach||short[r.spot_id]||r.spot;
+  const SPEAR={yes:['ok','Spearfishing OK'],limited:['lim','Spear: pelagics only'],no:['no','No take (reserve)']};
+  const tag=r=>SPEAR[r.spear]?`<span class="tag ${SPEAR[r.spear][0]}">${SPEAR[r.spear][1]}</span>`:'';
+  if(!days.includes(selDate))selDate=days[0]||null;
   if(days.length){
-    h+=`<div class="grid" style="--n:${days.length}" role="table" aria-label="Visibility rating by spot and day"><div></div>${days.map(d=>`<div class="h">${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}<br>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</div>`).join('')}`;
-    for(const [id] of SPOTS){h+=`<div class="sp">${esc(short[id])}</div>`+days.map(d=>{const r=byKey.get(id+'|'+d);return r?`<button class="chip" style="background:${col(r.score)};color:${ink(r.score)}" data-go="${id}|${esc(d)}" aria-label="${esc(short[id])} ${esc(r.day)}: ${esc(fmtNum(r.score))} out of 5">${esc(fmtNum(r.score))}</button>`:'<div></div>'}).join('')}
-    h+='</div><p class="mute small" style="margin:6px 0 0">Visibility only, 1 Poor (under 5 ft) · 2 Fair · 3 Good · 4 Great · 5 Epic (25 ft+). Tap a number for that day.</p><p class="wip" role="note"><b>Work in progress:</b> these visibility numbers are still being calibrated against logged dives and can be off by a band or more. Treat them as a rough guide, and log your dives to help tune them.</p>';
+    h+=`<h2>Top 3 beaches by day</h2><div class="grid" style="--n:${days.length}" role="table" aria-label="Top three beaches for each day"><div></div>${days.map(d=>`<div class="h">${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}<br>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</div>`).join('')}`;
+    for(const k of [0,1,2]){h+=`<div class="sp">#${k+1}</div>`+days.map(d=>{const r=ranked(d)[k];return r?`<button class="chip" style="background:${col(r.score)};color:${ink(r.score)}" data-day="${esc(d)}" aria-label="${esc(r.day)} number ${k+1}: ${esc(name(r))}, ${esc(fmtNum(r.score))} out of 5"><span>${esc(fmtNum(r.score))}</span><small>${esc(shortName(r))}</small></button>`:'<div></div>'}).join('')}
+    h+='</div><p class="mute small" style="margin:6px 0 0">Ranked by expected visibility: 1 Poor (under 5 ft) · 2 Fair · 3 Good · 4 Great · 5 Epic (25 ft+). Tap a day for details.</p><p class="wip" role="note"><b>Work in progress:</b> these visibility numbers are still being calibrated against logged dives and can be off by a band or more. Treat them as a rough guide, and log your dives to help tune them.</p>';
   }
-  h+=`<div class="tabs" role="tablist">${SPOTS.map(([id,n])=>`<button role="tab" data-spot="${id}" aria-selected="${id===spot}">${esc(short[id])}</button>`).join('')}</div>`;
-  const rows=out.filter(r=>r.spot_id===spot&&r.date>=today).sort((a,b)=>a.date<b.date?-1:1);
-  h+=`<div class="days">${rows.length?rows.map(r=>`<article class="day${r.date===selDate?' sel':''}" id="d-${esc(r.date)}">
+  h+=`<div class="tabs" role="tablist">${days.map(d=>`<button role="tab" data-day="${esc(d)}" aria-selected="${d===selDate}"><span>${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}</span><small>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</small></button>`).join('')}</div>`;
+  const list=selDate?ranked(selDate):[];
+  h+=`<div class="days">${list.length?list.slice(0,3).map((r,i)=>`<article class="day">
     <div class="dh"><div class="badge" style="background:${col(r.score)};color:${ink(r.score)}">${esc(fmtNum(r.score))}<small>/5</small></div>
-    <div class="t"><div class="d">${esc(r.day)}</div><div class="v">${esc(r.vis_ft)} ft visibility<span class="pill ${esc(r.surge)}">${esc(r.surge)} surge</span></div></div></div>
-    ${r.best_beach?`<div class="best">Best beach <b>${esc(r.best_beach)}</b><span>${esc(r.best_beach_why||'')}</span></div>`:''}
+    <div class="t"><div class="d"><span class="rk">#${i+1}</span> ${esc(name(r))}</div><div class="v">${esc(r.vis_ft)} ft visibility<span class="pill ${esc(r.surge)}">${esc(r.surge)} surge</span></div>${tag(r)}</div></div>
+    ${(r.why||r.best_beach_why)?`<div class="best">Why here <span>${esc(r.why||r.best_beach_why)}</span></div>`:''}
     ${r.best_time?`<div class="best">Best time <b>${esc(r.best_time)}</b><span>${esc(r.best_time_why||'')}</span></div>`:''}
-    <dl><dt>Swell</dt><dd>${esc(r.swell)}</dd><dt>Wind</dt><dd>${esc(r.wind)}</dd></dl>
-    <p class="notes">${esc(r.notes)}</p></article>`).join(''):'<p class="mute">No days for this spot in the latest forecast.</p>'}</div>`;
+    ${r.swell||r.wind?`<dl>${r.swell?`<dt>Swell</dt><dd>${esc(r.swell)}</dd>`:''}${r.wind?`<dt>Wind</dt><dd>${esc(r.wind)}</dd>`:''}</dl>`:''}
+    ${r.notes?`<p class="notes">${esc(r.notes)}</p>`:''}</article>`).join(''):'<p class="mute">No beaches in the latest forecast.</p>'}</div>`;
+  if(list.length>3)h+=`<details class="all"><summary>See all ${list.length} beaches for ${esc(dayLabel(selDate))}</summary><ol>${list.map(r=>`<li><span class="sc" style="background:${col(r.score)};color:${ink(r.score)}">${esc(fmtNum(r.score))}</span><div><b>${esc(name(r))}</b> <span class="mute small">${esc(r.vis_ft)} ft · ${esc(r.surge)} surge</span>${tag(r)}${(r.why||r.best_beach_why)?`<p>${esc(r.why||r.best_beach_why)}</p>`:''}</div></li>`).join('')}</ol></details>`;
   if((D.alerts||[]).length)h+=`<h2>Things to watch</h2><div class="alerts">${D.alerts.map(a=>`<div class="al"><b>${esc(a.kind)}</b>${esc(a.text)}</div>`).join('')}</div>`;
   const c=D.cam||{};
   if(c.at){h+=`<h2>Scripps Pier cam</h2><div class="cam">${typeof c.image==='string'&&c.image.startsWith('data:image/')?`<img src="${esc(c.image)}" alt="Underwater frame from the Scripps Pier cam" loading="lazy">`:(typeof c.img==='string'&&/^cam\/\d{4}-\d{2}-\d{2}\.jpg$/.test(c.img)?`<img src="${esc(c.img)}" alt="Underwater frame from the Scripps Pier cam" loading="lazy">`:'')}
@@ -194,8 +216,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b
 document.addEventListener('keydown',e=>{const v=$('view');if(!v||v.hidden)return;if(e.key==='Escape')v.hidden=true;if(e.key==='ArrowRight')showCam(VI+1);if(e.key==='ArrowLeft')showCam(VI-1)});
 $('app').addEventListener('click',e=>{
   const cb=e.target.closest('[data-cam]');if(cb){showCam(+cb.dataset.cam);return}
-  const t=e.target.closest('[data-spot]');if(t){spot=t.dataset.spot;selDate=null;try{localStorage.setItem('dive-spot',spot)}catch{}render();return}
-  const g=e.target.closest('[data-go]');if(g){const [s,d]=g.dataset.go.split('|');spot=s;selDate=d;try{localStorage.setItem('dive-spot',spot)}catch{}render();document.getElementById('d-'+d)?.scrollIntoView({behavior:'smooth',block:'start'})}
+  const t=e.target.closest('[data-day]');if(t){const fromGrid=t.classList.contains('chip');selDate=t.dataset.day;render();if(fromGrid)document.querySelector('.tabs')?.scrollIntoView({behavior:'smooth',block:'start'})}
 });
 async function load(){
   try{
