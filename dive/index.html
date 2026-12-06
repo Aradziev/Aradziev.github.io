@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dive Forecast</title>
-<meta name="theme-color" content="#08263a">
+<meta name="theme-color" content="#0b1b2b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dive">
@@ -12,57 +12,72 @@
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* Dive Forecast — phone app for the daily San Diego shore-dive visibility forecast.
-   One deep-water theme; mask yellow accent; score colours run murky brown → clear aqua. */
-:root{--bg:#06182a;--bg2:#0b2740;--card:#0f2f4c;--line:rgba(220,240,255,.13);--ink:#e9f4fb;--mute:#9db6c8;--acc:#f5c828;
---s1:#8a5a3c;--s2:#b8792f;--s3:#c9b23a;--s4:#3fae8f;--s5:#36c6e0;color-scheme:dark}
+   "Color block" on midnight navy: the best dive gets a solid card in its rating colour
+   (1 Poor red · 2 Fair orange · 3 Good green · 4 Great blue · 5 Epic purple). */
+:root{--bg:#0b1b2b;--bg2:#102438;--card:#132a40;--line:#24405a;--ink:#eef3f8;--mute:#9aabbc;--acc:#f5a04a;--link:#9ccbf0;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{scroll-padding-top:64px}
-body{margin:0;background:linear-gradient(180deg,#0a3350 0,var(--bg) 420px);background-color:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;
 padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .wrap{max-width:860px;margin:0 auto;padding:0 16px 40px}
-h1{font-size:34px;line-height:1.05;margin:0;font-weight:700}
-h2{font-size:22px;margin:30px 0 12px;font-weight:600}
+h1{font-size:28px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+h2{font-size:21px;margin:30px 0 12px;font-weight:800;letter-spacing:-.01em}
 .mute{color:var(--mute)}.small{font-size:14px}
-a{color:var(--acc)}
+a{color:var(--link)}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:20px 0 6px}
 .stale{background:#5a2a1c;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:15px}
-.hero{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:10px}
-.hero b{font-size:21px;font-weight:600;display:block;line-height:1.25}
+.hero{background:var(--card);border-radius:24px;padding:18px 18px 16px;margin-top:10px;color:var(--ink)}
+.hero>b{font-size:21px;font-weight:700;display:block;line-height:1.25}
 .hero p{margin:6px 0 0;color:var(--mute)}
+.block{color:var(--fg)}
+.block .lbl{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;opacity:.85}
+.block .big{display:flex;align-items:flex-end;gap:14px;margin:2px 0 8px}
+.block .num{font-weight:800;font-size:150px;line-height:.82;letter-spacing:-.06em}
+.block .num.half{font-size:120px}
+.block .word{font-weight:800;font-size:34px;line-height:1}
+.block .of{font-size:15px;margin-top:4px;opacity:.85}
+.block .pills{display:flex;gap:4px;margin-top:10px}
+.block .pills i{width:22px;height:8px;border-radius:4px;background:var(--fg);opacity:.28}
+.block .pills i.on{opacity:1}.block .pills i.hf{opacity:1;background:linear-gradient(90deg,var(--fg) 50%,color-mix(in srgb,var(--fg) 28%,transparent) 50%)}
+.block .where{font-weight:800;font-size:20px;line-height:1.2;margin-bottom:12px}
+.block .meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid color-mix(in srgb,var(--fg) 35%,transparent);padding-top:10px}
+.block .meta b{display:block;font-weight:800;font-size:17px;line-height:1.15}
+.block .meta small{font-size:12px;opacity:.85}
+.block p{color:var(--fg);opacity:.9;font-size:14px;line-height:1.45;margin:12px 0 0}
 .grid{display:grid;grid-template-columns:7.2em repeat(var(--n),minmax(0,4.5em));justify-content:start;gap:5px;margin-top:14px;font-size:14px}
 .grid .h{color:var(--mute);text-align:center;font-size:13px;white-space:nowrap}
 .grid .sp{align-self:center;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip{border:0;border-radius:9px;min-height:40px;font:600 17px Outfit,sans-serif;color:#06182a;cursor:pointer}
+.chip{border:0;border-radius:10px;min-height:40px;font:800 17px Manrope,sans-serif;cursor:pointer}
 .tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;padding:10px 0;margin-top:18px;background:var(--bg)}
-.tabs button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:500 15px Outfit,sans-serif;cursor:pointer}
-.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#1a1400;font-weight:600}
-button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tabs button{flex:1;min-height:44px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:700 15px Manrope,sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--link);outline-offset:2px}
 .days{display:grid;gap:12px}
-.day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
-.day.sel{border-color:var(--acc)}
+.day{background:var(--card);border:1px solid transparent;border-radius:18px;padding:16px}
+.day.sel{border-color:var(--ink)}
 .dh{display:flex;align-items:center;gap:14px}
-.badge{flex:none;width:58px;height:58px;border-radius:14px;display:grid;place-items:center;font-size:26px;font-weight:700;color:#06182a;line-height:1}
+.badge{flex:none;width:62px;height:62px;border-radius:16px;display:grid;place-items:center;text-align:center;font-size:28px;font-weight:800;line-height:1}
 .badge small{display:block;font-size:11px;font-weight:500;margin-top:-6px}
 .dh .t{flex:1}
-.dh .d{font-size:20px;font-weight:600}
+.dh .d{font-size:20px;font-weight:800}
 .dh .v{color:var(--mute);font-size:15px}
 .pill{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:2px}
 .pill.Low{background:#1d5a49;color:#c8f5e3}.pill.Medium{background:#6b5418;color:#ffe9a8}.pill.High{background:#6e2a22;color:#ffd2c8}
-.best{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(245,200,40,.1);border-left:3px solid var(--acc)}
+.best{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg2)}
 .best b{font-size:19px;white-space:nowrap}
 .best span{display:block;color:var(--mute);font-size:14px;margin-top:2px}
 dl{display:grid;grid-template-columns:4.2em 1fr;gap:4px 10px;margin:12px 0 0;font-size:15px}
 dt{color:var(--mute)}dd{margin:0}
 .notes{margin:10px 0 0;font-size:15px;line-height:1.5}
-.wip{margin:10px 0 0;padding:9px 12px;border-radius:10px;background:rgba(245,200,40,.12);border-left:3px solid var(--acc);font-size:14px;line-height:1.45}
+.wip{margin:10px 0 0;padding:9px 12px;border-radius:12px;background:var(--bg2);font-size:14px;line-height:1.45}
 .wip b{color:var(--acc);font-weight:600}
 .alerts{display:grid;gap:8px}
-.al{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px}
+.al{background:var(--card);border-radius:14px;padding:10px 14px;font-size:15px}
 .al b{color:var(--acc);font-weight:600;margin-right:6px}
-.cam{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.cam{background:var(--card);border-radius:18px;overflow:hidden}
 .cam img{display:block;width:100%;height:auto;background:#000}
 .cam .c{padding:12px 16px}
 .cam .c b{font-size:20px}
@@ -77,7 +92,7 @@ dt{color:var(--mute)}dd{margin:0}
 .view img{width:100%;max-height:75vh;object-fit:contain}
 .view p{text-align:center;margin:12px 0}
 .view .row{display:flex;gap:10px;justify-content:center}
-.view button{min-height:44px;min-width:88px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:500 16px Outfit,sans-serif}
+.view button{min-height:44px;min-width:88px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:500 16px Manrope,sans-serif}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
@@ -103,7 +118,12 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SPOTS=[['shores','La Jolla Shores'],['lajolla','La Jolla Reefs'],['pointloma','Point Loma & OB']];
 const short={shores:'Shores',lajolla:'LJ Reefs',pointloma:'Pt Loma/OB',wipeout:'Wipeout',windansea:'Windansea',moonlight:'Moonlight'};
-const col=s=>{s=Math.max(1,Math.min(5,+s||1));const t=(s-1)/4;return `hsl(${Math.round(22+t*168)} ${Math.round(48+t*22)}% ${Math.round(40+t*14)}%)`};
+// Rating colours, in half steps. fg = text colour that stays readable on it.
+const SCALE={1:['#d64545','#fff'],1.5:['#df6440','#fff'],2:['#e8833a','#1a1206'],2.5:['#f2c94c','#1a1406'],3:['#1e9e62','#fff'],3.5:['#13918f','#fff'],4:['#1479c9','#fff'],4.5:['#3f63d3','#fff'],5:['#6b4fd8','#fff']};
+const WORD=['Poor','Fair','Good','Great','Epic'];
+const snap=s=>Math.max(1,Math.min(5,Math.round((+s||1)*2)/2));
+const col=s=>SCALE[snap(s)][0], ink=s=>SCALE[snap(s)][1];
+const word=s=>{const v=snap(s);return WORD[Math.floor(v)-1]+(v%1?'+':'')};
 const fmtNum=n=>Number.isInteger(+n)?String(n):(+n).toFixed(1);
 let HIST=[],VI=0,D=null,spot=(()=>{try{const s=localStorage.getItem('dive-spot');return ['shores','lajolla','pointloma'].includes(s)?s:'shores'}catch{return 'shores'}})(),selDate=null;
 const localISO=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
@@ -116,16 +136,29 @@ function render(){
   const byKey=new Map(out.map(r=>[r.spot_id+'|'+r.date,r]));
   const dayLabel=d=>(out.find(r=>r.date===d)||{}).day||d;
   const s=D.summary||{};
-  let h=`<div class="hero"><b>${esc(s.headline||'No forecast yet')}</b>${s.takeaway?`<p>${esc(s.takeaway)}</p>`:''}</div>`;
+  const fut=out.filter(r=>r.date>=today);
+  const best=fut.find(r=>r.day===s.best_day&&r.spot===s.best_spot)||fut.slice().sort((a,b)=>(+b.score||0)-(+a.score||0)||(a.date<b.date?-1:1))[0];
+  let h;
+  if(best){
+    const v=snap(best.score),full=Math.floor(v);
+    const pills=[0,1,2,3,4].map(i=>`<i class="${i<full?'on':(i===full&&v%1?'hf':'')}"></i>`).join('');
+    const t=(best.best_time||'').match(/^(.*?)\s*(AM|PM)$/);
+    h=`<section class="hero block" style="background:${col(v)};--fg:${ink(v)}" aria-label="Best dive: ${esc(best.day)} at ${esc(best.spot)}, rated ${esc(fmtNum(best.score))} out of 5, ${esc(word(v))}">
+      <div class="lbl">Best dive this week</div>
+      <div class="big"><div class="num${v%1?' half':''}">${esc(fmtNum(best.score))}</div><div style="padding-bottom:10px"><div class="word">${esc(word(v))}</div><div class="of">out of 5</div><div class="pills" aria-hidden="true">${pills}</div></div></div>
+      <div class="where">${esc(best.day)} · ${esc(best.spot)}</div>
+      <div class="meta"><div><b>${esc(best.vis_ft)} ft</b><small>Visibility</small></div><div><b>${esc(best.surge||'—')}</b><small>Surge</small></div><div><b>${esc(t?t[1]:(best.best_time||'—'))}</b><small>Best time${t?', '+t[2]:''}</small></div></div>
+      ${s.takeaway?`<p>${esc(s.takeaway)}</p>`:''}</section>`;
+  } else h=`<div class="hero"><b>${esc(s.headline||'No forecast yet')}</b>${s.takeaway?`<p>${esc(s.takeaway)}</p>`:''}</div>`;
   if(days.length){
     h+=`<div class="grid" style="--n:${days.length}" role="table" aria-label="Visibility rating by spot and day"><div></div>${days.map(d=>`<div class="h">${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}<br>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</div>`).join('')}`;
-    for(const [id] of SPOTS){h+=`<div class="sp">${esc(short[id])}</div>`+days.map(d=>{const r=byKey.get(id+'|'+d);return r?`<button class="chip" style="background:${col(r.score)}" data-go="${id}|${esc(d)}" aria-label="${esc(short[id])} ${esc(r.day)}: ${esc(fmtNum(r.score))} out of 5">${esc(fmtNum(r.score))}</button>`:'<div></div>'}).join('')}
-    h+='</div><p class="mute small" style="margin:6px 0 0">Visibility only, 1 = under 5 ft · 5 = 25 ft+. Tap a number for that day.</p><p class="wip" role="note"><b>Work in progress:</b> these visibility numbers are still being calibrated against logged dives and can be off by a band or more. Treat them as a rough guide, and log your dives to help tune them.</p>';
+    for(const [id] of SPOTS){h+=`<div class="sp">${esc(short[id])}</div>`+days.map(d=>{const r=byKey.get(id+'|'+d);return r?`<button class="chip" style="background:${col(r.score)};color:${ink(r.score)}" data-go="${id}|${esc(d)}" aria-label="${esc(short[id])} ${esc(r.day)}: ${esc(fmtNum(r.score))} out of 5">${esc(fmtNum(r.score))}</button>`:'<div></div>'}).join('')}
+    h+='</div><p class="mute small" style="margin:6px 0 0">Visibility only, 1 Poor (under 5 ft) · 2 Fair · 3 Good · 4 Great · 5 Epic (25 ft+). Tap a number for that day.</p><p class="wip" role="note"><b>Work in progress:</b> these visibility numbers are still being calibrated against logged dives and can be off by a band or more. Treat them as a rough guide, and log your dives to help tune them.</p>';
   }
   h+=`<div class="tabs" role="tablist">${SPOTS.map(([id,n])=>`<button role="tab" data-spot="${id}" aria-selected="${id===spot}">${esc(short[id])}</button>`).join('')}</div>`;
   const rows=out.filter(r=>r.spot_id===spot&&r.date>=today).sort((a,b)=>a.date<b.date?-1:1);
   h+=`<div class="days">${rows.length?rows.map(r=>`<article class="day${r.date===selDate?' sel':''}" id="d-${esc(r.date)}">
-    <div class="dh"><div class="badge" style="background:${col(r.score)}">${esc(fmtNum(r.score))}<small>/5</small></div>
+    <div class="dh"><div class="badge" style="background:${col(r.score)};color:${ink(r.score)}">${esc(fmtNum(r.score))}<small>/5</small></div>
     <div class="t"><div class="d">${esc(r.day)}</div><div class="v">${esc(r.vis_ft)} ft visibility<span class="pill ${esc(r.surge)}">${esc(r.surge)} surge</span></div></div></div>
     ${r.best_beach?`<div class="best">Best beach <b>${esc(r.best_beach)}</b><span>${esc(r.best_beach_why||'')}</span></div>`:''}
     ${r.best_time?`<div class="best">Best time <b>${esc(r.best_time)}</b><span>${esc(r.best_time_why||'')}</span></div>`:''}
