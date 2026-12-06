@@ -32,7 +32,7 @@ a{color:var(--acc)}
 .hero{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:10px}
 .hero b{font-size:21px;font-weight:600;display:block;line-height:1.25}
 .hero p{margin:6px 0 0;color:var(--mute)}
-.grid{display:grid;grid-template-columns:7.2em repeat(var(--n),minmax(0,1fr));gap:5px;margin-top:14px;font-size:14px}
+.grid{display:grid;grid-template-columns:7.2em repeat(var(--n),minmax(0,4.5em));justify-content:start;gap:5px;margin-top:14px;font-size:14px}
 .grid .h{color:var(--mute);text-align:center;font-size:13px;white-space:nowrap}
 .grid .sp{align-self:center;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip{border:0;border-radius:9px;min-height:40px;font:600 17px Outfit,sans-serif;color:#06182a;cursor:pointer}
@@ -99,11 +99,11 @@ td.n,th.n{text-align:right}
 {
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const SPOTS=[['wipeout','Wipeout'],['shores','La Jolla Shores'],['windansea','Windansea']];
-const short={wipeout:'Wipeout',shores:'Shores',windansea:'Windansea'};
+const SPOTS=[['shores','La Jolla Shores'],['lajolla','La Jolla Reefs'],['pointloma','Point Loma & OB']];
+const short={shores:'Shores',lajolla:'LJ Reefs',pointloma:'Pt Loma/OB',wipeout:'Wipeout',windansea:'Windansea',moonlight:'Moonlight'};
 const col=s=>{s=Math.max(1,Math.min(5,+s||1));const t=(s-1)/4;return `hsl(${Math.round(22+t*168)} ${Math.round(48+t*22)}% ${Math.round(40+t*14)}%)`};
 const fmtNum=n=>Number.isInteger(+n)?String(n):(+n).toFixed(1);
-let HIST=[],VI=0,D=null,spot=(()=>{try{return localStorage.getItem('dive-spot')||'wipeout'}catch{return 'wipeout'}})(),selDate=null;
+let HIST=[],VI=0,D=null,spot=(()=>{try{const s=localStorage.getItem('dive-spot');return ['shores','lajolla','pointloma'].includes(s)?s:'shores'}catch{return 'shores'}})(),selDate=null;
 const localISO=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 function ago(iso){const m=(Date.now()-new Date(iso))/6e4;if(!(m>=0))return'';if(m<60)return Math.round(m)+' min ago';const h=m/60;if(h<36)return Math.round(h)+' h ago';return Math.round(h/24)+' days ago'}
 function when(iso){const d=new Date(iso);return d.toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})}
@@ -125,6 +125,7 @@ function render(){
   h+=`<div class="days">${rows.length?rows.map(r=>`<article class="day${r.date===selDate?' sel':''}" id="d-${esc(r.date)}">
     <div class="dh"><div class="badge" style="background:${col(r.score)}">${esc(fmtNum(r.score))}<small>/5</small></div>
     <div class="t"><div class="d">${esc(r.day)}</div><div class="v">${esc(r.vis_ft)} ft visibility<span class="pill ${esc(r.surge)}">${esc(r.surge)} surge</span></div></div></div>
+    ${r.best_beach?`<div class="best">Best beach <b>${esc(r.best_beach)}</b><span>${esc(r.best_beach_why||'')}</span></div>`:''}
     ${r.best_time?`<div class="best">Best time <b>${esc(r.best_time)}</b><span>${esc(r.best_time_why||'')}</span></div>`:''}
     <dl><dt>Swell</dt><dd>${esc(r.swell)}</dd><dt>Wind</dt><dd>${esc(r.wind)}</dd></dl>
     <p class="notes">${esc(r.notes)}</p></article>`).join(''):'<p class="mute">No days for this spot in the latest forecast.</p>'}</div>`;

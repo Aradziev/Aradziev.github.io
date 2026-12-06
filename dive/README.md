@@ -1,6 +1,6 @@
 # Dive Forecast
 
-Phone app for Claude's daily San Diego shore-dive forecast (Wipeout, La Jolla Shores, Windansea):
+Phone app for Claude's daily San Diego shore-dive forecast (La Jolla Shores, La Jolla Reefs, Point Loma & OB):
 visibility ratings, surge, best time to go, alerts, Scripps Pier cam, buoys and track record.
 
 Live at https://aradziev.github.io/dive/ — Chrome on Android → ⋮ → Install app.
