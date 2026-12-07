@@ -68,6 +68,11 @@ details.all .tag{margin-left:6px;margin-top:0}
 .tabs button{flex:1;min-height:48px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:700 15px Manrope,sans-serif;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 button:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.sort{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.sort::-webkit-scrollbar{display:none}
+.sort>span{flex:none;margin-right:2px}
+.sort button{flex:none;min-height:36px;padding:0 13px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:600 14px Manrope,sans-serif;cursor:pointer;white-space:nowrap}
+.sort button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1a1206}
 .days{display:grid;gap:12px}
 .day{background:var(--card);border:1px solid transparent;border-radius:18px;padding:16px}
 .day.sel{border-color:var(--ink)}
@@ -138,7 +143,12 @@ const snap=s=>Math.max(1,Math.min(5,Math.round((+s||1)*2)/2));
 const col=s=>SCALE[snap(s)][0], ink=s=>SCALE[snap(s)][1];
 const word=s=>{const v=snap(s);return WORD[Math.floor(v)-1]+(v%1?'+':'')};
 const fmtNum=n=>Number.isInteger(+n)?String(n):(+n).toFixed(1);
-let HIST=[],VI=0,D=null,spot=(()=>{try{const s=localStorage.getItem('dive-spot');return ['shores','lajolla','pointloma'].includes(s)?s:'shores'}catch{return 'shores'}})(),selDate=null;
+let HIST=[],VI=0,D=null,spot=(()=>{try{const s=localStorage.getItem('dive-spot');return ['shores','lajolla','pointloma'].includes(s)?s:'shores'}catch{return 'shores'}})(),selDate=null,
+  sortBy=(()=>{try{return localStorage.getItem('dive-sort')||'best'}catch{return 'best'}})();
+// Approximate latitude of each beach, for the north/south sorts.
+const LAT={carlsbad:33.125,leucadia:33.065,solana:32.99,shores:32.857,boomer:32.850,wipeout:32.846,windansea:32.830,oceanbeach:32.750,sunsetcliffs:32.720,
+  lajolla:32.84,pointloma:32.73,moonlight:33.05};
+const AREA_LAT={'North County':33.05,'La Jolla':32.845,'Point Loma':32.73};
 const localISO=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 function ago(iso){const m=(Date.now()-new Date(iso))/6e4;if(!(m>=0))return'';if(m<60)return Math.round(m)+' min ago';const h=m/60;if(h<36)return Math.round(h)+' h ago';return Math.round(h/24)+' days ago'}
 function when(iso){const d=new Date(iso);return d.toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})}
@@ -178,15 +188,28 @@ function render(){
     h+='</div><p class="mute small" style="margin:6px 0 0">Expected visibility at the best beach: 1 Poor (under 5 ft) · 2 Fair · 3 Good · 4 Great · 5 Epic (25 ft+). Tap a day for its top 3.</p><p class="wip" role="note"><b>Work in progress:</b> these visibility numbers are still being calibrated against logged dives and can be off by a band or more. Treat them as a rough guide, and log your dives to help tune them.</p>';
   }
   h+=`<div class="tabs" role="tablist">${days.map(d=>`<button role="tab" data-day="${esc(d)}" aria-selected="${d===selDate}"><span>${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}</span><small>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</small></button>`).join('')}</div>`;
-  const list=selDate?ranked(selDate):[];
-  h+=`<div class="days">${list.length?list.slice(0,3).map((r,i)=>`<article class="day">
+  const ranks=selDate?ranked(selDate):[];
+  const rankOf=new Map(ranks.slice(0,3).map((r,i)=>[r,i+1]));
+  const pos=new Map(ranks.map((r,i)=>[r,i]));
+  const lat=r=>LAT[r.spot_id]??AREA_LAT[r.area]??0;
+  const SORTS={
+    best:{label:'Best rated',f:(a,b)=>pos.get(a)-pos.get(b)},
+    ns:{label:'North → South',f:(a,b)=>lat(b)-lat(a)},
+    sn:{label:'South → North',f:(a,b)=>lat(a)-lat(b)},
+    surge:{label:'Calmest surge',f:(a,b)=>(SG[a.surge]??1)-(SG[b.surge]??1)||pos.get(a)-pos.get(b)},
+    spear:{label:'Spearfishing OK',f:(a,b)=>(a.spear==='yes'?0:1)-(b.spear==='yes'?0:1)||pos.get(a)-pos.get(b)}};
+  if(!SORTS[sortBy])sortBy='best';
+  const full=sortBy!=='best';
+  const list=full?ranks.slice().sort(SORTS[sortBy].f):ranks.slice(0,3);
+  if(ranks.length>1)h+=`<div class="sort" role="group" aria-label="Sort beaches"><span class="mute small">Sort</span>${Object.entries(SORTS).map(([k,o])=>`<button data-sort="${k}" aria-pressed="${k===sortBy}">${esc(o.label)}</button>`).join('')}</div>`;
+  h+=`<div class="days">${list.length?list.map(r=>`<article class="day">
     <div class="dh"><div class="badge" style="background:${col(r.score)};color:${ink(r.score)}">${esc(fmtNum(r.score))}<small>/5</small></div>
-    <div class="t"><div class="d"><span class="rk">#${i+1}</span> ${esc(name(r))}</div><div class="v">${esc(r.vis_ft)} ft visibility<span class="pill ${esc(r.surge)}">${esc(r.surge)} surge</span></div>${tag(r)}</div></div>
+    <div class="t"><div class="d">${rankOf.has(r)?`<span class="rk">#${rankOf.get(r)}</span> `:''}${esc(name(r))}</div>${full&&r.area?`<div class="mute small">${esc(r.area)}</div>`:''}<div class="v">${esc(r.vis_ft)} ft visibility<span class="pill ${esc(r.surge)}">${esc(r.surge)} surge</span></div>${tag(r)}</div></div>
     ${(r.why||r.best_beach_why)?`<div class="best">Why here <span>${esc(r.why||r.best_beach_why)}</span></div>`:''}
     ${r.best_time?`<div class="best">Best time <b>${esc(r.best_time)}</b><span>${esc(r.best_time_why||'')}</span></div>`:''}
     ${r.swell||r.wind?`<dl>${r.swell?`<dt>Swell</dt><dd>${esc(r.swell)}</dd>`:''}${r.wind?`<dt>Wind</dt><dd>${esc(r.wind)}</dd>`:''}</dl>`:''}
     ${r.notes?`<p class="notes">${esc(r.notes)}</p>`:''}</article>`).join(''):'<p class="mute">No beaches in the latest forecast.</p>'}</div>`;
-  if(list.length>3)h+=`<details class="all"><summary>See all ${list.length} beaches for ${esc(dayLabel(selDate))}</summary><ol>${list.map(r=>`<li><span class="sc" style="background:${col(r.score)};color:${ink(r.score)}">${esc(fmtNum(r.score))}</span><div><b>${esc(name(r))}</b> <span class="mute small">${esc(r.vis_ft)} ft · ${esc(r.surge)} surge</span>${tag(r)}${(r.why||r.best_beach_why)?`<p>${esc(r.why||r.best_beach_why)}</p>`:''}</div></li>`).join('')}</ol></details>`;
+  if(!full&&ranks.length>3)h+=`<details class="all"><summary>See all ${ranks.length} beaches for ${esc(dayLabel(selDate))}</summary><ol>${ranks.map(r=>`<li><span class="sc" style="background:${col(r.score)};color:${ink(r.score)}">${esc(fmtNum(r.score))}</span><div><b>${esc(name(r))}</b> <span class="mute small">${esc(r.vis_ft)} ft · ${esc(r.surge)} surge</span>${tag(r)}${(r.why||r.best_beach_why)?`<p>${esc(r.why||r.best_beach_why)}</p>`:''}</div></li>`).join('')}</ol></details>`;
   if((D.alerts||[]).length)h+=`<h2>Things to watch</h2><div class="alerts">${D.alerts.map(a=>`<div class="al"><b>${esc(a.kind)}</b>${esc(a.text)}</div>`).join('')}</div>`;
   const c=D.cam||{};
   if(c.at){h+=`<h2>Scripps Pier cam</h2><div class="cam">${typeof c.image==='string'&&c.image.startsWith('data:image/')?`<img src="${esc(c.image)}" alt="Underwater frame from the Scripps Pier cam" loading="lazy">`:(typeof c.img==='string'&&/^cam\/\d{4}-\d{2}-\d{2}\.jpg$/.test(c.img)?`<img src="${esc(c.img)}" alt="Underwater frame from the Scripps Pier cam" loading="lazy">`:'')}
@@ -216,6 +239,7 @@ function showCam(i){VI=(i+HIST.length)%HIST.length;const x=HIST[VI];let v=$('vie
 document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const d=+b.dataset.v;if(d)showCam(VI+d);else $('view').hidden=true});
 document.addEventListener('keydown',e=>{const v=$('view');if(!v||v.hidden)return;if(e.key==='Escape')v.hidden=true;if(e.key==='ArrowRight')showCam(VI+1);if(e.key==='ArrowLeft')showCam(VI-1)});
 $('app').addEventListener('click',e=>{
+  const sb=e.target.closest('[data-sort]');if(sb){sortBy=sb.dataset.sort;try{localStorage.setItem('dive-sort',sortBy)}catch{}render();document.querySelector('.sort button[aria-pressed=true]')?.focus({preventScroll:true});return}
   const cb=e.target.closest('[data-cam]');if(cb){showCam(+cb.dataset.cam);return}
   const t=e.target.closest('[data-day]');if(t){const fromGrid=t.classList.contains('chip');selDate=t.dataset.day;render();if(fromGrid)document.querySelector('.tabs')?.scrollIntoView({behavior:'smooth',block:'start'})}
 });
