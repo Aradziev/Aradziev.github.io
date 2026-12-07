@@ -228,8 +228,7 @@ ${sum?`<p class="trs">${sum}</p>`:''}
     best:{label:'Best rated',f:(a,b)=>pos.get(a)-pos.get(b)},
     ns:{label:'North → South',f:(a,b)=>lat(b)-lat(a)},
     sn:{label:'South → North',f:(a,b)=>lat(a)-lat(b)},
-    surge:{label:'Calmest surge',f:(a,b)=>(SG[a.surge]??1)-(SG[b.surge]??1)||pos.get(a)-pos.get(b)},
-    spear:{label:'Spearfishing OK',f:(a,b)=>(a.spear==='yes'?0:1)-(b.spear==='yes'?0:1)||pos.get(a)-pos.get(b)}};
+    surge:{label:'Calmest surge',f:(a,b)=>(SG[a.surge]??1)-(SG[b.surge]??1)||pos.get(a)-pos.get(b)}};
   if(!SORTS[sortBy])sortBy='best';
   const full=sortBy!=='best';
   const list=full?ranks.slice().sort(SORTS[sortBy].f):ranks.slice(0,3);
