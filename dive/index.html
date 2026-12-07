@@ -49,6 +49,11 @@ a{color:var(--link)}
 .block p{color:var(--fg);opacity:.9;font-size:14px;line-height:1.45;margin:12px 0 0}
 .grid{display:grid;grid-template-columns:2.2em repeat(var(--n),minmax(0,6em));justify-content:start;gap:5px;margin-top:14px;font-size:14px}
 .grid.one{grid-template-columns:repeat(var(--n),minmax(0,6em))}
+.grid.areas{grid-template-columns:5.2em repeat(var(--n),minmax(0,6em))}
+.grid .sp.area{white-space:normal;line-height:1.15;font-size:13px;color:var(--ink)}
+.chip.top{outline:2px solid var(--ink);outline-offset:1px}
+.grid.areas .chip{min-height:58px}
+.grid.areas .chip small{white-space:normal;overflow-wrap:normal;font-size:9.5px;letter-spacing:-.02em;line-height:1.1;text-overflow:clip;overflow:visible}
 .grid .h{color:var(--mute);text-align:center;font-size:13px;white-space:nowrap}
 .grid .sp{align-self:center;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip{border:0;border-radius:10px;min-height:50px;font:800 17px Manrope,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 2px;line-height:1.1}
@@ -188,9 +193,13 @@ function render(){
   const tag=r=>SPEAR[r.spear]?`<span class="tag ${SPEAR[r.spear][0]}">${SPEAR[r.spear][1]}</span>`:'';
   if(!days.includes(selDate))selDate=days[0]||null;
   if(days.length){
-    h+=`<h2>Best spot each day</h2><div class="grid one" style="--n:${days.length}" role="table" aria-label="Best beach for each day">${days.map(d=>`<div class="h">${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}<br>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</div>`).join('')}`;
-    for(const k of [0]){h+=days.map(d=>{const r=ranked(d)[k];return r?`<button class="chip" style="background:${col(r.score)};color:${ink(r.score)}" data-day="${esc(d)}" aria-label="${esc(r.day)} best: ${esc(name(r))}, ${esc(fmtNum(r.score))} out of 5"><span>${esc(fmtNum(r.score))}</span><small>${esc(shortName(r))}</small></button>`:'<div></div>'}).join('')}
-    h+='</div><p class="mute small" style="margin:6px 0 0">Expected visibility at the best beach: 1 Poor (under 5 ft) · 2 Fair · 3 Good · 4 Great · 5 Epic (25 ft+). Tap a day for its top 3.</p><p class="wip" role="note"><b>Work in progress:</b> these visibility numbers are still being calibrated against logged dives and can be off by a band or more. Treat them as a rough guide, and log your dives to help tune them.</p>';
+    const AREAS=[['North County','North County'],['La Jolla','La Jolla'],['Point Loma','Point Loma & OB']];
+    const bestIn=(d,area)=>{const rs=fut.filter(r=>r.date===d&&r.area===area);return rs.length?rs.slice().sort((x,y)=>(+y.score)-(+x.score)||((x.rank??9)-(y.rank??9)))[0]:null};
+    h+=`<h2>Best spot each day</h2><div class="grid areas" style="--n:${days.length}" role="table" aria-label="Best rating in each area for each day"><div></div>${days.map(d=>`<div class="h">${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}<br>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</div>`).join('')}`;
+    for(const [area,label] of AREAS){
+      h+=`<div class="sp area">${esc(label)}</div>`+days.map(d=>{const r=bestIn(d,area);return r?`<button class="chip${+r.rank===1?' top':''}" style="background:${col(r.score)};color:${ink(r.score)}" data-day="${esc(d)}" aria-label="${esc(r.day)} ${esc(label)}: best ${esc(name(r))}, ${esc(fmtNum(r.score))} out of 5"><span>${esc(fmtNum(r.score))}</span><small>${esc(shortName(r))}</small></button>`:'<div></div>'}).join('');
+    }
+    h+='</div><p class="mute small" style="margin:6px 0 0">Each area’s rating is its best beach’s expected visibility; the outlined chip is that day’s #1 beach. 1 Poor (under 5 ft) · 2 Fair · 3 Good · 4 Great · 5 Epic (25 ft+). Tap a day for its top 3.</p><p class="wip" role="note"><b>Work in progress:</b> these visibility numbers are still being calibrated against logged dives and can be off by a band or more. Treat them as a rough guide, and log your dives to help tune them.</p>';
   }
   // How the forecast changed: today's rating for each day vs what earlier runs said for that same day.
   const T=D.trend;
@@ -227,8 +236,7 @@ ${sum?`<p class="trs">${sum}</p>`:''}
   const SORTS={
     best:{label:'Best rated',f:(a,b)=>pos.get(a)-pos.get(b)},
     ns:{label:'North → South',f:(a,b)=>lat(b)-lat(a)},
-    sn:{label:'South → North',f:(a,b)=>lat(a)-lat(b)},
-    surge:{label:'Calmest surge',f:(a,b)=>(SG[a.surge]??1)-(SG[b.surge]??1)||pos.get(a)-pos.get(b)}};
+    sn:{label:'South → North',f:(a,b)=>lat(a)-lat(b)}};
   if(!SORTS[sortBy])sortBy='best';
   const full=sortBy!=='best';
   const list=full?ranks.slice().sort(SORTS[sortBy].f):ranks.slice(0,3);
