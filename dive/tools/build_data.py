@@ -92,6 +92,7 @@ print(f"pier cam: {len(new_files)} new frame(s) saved and staged in dive/cam (co
 # and a run about 3 days earlier forecast for that same day (best over all beaches, so it still
 # compares across the Dec 6 switch from zones to beaches).
 def trend_block():
+    outlook_rows = load("outlook.json", [])
     runs = sorted({r.get("run_date") for r in flog if r.get("run_date")})
     if len(runs) < 2:
         return None
@@ -103,7 +104,7 @@ def trend_block():
         rows = [r for r in flog if r.get("run_date") == run and r.get("date") == date and isinstance(r.get("score"), (int, float))]
         if not rows:
             return None, None
-        b = max(rows, key=lambda r: r["score"])
+        b = next((r for r in rows if r.get("rank") == 1), None) or max(rows, key=lambda r: r["score"])
         return b["score"], b.get("spot")
     days = []
     for date in sorted({r["date"] for r in flog if r.get("run_date") == latest and r.get("date", "") >= latest}):
@@ -113,7 +114,8 @@ def trend_block():
         p, _ = best(prev, date)
         o, _ = best(older, date) if older else (None, None)
         day = next((r.get("day") for r in flog if r.get("run_date") == latest and r.get("date") == date), date)
-        days.append({"date": date, "day": day, "now": now, "spot": spot, "prev": p, "older": o})
+        short = next((r.get("short") for r in outlook_rows if r.get("date") == date and r.get("spot") == spot), None)
+        days.append({"date": date, "day": day, "now": now, "spot": spot, "short": short, "prev": p, "older": o})
     return {"latest_run": latest, "prev_run": prev, "older_run": older, "days": days}
 
 data = {
