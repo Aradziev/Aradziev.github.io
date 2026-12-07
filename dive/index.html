@@ -48,6 +48,7 @@ a{color:var(--link)}
 .block .meta small{font-size:12px;opacity:.85}
 .block p{color:var(--fg);opacity:.9;font-size:14px;line-height:1.45;margin:12px 0 0}
 .grid{display:grid;grid-template-columns:2.2em repeat(var(--n),minmax(0,6em));justify-content:start;gap:5px;margin-top:14px;font-size:14px}
+.grid.one{grid-template-columns:repeat(var(--n),minmax(0,6em))}
 .grid .h{color:var(--mute);text-align:center;font-size:13px;white-space:nowrap}
 .grid .sp{align-self:center;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip{border:0;border-radius:10px;min-height:50px;font:800 17px Manrope,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 2px;line-height:1.1}
@@ -172,9 +173,9 @@ function render(){
   const tag=r=>SPEAR[r.spear]?`<span class="tag ${SPEAR[r.spear][0]}">${SPEAR[r.spear][1]}</span>`:'';
   if(!days.includes(selDate))selDate=days[0]||null;
   if(days.length){
-    h+=`<h2>Top 3 beaches by day</h2><div class="grid" style="--n:${days.length}" role="table" aria-label="Top three beaches for each day"><div></div>${days.map(d=>`<div class="h">${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}<br>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</div>`).join('')}`;
-    for(const k of [0,1,2]){h+=`<div class="sp">#${k+1}</div>`+days.map(d=>{const r=ranked(d)[k];return r?`<button class="chip" style="background:${col(r.score)};color:${ink(r.score)}" data-day="${esc(d)}" aria-label="${esc(r.day)} number ${k+1}: ${esc(name(r))}, ${esc(fmtNum(r.score))} out of 5"><span>${esc(fmtNum(r.score))}</span><small>${esc(shortName(r))}</small></button>`:'<div></div>'}).join('')}
-    h+='</div><p class="mute small" style="margin:6px 0 0">Ranked by expected visibility: 1 Poor (under 5 ft) · 2 Fair · 3 Good · 4 Great · 5 Epic (25 ft+). Tap a day for details.</p><p class="wip" role="note"><b>Work in progress:</b> these visibility numbers are still being calibrated against logged dives and can be off by a band or more. Treat them as a rough guide, and log your dives to help tune them.</p>';
+    h+=`<h2>Best spot each day</h2><div class="grid one" style="--n:${days.length}" role="table" aria-label="Best beach for each day">${days.map(d=>`<div class="h">${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}<br>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</div>`).join('')}`;
+    for(const k of [0]){h+=days.map(d=>{const r=ranked(d)[k];return r?`<button class="chip" style="background:${col(r.score)};color:${ink(r.score)}" data-day="${esc(d)}" aria-label="${esc(r.day)} best: ${esc(name(r))}, ${esc(fmtNum(r.score))} out of 5"><span>${esc(fmtNum(r.score))}</span><small>${esc(shortName(r))}</small></button>`:'<div></div>'}).join('')}
+    h+='</div><p class="mute small" style="margin:6px 0 0">Expected visibility at the best beach: 1 Poor (under 5 ft) · 2 Fair · 3 Good · 4 Great · 5 Epic (25 ft+). Tap a day for its top 3.</p><p class="wip" role="note"><b>Work in progress:</b> these visibility numbers are still being calibrated against logged dives and can be off by a band or more. Treat them as a rough guide, and log your dives to help tune them.</p>';
   }
   h+=`<div class="tabs" role="tablist">${days.map(d=>`<button role="tab" data-day="${esc(d)}" aria-selected="${d===selDate}"><span>${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}</span><small>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</small></button>`).join('')}</div>`;
   const list=selDate?ranked(selDate):[];
