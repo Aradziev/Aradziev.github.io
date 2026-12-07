@@ -51,7 +51,6 @@ a{color:var(--link)}
 .grid.one{grid-template-columns:repeat(var(--n),minmax(0,6em))}
 .grid.areas{grid-template-columns:5.2em repeat(var(--n),minmax(0,6em))}
 .grid .sp.area{white-space:normal;line-height:1.15;font-size:13px;color:var(--ink)}
-.chip.top{outline:2px solid var(--ink);outline-offset:1px}
 .grid.areas .chip{min-height:58px}
 .grid.areas .chip small{white-space:normal;overflow-wrap:normal;font-size:9.5px;letter-spacing:-.02em;line-height:1.1;text-overflow:clip;overflow:visible}
 .grid .h{color:var(--mute);text-align:center;font-size:13px;white-space:nowrap}
@@ -197,9 +196,9 @@ function render(){
     const bestIn=(d,area)=>{const rs=fut.filter(r=>r.date===d&&r.area===area);return rs.length?rs.slice().sort((x,y)=>(+y.score)-(+x.score)||((x.rank??9)-(y.rank??9)))[0]:null};
     h+=`<h2>Best spot each day</h2><div class="grid areas" style="--n:${days.length}" role="table" aria-label="Best rating in each area for each day"><div></div>${days.map(d=>`<div class="h">${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}<br>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</div>`).join('')}`;
     for(const [area,label] of AREAS){
-      h+=`<div class="sp area">${esc(label)}</div>`+days.map(d=>{const r=bestIn(d,area);return r?`<button class="chip${+r.rank===1?' top':''}" style="background:${col(r.score)};color:${ink(r.score)}" data-day="${esc(d)}" aria-label="${esc(r.day)} ${esc(label)}: best ${esc(name(r))}, ${esc(fmtNum(r.score))} out of 5"><span>${esc(fmtNum(r.score))}</span><small>${esc(shortName(r))}</small></button>`:'<div></div>'}).join('');
+      h+=`<div class="sp area">${esc(label)}</div>`+days.map(d=>{const r=bestIn(d,area);return r?`<button class="chip" style="background:${col(r.score)};color:${ink(r.score)}" data-day="${esc(d)}" aria-label="${esc(r.day)} ${esc(label)}: best ${esc(name(r))}, ${esc(fmtNum(r.score))} out of 5"><span>${esc(fmtNum(r.score))}</span><small>${esc(shortName(r))}</small></button>`:'<div></div>'}).join('');
     }
-    h+='</div><p class="mute small" style="margin:6px 0 0">Each area’s rating is its best beach’s expected visibility; the outlined chip is that day’s #1 beach. 1 Poor (under 5 ft) · 2 Fair · 3 Good · 4 Great · 5 Epic (25 ft+). Tap a day for its top 3.</p><p class="wip" role="note"><b>Work in progress:</b> these visibility numbers are still being calibrated against logged dives and can be off by a band or more. Treat them as a rough guide, and log your dives to help tune them.</p>';
+    h+='</div><p class="mute small" style="margin:6px 0 0">Each area’s rating is its best beach’s expected visibility. 1 Poor (under 5 ft) · 2 Fair · 3 Good · 4 Great · 5 Epic (25 ft+). Tap a day for its top 3.</p><p class="wip" role="note"><b>Work in progress:</b> these visibility numbers are still being calibrated against logged dives and can be off by a band or more. Treat them as a rough guide, and log your dives to help tune them.</p>';
   }
   // How the forecast changed: today's rating for each day vs what earlier runs said for that same day.
   const T=D.trend;
