@@ -88,6 +88,34 @@ if new_files:
         print("could not git-add the new cam frames:", e)
 print(f"pier cam: {len(new_files)} new frame(s) saved and staged in dive/cam (commit them with forecast.json)")
 
+# Forecast trend: for each upcoming day, the best beach rating in this run vs what the previous run
+# and a run about 3 days earlier forecast for that same day (best over all beaches, so it still
+# compares across the Dec 6 switch from zones to beaches).
+def trend_block():
+    runs = sorted({r.get("run_date") for r in flog if r.get("run_date")})
+    if len(runs) < 2:
+        return None
+    latest = runs[-1]
+    prev = runs[-2]
+    ld = dt.date.fromisoformat(latest)
+    older = next((r for r in reversed(runs[:-1]) if (ld - dt.date.fromisoformat(r)).days >= 3), None)
+    def best(run, date):
+        rows = [r for r in flog if r.get("run_date") == run and r.get("date") == date and isinstance(r.get("score"), (int, float))]
+        if not rows:
+            return None, None
+        b = max(rows, key=lambda r: r["score"])
+        return b["score"], b.get("spot")
+    days = []
+    for date in sorted({r["date"] for r in flog if r.get("run_date") == latest and r.get("date", "") >= latest}):
+        now, spot = best(latest, date)
+        if now is None:
+            continue
+        p, _ = best(prev, date)
+        o, _ = best(older, date) if older else (None, None)
+        day = next((r.get("day") for r in flog if r.get("run_date") == latest and r.get("date") == date), date)
+        days.append({"date": date, "day": day, "now": now, "spot": spot, "prev": p, "older": o})
+    return {"latest_run": latest, "prev_run": prev, "older_run": older, "days": days}
+
 data = {
     "generated_at": summary.get("generated_at") or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     "summary": summary,
@@ -98,6 +126,7 @@ data = {
     "cam_history": cam_hist,
     "sources": load("sources.json", []),
     "track": track,
+    "trend": trend_block(),
 }
 os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
 json.dump(data, open(out, "w"), separators=(",", ":"))

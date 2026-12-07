@@ -116,6 +116,9 @@ table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 th{color:var(--mute);font-weight:500}
 td.n,th.n{text-align:right}
+.trs{margin:-4px 0 8px;font-weight:600}
+table.trend td,table.trend th{padding:6px 8px}
+.chg{font-weight:700;white-space:nowrap}.chg.up{color:#7fe0b6}.chg.dn{color:#ff9f8a}.chg.eq{color:var(--mute)}
 .miss.up{color:#7fe0b6}.miss.dn{color:#ff9f8a}
 .src{font-size:14px;color:var(--mute);margin:0;padding-left:18px}
 .src li{margin:4px 0}
@@ -186,6 +189,16 @@ function render(){
     h+=`<h2>Best spot each day</h2><div class="grid one" style="--n:${days.length}" role="table" aria-label="Best beach for each day">${days.map(d=>`<div class="h">${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}<br>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</div>`).join('')}`;
     for(const k of [0]){h+=days.map(d=>{const r=ranked(d)[k];return r?`<button class="chip" style="background:${col(r.score)};color:${ink(r.score)}" data-day="${esc(d)}" aria-label="${esc(r.day)} best: ${esc(name(r))}, ${esc(fmtNum(r.score))} out of 5"><span>${esc(fmtNum(r.score))}</span><small>${esc(shortName(r))}</small></button>`:'<div></div>'}).join('')}
     h+='</div><p class="mute small" style="margin:6px 0 0">Expected visibility at the best beach: 1 Poor (under 5 ft) · 2 Fair · 3 Good · 4 Great · 5 Epic (25 ft+). Tap a day for its top 3.</p><p class="wip" role="note"><b>Work in progress:</b> these visibility numbers are still being calibrated against logged dives and can be off by a band or more. Treat them as a rough guide, and log your dives to help tune them.</p>';
+  }
+  // How the forecast changed: best rating per day now vs the previous run and a run ~3 days back.
+  const T=D.trend;
+  if(T&&(T.days||[]).length){
+    const tdays=T.days.filter(x=>x.date>=today);
+    const arrow=(a,b)=>{if(a==null||b==null)return '<span class="mute">—</span>';const d=a-b;const cls=d>0?'up':d<0?'dn':'eq';return `<span class="chg ${cls}">${esc(fmtNum(b))} → ${esc(fmtNum(a))} ${d>0?'▲':d<0?'▼':'='}</span>`};
+    const ups=tdays.filter(x=>x.prev!=null&&x.now>x.prev).length,dns=tdays.filter(x=>x.prev!=null&&x.now<x.prev).length;
+    const sum=ups&&!dns?`Better than yesterday's forecast on ${ups} day${ups>1?'s':''}.`:dns&&!ups?`Worse than yesterday's forecast on ${dns} day${dns>1?'s':''}.`:ups||dns?`Mixed: ${ups} day${ups>1?'s':''} better, ${dns} worse than yesterday's forecast.`:`No change from yesterday's forecast.`;
+    const lbl=r=>r?new Date(r+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'numeric',day:'numeric'}):'';
+    if(tdays.length)h+=`<h2>Forecast trend</h2><p class="trs">${esc(sum)}</p><div class="scroll"><table class="trend"><thead><tr><th>Day</th><th class="n">vs ${esc(lbl(T.prev_run))}</th>${T.older_run?`<th class="n">vs ${esc(lbl(T.older_run))}</th>`:''}</tr></thead><tbody>${tdays.map(x=>`<tr><td>${esc(x.day)}</td><td class="n">${arrow(x.now,x.prev)}</td>${T.older_run?`<td class="n">${arrow(x.now,x.older)}</td>`:''}</tr>`).join('')}</tbody></table></div><p class="mute small" style="margin:6px 0 0">Best beach rating for each day in today's forecast, compared with what earlier forecasts said for that same day.</p>`;
   }
   h+=`<div class="tabs" role="tablist">${days.map(d=>`<button role="tab" data-day="${esc(d)}" aria-selected="${d===selDate}"><span>${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}</span><small>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</small></button>`).join('')}</div>`;
   const ranks=selDate?ranked(selDate):[];
