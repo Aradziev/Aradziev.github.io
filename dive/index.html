@@ -105,12 +105,15 @@ dt{color:var(--mute)}dd{margin:0}
 #cam{scroll-margin-top:80px}
 .camnow{margin:0;font-size:15px}
 .camnow b{font-size:20px}
-.hist{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 0 8px;margin-top:12px}
-.hist figure{flex:0 0 46%;max-width:220px;margin:0;scroll-snap-align:start}
-.hist button{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#000;cursor:pointer}
-.hist img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
-.hist figcaption{font-size:13px;color:var(--mute);margin-top:4px}
-.hist figcaption b{color:var(--ink);font-weight:600}
+.camkey{margin:10px 0 0;font-size:13px;color:var(--mute);line-height:1.5}
+.camkey span{font-weight:700;margin-left:4px}
+.hist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;margin-top:10px}
+.hist figure{margin:0;min-width:0}
+.hist button,.hist .off{display:block;width:100%;aspect-ratio:16/9;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000;cursor:pointer}
+.hist img{display:block;width:100%;height:100%;object-fit:cover}
+.hist .off{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--bg2);color:var(--mute);font-size:11px;font-weight:700;cursor:default;box-sizing:border-box}
+.hist figcaption{text-align:center;font-size:13px;font-weight:700;margin-top:4px;white-space:nowrap}
+.more{display:block;width:100%;min-height:44px;margin-top:12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:700 15px Manrope,sans-serif;cursor:pointer}
 .view{position:fixed;inset:0;z-index:20;background:rgba(0,8,16,.94);display:flex;flex-direction:column;justify-content:center;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
 .view img{width:100%;max-height:75vh;object-fit:contain}
 .view p{text-align:center;margin:12px 0}
@@ -153,7 +156,7 @@ const snap=s=>Math.max(1,Math.min(5,Math.round((+s||1)*2)/2));
 const col=s=>SCALE[snap(s)][0], ink=s=>SCALE[snap(s)][1];
 const word=s=>{const v=snap(s);return WORD[Math.floor(v)-1]+(v%1?'+':'')};
 const fmtNum=n=>Number.isInteger(+n)?String(n):(+n).toFixed(1);
-let HIST=[],VI=0,D=null,spot=(()=>{try{const s=localStorage.getItem('dive-spot');return ['shores','lajolla','pointloma'].includes(s)?s:'shores'}catch{return 'shores'}})(),selDate=null,
+let HIST=[],VI=0,D=null,camAll=false,spot=(()=>{try{const s=localStorage.getItem('dive-spot');return ['shores','lajolla','pointloma'].includes(s)?s:'shores'}catch{return 'shores'}})(),selDate=null,
   sortBy=(()=>{try{return localStorage.getItem('dive-sort')||'best'}catch{return 'best'}})();
 // Approximate latitude of each beach, for the north/south sorts.
 const LAT={carlsbad:33.125,leucadia:33.065,solana:32.99,shores:32.857,boomer:32.850,wipeout:32.846,windansea:32.830,oceanbeach:32.750,sunsetcliffs:32.720,
@@ -251,11 +254,27 @@ ${sum?`<p class="trs">${sum}</p>`:''}
   if(!full&&ranks.length>3)h+=`<details class="all"><summary>See all ${ranks.length} beaches for ${esc(dayLabel(selDate))}</summary><ol>${ranks.map(r=>`<li><span class="sc" style="background:${col(r.score)};color:${ink(r.score)}">${esc(fmtNum(r.score))}</span><div><b>${esc(name(r))}</b> <span class="mute small">${esc(r.vis_ft)} ft · ${esc(r.surge)} surge</span>${tag(r)}${(r.why||r.best_beach_why)?`<p>${esc(r.why||r.best_beach_why)}</p>`:''}</div></li>`).join('')}</ol></details>`;
   if((D.alerts||[]).length)h+=`<h2>Things to watch</h2><div class="alerts">${D.alerts.map(a=>`<div class="al"><b>${esc(a.kind)}</b>${esc(a.text)}</div>`).join('')}</div>`;
   const c=D.cam||{};
-  const hist=(D.cam_history||[]).filter(x=>x.img&&/^cam\/\d{4}-\d{2}-\d{2}\.jpg$/.test(x.img)).reverse();
+  const camOK=x=>!!(x&&x.img&&/^cam\/\d{4}-\d{2}-\d{2}\.jpg$/.test(x.img));
+  const hist=(D.cam_history||[]).filter(camOK).reverse();
+  // Every morning from the first saved frame to the latest, newest first; days with no frame get an "offline" tile.
+  const byDate=new Map((D.cam_history||[]).filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)).map(x=>[x.date,x]));
+  const camDays=[];
+  if(hist.length){const first=hist[hist.length-1].date,last=[...byDate.keys()].sort().pop();
+    for(let d=new Date(last+'T12:00:00');camDays.length<400;d.setDate(d.getDate()-1)){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(k<first)break;camDays.push([k,byDate.get(k)])}}
   if(c.at||hist.length)h+=`<h2 id="cam">Scripps Pier cam</h2>`;
   if(c.at)h+=`<p class="camnow"><b>${c.vis_low_ft!=null?esc(c.vis_low_ft)+'–'+esc(c.vis_high_ft)+' ft':'No estimate (dark frame)'}</b> <span class="mute small">at ${esc(when(c.at))} · not used in ratings yet</span></p>`;
   $('camlink').hidden=!(c.at||hist.length);
-  if(hist.length){h+=`<p class="mute small" style="margin:8px 0 0">Mornings (${hist.length}) · tap a frame to enlarge</p><div class="hist">${hist.map((x,i)=>`<figure><button data-cam="${i}" aria-label="Open the ${esc(x.date)} frame"><img src="${esc(x.img)}" alt="" loading="lazy"></button><figcaption><b>${esc(new Date(x.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}</b> · ${x.vis_low_ft!=null?esc(x.vis_low_ft)+'–'+esc(x.vis_high_ft)+' ft':'dark'}</figcaption></figure>`).join('')}</div>`}
+  if(camDays.length){
+    const VC=m=>m==null?'var(--mute)':m<5?'#ff8a7a':m<10?'#ffb46b':m<15?'#5fd69a':m<25?'#6cb8ff':'#b9a5ff';
+    const shown=camAll?camDays:camDays.slice(0,30);
+    h+=`<p class="camkey">Date colour = visibility: <span style="color:${VC(1)}">&lt;5 ft</span> <span style="color:${VC(7)}">5–10</span> <span style="color:${VC(12)}">10–15</span> <span style="color:${VC(20)}">15–25</span> <span style="color:${VC(30)}">25+</span><br>Tap a photo to enlarge.</p><div class="hist">${shown.map(([k,x])=>{
+      const dt=new Date(k+'T12:00:00'),lbl=dt.toLocaleDateString(undefined,{weekday:'short'})+' '+(dt.getMonth()+1)+'/'+dt.getDate();
+      const est=x&&x.vis_low_ft!=null,rng=est?x.vis_low_ft+'–'+x.vis_high_ft+' ft':'no estimate',m=est?(+x.vis_low_ft+ +x.vis_high_ft)/2:null;
+      const tile=camOK(x)?`<button data-cam="${hist.indexOf(x)}" aria-label="${esc(lbl)}, ${esc(rng)}: open the frame"><img src="${esc(x.img)}" alt="" loading="lazy"></button>`
+        :`<div class="off" role="img" aria-label="${esc(lbl)}: no screenshot${est?' saved':', cam offline'}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.5 6H13l2 2h3a2 2 0 0 1 2 2v7.5"/><path d="M17.5 20H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1"/><path d="M9.5 11.5a3 3 0 0 0 4 4"/></svg><span>${est?'Not saved':'Cam offline'}</span></div>`;
+      return `<figure>${tile}<figcaption style="color:${VC(m)}">${esc(lbl)}</figcaption></figure>`}).join('')}</div>`;
+    if(camDays.length>30)h+=`<button class="more" data-camall aria-expanded="${camAll}">${camAll?'Show fewer':`Show ${camDays.length-30} older days`}</button>`;
+  }
   HIST=hist;
   if((D.buoys||[]).length)h+=`<h2>Buoys</h2><div class="scroll"><table><thead><tr><th>Station</th><th class="n">Swell</th><th class="n">24 h ago</th><th class="n">Period</th><th class="n">From</th><th class="n">Water</th><th>Read</th></tr></thead><tbody>${D.buoys.map(b=>`<tr><td>${esc(b.station)} ${esc(b.name)}<br><span class="mute small">${esc(b.near)}</span></td><td class="n">${esc(b.hs_ft)} ft</td><td class="n">${esc(b.hs_24h_ft)} ft</td><td class="n">${esc(b.tp_s)} s</td><td class="n">${esc(b.dp_deg)}°</td><td class="n">${esc(b.sst_f)}°F</td><td>${esc(when(b.at))}</td></tr>`).join('')}</tbody></table></div>`;
   const tr=D.track||[];
@@ -280,6 +299,7 @@ document.addEventListener('keydown',e=>{const v=$('view');if(!v||v.hidden)return
 $('app').addEventListener('click',e=>{
   const sb=e.target.closest('[data-sort]');if(sb){sortBy=sb.dataset.sort;try{localStorage.setItem('dive-sort',sortBy)}catch{}render();document.querySelector('.sort button[aria-pressed=true]')?.focus({preventScroll:true});return}
   const cb=e.target.closest('[data-cam]');if(cb){showCam(+cb.dataset.cam);return}
+  if(e.target.closest('[data-camall]')){camAll=!camAll;render();document.querySelector('[data-camall]')?.focus({preventScroll:true});return}
   const t=e.target.closest('[data-day]');if(t){const fromGrid=t.classList.contains('chip');selDate=t.dataset.day;render();if(fromGrid)document.querySelector('.tabs')?.scrollIntoView({behavior:'smooth',block:'start'})}
 });
 async function load(){
