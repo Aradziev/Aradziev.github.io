@@ -27,6 +27,12 @@ h2 span{color:var(--acc);font-size:15px;font-weight:500;margin-left:6px;white-sp
 a.app p{margin:4px 0 0;color:var(--mute);font-size:16px}
 .how{margin-top:34px;padding-top:20px;border-top:1px solid var(--line);color:var(--mute);font-size:15px}
 .how p{margin:0 0 8px}
+.key{background:none;border:0;color:var(--mute);font:inherit;font-size:15px;text-decoration:underline;text-underline-offset:3px;padding:10px 0;min-height:44px;cursor:pointer}
+.keyf{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.keyf[hidden]{display:none}
+.keyf input{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);flex:1 1 180px}
+.keyf button{font:inherit;font-size:16px;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--acc);color:light-dark(#fff,#0b1f2e);cursor:pointer}
+.keyf input:focus-visible,.keyf button:focus-visible,.key:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#keyMsg{flex-basis:100%;margin:0;font-size:14px}
 @media(max-width:420px){a.app{grid-template-columns:56px 1fr;gap:12px;padding:14px}a.app img{width:56px;height:56px;border-radius:13px}}
 @media (prefers-reduced-motion:reduce){a.app{transition:none}}
 </style>
@@ -57,7 +63,42 @@ a.app p{margin:4px 0 0;color:var(--mute);font-size:16px}
   <div class="how">
     <p>Each one is a free web app. On a phone, open it and choose <b>Install app</b> or <b>Add to Home Screen</b> to keep it like a regular app.</p>
     <p>Built with Claude by Anthropic.</p>
+    <button class="key" id="keyBtn" aria-expanded="false" aria-controls="keyF">Private</button>
+    <form class="keyf" id="keyF" hidden autocomplete="off">
+      <input id="keyIn" type="password" placeholder="Code" aria-label="Code">
+      <button type="submit">Unlock</button>
+      <p id="keyMsg" role="status"></p>
+    </form>
   </div>
 </main>
+<script>
+{
+const B={"s":"bSU42B+AuGwqWHndGpPJYA==","i":"3kriMQq6sYYiJ0K5","c":"DtGC59ypSxpFHJNOcbsoEkFZQDbel98rhgySYlNVR4XzbvuXFJoMK4FRD3R6XLsftEgYc4fADMQ/hQJF76TXZN9DMLw67MMAk2ZQzEyAm9y9EmR64FPWWH5dzN7T+jOkpq+wVtQT9ji1iZlbJ6Ojqxa/ULJixoqZj5AOBqk28y3AOrx4pmVlqbPgksASZB35BQx4LOD3iRCLD0WQIKgmtiLl26ATIboImZQDvjPfebsxP+HurKiFM9WYuI4YFhYFrEqnz9vJxm4S/P2nR8muR1jDZHVQ8mAduliM8V+q99nt7c2rn+K0tLXpbHyshIYzW55vGgX7fAXl1U2WNT6cRNupm5n/k8AfCH0Wt6fkr9ZpM8zisauMNOYfMN0XJomRsRkkrqrZdjYgDWn7Vbw="};
+const d64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+const $=id=>document.getElementById(id);
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function unlock(code){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:d64(B.s),iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d64(B.i)},key,d64(B.c))));
+}
+function show(a){
+  if(document.getElementById('pApp'))return;
+  const el=document.createElement('a');el.className='app';el.id='pApp';el.href=a.href;
+  el.innerHTML=`<img src="${esc(a.icon)}" alt=""><div><h2>${esc(a.name)} <span>Open →</span></h2><p>${esc(a.desc)}</p></div>`;
+  document.querySelector('.apps').appendChild(el);
+  $('keyBtn').hidden=true;$('keyF').hidden=true;
+}
+$('keyBtn').onclick=()=>{const f=$('keyF');f.hidden=!f.hidden;$('keyBtn').setAttribute('aria-expanded',String(!f.hidden));if(!f.hidden)$('keyIn').focus()};
+$('keyF').onsubmit=async e=>{
+  e.preventDefault();const code=$('keyIn').value.trim();if(!code)return;
+  $('keyMsg').textContent='Checking…';
+  try{const a=await unlock(code);try{localStorage.setItem('pk',code)}catch(_){}$('keyMsg').textContent='';show(a)}
+  catch(_){$('keyMsg').textContent='Wrong code'}
+};
+let saved=null;try{saved=localStorage.getItem('pk')}catch(_){}
+if(saved)unlock(saved).then(show).catch(()=>{try{localStorage.removeItem('pk')}catch(_){}});
+}
+</script>
 </body>
 </html>
