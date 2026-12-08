@@ -267,7 +267,7 @@ ${sum?`<p class="trs">${sum}</p>`:''}
   if(camDays.length){
     const VC=m=>m==null?'var(--mute)':m<5?'#ff8a7a':m<10?'#ffb46b':m<15?'#5fd69a':m<25?'#6cb8ff':'#b9a5ff';
     const shown=camAll?camDays:camDays.slice(0,30);
-    h+=`<p class="camkey">Date colour = visibility: <span style="color:${VC(1)}">&lt;5 ft</span> <span style="color:${VC(7)}">5–10</span> <span style="color:${VC(12)}">10–15</span> <span style="color:${VC(20)}">15–25</span> <span style="color:${VC(30)}">25+</span><br>Tap a photo to enlarge.</p><div class="hist">${shown.map(([k,x])=>{
+    h+=`<p class="camkey">Date colour = visibility rating: <span style="color:${VC(1)}">1</span> <span style="color:${VC(7)}">2</span> <span style="color:${VC(12)}">3</span> <span style="color:${VC(20)}">4</span> <span style="color:${VC(30)}">5</span><br>Tap a photo to enlarge.</p><div class="hist">${shown.map(([k,x])=>{
       const dt=new Date(k+'T12:00:00'),lbl=dt.toLocaleDateString(undefined,{weekday:'short'})+' '+(dt.getMonth()+1)+'/'+dt.getDate();
       const est=x&&x.vis_low_ft!=null,rng=est?x.vis_low_ft+'–'+x.vis_high_ft+' ft':'no estimate',m=est?(+x.vis_low_ft+ +x.vis_high_ft)/2:null;
       const tile=camOK(x)?`<button data-cam="${hist.indexOf(x)}" aria-label="${esc(lbl)}, ${esc(rng)}: open the frame"><img src="${esc(x.img)}" alt="" loading="lazy"></button>`
