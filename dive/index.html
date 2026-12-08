@@ -106,13 +106,12 @@ dt{color:var(--mute)}dd{margin:0}
 .camnow{margin:0;font-size:15px}
 .camnow b{font-size:20px}
 .camkey{margin:10px 0 0;font-size:13px;color:var(--mute);line-height:1.5}
-.camkey span{font-weight:700;margin-left:4px}
 .hist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;margin-top:10px}
 .hist figure{margin:0;min-width:0}
 .hist button,.hist .off{display:block;width:100%;aspect-ratio:16/9;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000;cursor:pointer}
 .hist img{display:block;width:100%;height:100%;object-fit:cover}
 .hist .off{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--bg2);color:var(--mute);font-size:11px;font-weight:700;cursor:default;box-sizing:border-box}
-.hist figcaption{text-align:center;font-size:13px;font-weight:700;margin-top:4px;white-space:nowrap}
+.hist figcaption{text-align:center;font-size:13px;font-weight:700;margin-top:4px;white-space:nowrap;color:var(--ink)}
 .more{display:block;width:100%;min-height:44px;margin-top:12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:700 15px Manrope,sans-serif;cursor:pointer}
 .view{position:fixed;inset:0;z-index:20;background:rgba(0,8,16,.94);display:flex;flex-direction:column;justify-content:center;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
 .view img{width:100%;max-height:75vh;object-fit:contain}
@@ -265,14 +264,13 @@ ${sum?`<p class="trs">${sum}</p>`:''}
   if(c.at)h+=`<p class="camnow"><b>${c.vis_low_ft!=null?esc(c.vis_low_ft)+'–'+esc(c.vis_high_ft)+' ft':'No estimate (dark frame)'}</b> <span class="mute small">at ${esc(when(c.at))} · not used in ratings yet</span></p>`;
   $('camlink').hidden=!(c.at||hist.length);
   if(camDays.length){
-    const VC=m=>m==null?'var(--mute)':m<5?'#ff8a7a':m<10?'#ffb46b':m<15?'#5fd69a':m<25?'#6cb8ff':'#b9a5ff';
     const shown=camAll?camDays:camDays.slice(0,30);
-    h+=`<p class="camkey">Date colour = visibility rating: <span style="color:${VC(1)}">1</span> <span style="color:${VC(7)}">2</span> <span style="color:${VC(12)}">3</span> <span style="color:${VC(20)}">4</span> <span style="color:${VC(30)}">5</span><br>Tap a photo to enlarge.</p><div class="hist">${shown.map(([k,x])=>{
+    h+=`<p class="camkey">Tap a photo to enlarge.</p><div class="hist">${shown.map(([k,x])=>{
       const dt=new Date(k+'T12:00:00'),lbl=dt.toLocaleDateString(undefined,{weekday:'short'})+' '+(dt.getMonth()+1)+'/'+dt.getDate();
-      const est=x&&x.vis_low_ft!=null,rng=est?x.vis_low_ft+'–'+x.vis_high_ft+' ft':'no estimate',m=est?(+x.vis_low_ft+ +x.vis_high_ft)/2:null;
+      const est=x&&x.vis_low_ft!=null,rng=est?x.vis_low_ft+'–'+x.vis_high_ft+' ft':'no estimate';
       const tile=camOK(x)?`<button data-cam="${hist.indexOf(x)}" aria-label="${esc(lbl)}, ${esc(rng)}: open the frame"><img src="${esc(x.img)}" alt="" loading="lazy"></button>`
         :`<div class="off" role="img" aria-label="${esc(lbl)}: no screenshot${est?' saved':', cam offline'}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.5 6H13l2 2h3a2 2 0 0 1 2 2v7.5"/><path d="M17.5 20H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1"/><path d="M9.5 11.5a3 3 0 0 0 4 4"/></svg><span>${est?'Not saved':'Cam offline'}</span></div>`;
-      return `<figure>${tile}<figcaption style="color:${VC(m)}">${esc(lbl)}</figcaption></figure>`}).join('')}</div>`;
+      return `<figure>${tile}<figcaption>${esc(lbl)}</figcaption></figure>`}).join('')}</div>`;
     if(camDays.length>30)h+=`<button class="more" data-camall aria-expanded="${camAll}">${camAll?'Show fewer':`Show ${camDays.length-30} older days`}</button>`;
   }
   HIST=hist;
