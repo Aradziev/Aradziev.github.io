@@ -99,11 +99,12 @@ dt{color:var(--mute)}dd{margin:0}
 .alerts{display:grid;gap:8px}
 .al{background:var(--card);border-radius:14px;padding:10px 14px;font-size:15px}
 .al b{color:var(--acc);font-weight:600;margin-right:6px}
-.cam{background:var(--card);border-radius:18px;overflow:hidden}
-.cam img{display:block;width:100%;height:auto;background:#000}
-.cam .c{padding:12px 16px}
-.cam .c b{font-size:20px}
-.cam p{margin:6px 0 0;font-size:15px;color:var(--mute)}
+.top .tr{display:flex;align-items:center;gap:12px}
+.camlink{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);color:var(--ink);font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
+.camlink:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+#cam{scroll-margin-top:80px}
+.camnow{margin:0;font-size:15px}
+.camnow b{font-size:20px}
 .hist{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 0 8px;margin-top:12px}
 .hist figure{flex:0 0 46%;max-width:220px;margin:0;scroll-snap-align:start}
 .hist button{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#000;cursor:pointer}
@@ -135,7 +136,7 @@ table.trend td,table.trend th{padding:8px 8px;vertical-align:middle;line-height:
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><h1>Dive forecast</h1><span class="mute small" id="upd">Loading…</span></div>
+  <div class="top"><h1>Dive forecast</h1><div class="tr"><a class="camlink" href="#cam" id="camlink" hidden>Pier cam ↓</a><span class="mute small" id="upd">Loading…</span></div></div>
   <div id="stale" hidden class="stale"></div>
   <div id="app"><p class="load">Loading the latest forecast…</p></div>
 </div>
@@ -250,11 +251,11 @@ ${sum?`<p class="trs">${sum}</p>`:''}
   if(!full&&ranks.length>3)h+=`<details class="all"><summary>See all ${ranks.length} beaches for ${esc(dayLabel(selDate))}</summary><ol>${ranks.map(r=>`<li><span class="sc" style="background:${col(r.score)};color:${ink(r.score)}">${esc(fmtNum(r.score))}</span><div><b>${esc(name(r))}</b> <span class="mute small">${esc(r.vis_ft)} ft · ${esc(r.surge)} surge</span>${tag(r)}${(r.why||r.best_beach_why)?`<p>${esc(r.why||r.best_beach_why)}</p>`:''}</div></li>`).join('')}</ol></details>`;
   if((D.alerts||[]).length)h+=`<h2>Things to watch</h2><div class="alerts">${D.alerts.map(a=>`<div class="al"><b>${esc(a.kind)}</b>${esc(a.text)}</div>`).join('')}</div>`;
   const c=D.cam||{};
-  if(c.at){h+=`<h2>Scripps Pier cam</h2><div class="cam">${typeof c.image==='string'&&c.image.startsWith('data:image/')?`<img src="${esc(c.image)}" alt="Underwater frame from the Scripps Pier cam" loading="lazy">`:(typeof c.img==='string'&&/^cam\/\d{4}-\d{2}-\d{2}\.jpg$/.test(c.img)?`<img src="${esc(c.img)}" alt="Underwater frame from the Scripps Pier cam" loading="lazy">`:'')}
-    <div class="c"><b>${c.vis_low_ft!=null?esc(c.vis_low_ft)+'–'+esc(c.vis_high_ft)+' ft':'No estimate (dark frame)'}</b> <span class="mute small">at ${esc(when(c.at))} · not used in ratings yet</span>
-    ${c.pilings?`<p>${esc(c.pilings)}</p>`:''}${c.water?`<p>${esc(c.water)}</p>`:''}</div></div>`;}
   const hist=(D.cam_history||[]).filter(x=>x.img&&/^cam\/\d{4}-\d{2}-\d{2}\.jpg$/.test(x.img)).reverse();
-  if(hist.length){h+=`${c.at?'':'<h2>Scripps Pier cam</h2>'}<h2 style="font-size:18px;margin-top:20px">Past mornings <span class="mute small">(${hist.length})</span></h2><div class="hist">${hist.map((x,i)=>`<figure><button data-cam="${i}" aria-label="Open the ${esc(x.date)} frame"><img src="${esc(x.img)}" alt="" loading="lazy"></button><figcaption><b>${esc(new Date(x.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}</b> · ${x.vis_low_ft!=null?esc(x.vis_low_ft)+'–'+esc(x.vis_high_ft)+' ft':'dark'}</figcaption></figure>`).join('')}</div>`}
+  if(c.at||hist.length)h+=`<h2 id="cam">Scripps Pier cam</h2>`;
+  if(c.at)h+=`<p class="camnow"><b>${c.vis_low_ft!=null?esc(c.vis_low_ft)+'–'+esc(c.vis_high_ft)+' ft':'No estimate (dark frame)'}</b> <span class="mute small">at ${esc(when(c.at))} · not used in ratings yet</span></p>`;
+  $('camlink').hidden=!(c.at||hist.length);
+  if(hist.length){h+=`<p class="mute small" style="margin:8px 0 0">Mornings (${hist.length}) · tap a frame to enlarge</p><div class="hist">${hist.map((x,i)=>`<figure><button data-cam="${i}" aria-label="Open the ${esc(x.date)} frame"><img src="${esc(x.img)}" alt="" loading="lazy"></button><figcaption><b>${esc(new Date(x.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}</b> · ${x.vis_low_ft!=null?esc(x.vis_low_ft)+'–'+esc(x.vis_high_ft)+' ft':'dark'}</figcaption></figure>`).join('')}</div>`}
   HIST=hist;
   if((D.buoys||[]).length)h+=`<h2>Buoys</h2><div class="scroll"><table><thead><tr><th>Station</th><th class="n">Swell</th><th class="n">24 h ago</th><th class="n">Period</th><th class="n">From</th><th class="n">Water</th><th>Read</th></tr></thead><tbody>${D.buoys.map(b=>`<tr><td>${esc(b.station)} ${esc(b.name)}<br><span class="mute small">${esc(b.near)}</span></td><td class="n">${esc(b.hs_ft)} ft</td><td class="n">${esc(b.hs_24h_ft)} ft</td><td class="n">${esc(b.tp_s)} s</td><td class="n">${esc(b.dp_deg)}°</td><td class="n">${esc(b.sst_f)}°F</td><td>${esc(when(b.at))}</td></tr>`).join('')}</tbody></table></div>`;
   const tr=D.track||[];
