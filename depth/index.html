@@ -731,6 +731,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
     text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;pointer-events:none}
   .clab.maj{font-size:12px;font-weight:700;color:#06141c}
   .clab.five{font-size:9.5px;font-weight:500;font-style:italic;color:#2a4553}
+  .covlab{position:absolute;left:4px;top:4px;white-space:nowrap;font-family:var(--body-font);font-size:11px;font-weight:700;
+    letter-spacing:.04em;text-transform:uppercase;color:#7fe8e3;text-shadow:0 0 3px #06141c,0 0 3px #06141c,0 0 5px #06141c;pointer-events:none}
   /* place names */
   .place{font-family:var(--body-font);white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%)}
   .place .nm{font-size:11px;font-weight:600;color:#10222e;letter-spacing:.02em;
@@ -856,6 +858,14 @@ fetch('deepfill.json').then(function(r){return r.json();}).then(function(g){
   L.geoJSON(g,{pane:'deepfill',renderer:L.svg({pane:'deepfill',padding:4}),interactive:false,
     style:{stroke:false,fillColor:DEEP,fillOpacity:1}}).addTo(map);
 }).catch(function(){});
+
+// outline of the area the depth map covers
+pane('coverage',320); map.getPane('coverage').style.pointerEvents='none';
+var covR=L.svg({pane:'coverage',padding:4});
+L.rectangle(BOUNDS,{renderer:covR,pane:'coverage',interactive:false,fill:false,color:'#06141c',weight:5,opacity:.55}).addTo(map);
+L.rectangle(BOUNDS,{renderer:covR,pane:'coverage',interactive:false,fill:false,color:'#7fe8e3',weight:2,opacity:.95,dashArray:'8 6'}).addTo(map);
+L.marker([B.n,B.w],{pane:'coverage',interactive:false,keyboard:false,
+  icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="covlab">Depth coverage</div>'})}).addTo(map);
 
 // contour line styling
 // 50s/100s: heavy · 10s: solid · 5s (15, 25, 35…): thin dashed
