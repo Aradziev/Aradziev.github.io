@@ -777,10 +777,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <h1>SD Depth Map</h1>
 </div>
 
-<div id="legend" class="panel" aria-label="Depth legend">
-  <div class="bar"></div>
-  <div class="ticks"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span><span>120</span></div>
-</div>
 
 <div id="readout" class="panel">
   <span class="d" id="rd">—</span>
@@ -1003,7 +999,6 @@ tgD.addEventListener('click',function(){
   lite=!on;
   if(on) depthImg.addTo(map); else map.removeLayer(depthImg);
   document.getElementById('map').classList.toggle('lite',lite);
-  document.getElementById('legend').classList.toggle('off',lite);
   Object.keys(tierLayers).forEach(function(lz){tierLayers[lz].setStyle(lineStyle);});
   syncContours();
 });
