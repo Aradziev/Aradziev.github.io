@@ -729,7 +729,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .clab{font-family:var(--body-font);font-size:10.5px;font-weight:600;color:#0a1b25;
     font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center;
     text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;pointer-events:none}
-  .clab.maj{font-size:11.5px;color:#06141c}
+  .clab.maj{font-size:12px;font-weight:700;color:#06141c}
+  .clab.five{font-size:9.5px;font-weight:500;font-style:italic;color:#2a4553}
   /* place names */
   .place{font-family:var(--body-font);white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%)}
   .place .nm{font-size:11px;font-weight:600;color:#10222e;letter-spacing:.02em;
@@ -847,17 +848,18 @@ landImg.addTo(map); streets.addTo(map); depthImg.addTo(map);
 // open water past the deepest mapped depth: solid deepest color (hides satellite ocean / blank imagery)
 var DEEP='#190a2b';
 fetch('deepfill.json').then(function(r){return r.json();}).then(function(g){
-  L.geoJSON(g,{pane:'deepfill',renderer:L.svg({pane:'deepfill'}),interactive:false,
+  L.geoJSON(g,{pane:'deepfill',renderer:L.svg({pane:'deepfill',padding:4}),interactive:false,
     style:{stroke:false,fillColor:DEEP,fillOpacity:1}}).addTo(map);
 }).catch(function(){});
 
 // contour line styling
+// 50s/100s: heavy · 10s: solid · 5s (15, 25, 35…): thin dashed
 function lineStyle(f){
-  var m=f.properties.maj, d=f.properties.d;
+  var d=f.properties.d;
   if(d===0) return {color:'#09303a',weight:1.9,opacity:.9,interactive:false};
-  if(m===0) return {color:'#0c212c',weight:1.7,opacity:.72,interactive:false};
-  if(m===1) return {color:'#0f2632',weight:1.05,opacity:.6,interactive:false};
-  return {color:'#13303c',weight:.65,opacity:.42,interactive:false};
+  if(d%50===0) return {color:'#06141c',weight:2.4,opacity:.85,interactive:false};
+  if(d%10===0) return {color:'#0a1b25',weight:1.35,opacity:.72,interactive:false};
+  return {color:'#0f2632',weight:.9,opacity:.5,dashArray:'4 4',interactive:false};
 }
 var cRenderer=L.canvas({pane:'overlayPane',padding:.5});
 var tiers={11:[],12:[],13:[],14:[]}; // by lz
@@ -884,8 +886,7 @@ function syncContours(){
 // contour number labels (managed: densify with zoom, de-overlapped)
 var labelData=[];
 var labelPane=L.layerGroup().addTo(map);
-function buildLabels(geo){ labelData=geo.features.map(function(f){
-  return {x:f.geometry.coordinates[0],y:f.geometry.coordinates[1],d:f.properties.d,tz:f.properties.tz,maj:f.properties.maj};});}
+function buildLabels(arr){ labelData=arr.map(function(a){return {x:a[0],y:a[1],d:a[2],tz:a[3],maj:a[4]};}); }
 function renderLabels(){
   labelPane.clearLayers();
   if(!contoursOn) return;
@@ -897,14 +898,14 @@ function renderLabels(){
     cand.push(L0);
   }
   cand.sort(function(a,b){return a.tz-b.tz || a.maj-b.maj;});
-  var placed=[]; var minGap=34; var cap=170;
+  var placed=[]; var minGap=28; var cap=320;
   for(var j=0;j<cand.length && placed.length<cap;j++){
     var c=cand[j]; var p=map.latLngToLayerPoint([c.y,c.x]); var ok=true;
     for(var k=0;k<placed.length;k++){var q=placed[k];
-      if(Math.abs(p.x-q.px)<minGap && Math.abs(p.y-q.py)<16){ok=false;break;}}
+      if(Math.abs(p.x-q.px)<minGap && Math.abs(p.y-q.py)<15){ok=false;break;}}
     if(!ok) continue;
     placed.push({px:p.x,py:p.y});
-    var cls='clab'+(c.maj===0?' maj':'');
+    var cls='clab'+(c.maj===0?' maj':(c.maj===2?' five':''));
     var ic=L.divIcon({className:'',html:'<div class="'+cls+'">'+c.d+'</div>',iconSize:[0,0]});
     L.marker([c.y,c.x],{icon:ic,interactive:false,keyboard:false,pane:'markerPane'}).addTo(labelPane);
   }
