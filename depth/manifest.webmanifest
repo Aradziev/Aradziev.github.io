@@ -1,6 +1,6 @@
 {
-  "name": "San Diego Dive Depth",
-  "short_name": "Dive Depth",
+  "name": "SD Depth Map",
+  "short_name": "SD Depth Map",
   "description": "Interactive bathymetry chart of the San Diego coast for divers.",
   "start_url": "./",
   "scope": "./",
