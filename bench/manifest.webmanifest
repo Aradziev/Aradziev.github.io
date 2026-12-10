@@ -1,6 +1,6 @@
 {
-  "name": "Bench Log",
-  "short_name": "Bench",
+  "name": "Workout App",
+  "short_name": "Workout",
   "description": "Bench press log with rest timer and 1RM progress.",
   "start_url": "./",
   "scope": "./",

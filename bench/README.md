@@ -1,4 +1,4 @@
-# Bench Log
+# Workout App
 
 Installable bench press log: sets, rest timer (keeps running if you close the app), estimated 1RM chart, searchable history.
 

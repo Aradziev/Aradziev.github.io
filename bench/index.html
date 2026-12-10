@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Bench Log</title>
+<title>Workout App</title>
 <meta name="theme-color" content="#0c1d16">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,14 +14,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Bench Log — "Emerald & flat gold": deep green with one solid gold. Data lives on this device (localStorage) with file backup/import. */
+/* Workout App — "Emerald & flat gold": deep green with one solid gold. Data lives on this device (localStorage) with file backup/import. */
 :root{color-scheme:dark;--bg:#0c1d16;--card:#12281f;--ink:#ece9dd;--mute:#93a69b;--line:#1f3a2e;--line2:#16302a;--gold:#c9a55a;--goldhi:#c9a55a;--gold-dk:#7d6633;--G:#c9a55a;--red:#c9a55a;--red2:#12281f;--steel:#93a69b;--serif:"Instrument Serif",Georgia,serif;--sans:Inter,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--sans);overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .metal{background:var(--G);-webkit-background-clip:text;background-clip:text;color:transparent}
 h1,h2{font-family:var(--serif);font-weight:400;margin:0;background:var(--G);-webkit-background-clip:text;background-clip:text;color:transparent;width:fit-content}
-h1{font-size:40px;line-height:1.05;font-style:italic}
+h1{font-size:40px;line-height:1.05;font-style:italic;padding:0 .08em .18em 0}
 h2{font-size:28px;margin:0 0 14px}
 .num{font-family:var(--serif);font-weight:400}
 .band{padding:clamp(22px,3.5vw,48px) max(5vw,20px);max-width:1100px;margin:0 auto}
@@ -105,7 +105,7 @@ input.tdisp{-webkit-background-clip:border-box;background:transparent;color:var(
 <body>
 <div class="band">
   <div class="top">
-    <h1>Bench log</h1>
+    <h1>Workout App</h1>
     <span class="status" id="status">Loading…</span>
   </div>
   <div id="banner"></div>
@@ -388,7 +388,7 @@ function backupText(){return JSON.stringify(workouts,null,0)}
 function markBackup(){store.set('bench-lastbackup',today());bkNote()}
 $('dl').onclick=()=>{
   const blob=new Blob([backupText()],{type:'application/json'});const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);a.download='bench-log-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
+  a.href=URL.createObjectURL(blob);a.download='workout-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);markBackup();$('bkMsg').textContent='Backup downloaded ('+workouts.length+' workouts).';
 };
 $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(backupText());markBackup();$('bkMsg').textContent='Copied '+workouts.length+' workouts. Paste them somewhere safe.'}catch{$('bkMsg').textContent="Couldn't copy — use Download backup instead."}};
