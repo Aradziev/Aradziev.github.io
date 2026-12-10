@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Apnea Tables</title>
+<meta name="description" content="Dry O2 and CO2 breath-hold tables scaled to your max, with a countdown dial, low beeps and voice cues.">
+<meta name="theme-color" content="#071419">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Apnea">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one-column phone instrument — table tabs, big dial, controls, round ladder below */
+:root{
+  --bg:#eef3f5; --panel:#ffffff; --fg:#0f2530; --muted:#5a7380; --line:#d3dfe4;
+  --rest:#2f7f8a; --hold:#d9562b; --done:#9fb3bb;
+  --display:"Big Shoulders Display", "Arial Narrow", system-ui, sans-serif;
+  --body:"IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#071419; --panel:#0e2129; --fg:#e4eef1; --muted:#8aa3ad; --line:#1d3640;
+  --rest:#4fb3bf; --hold:#ff7a4d; --done:#3b5560; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#071419; --panel:#0e2129; --fg:#e4eef1; --muted:#8aa3ad; --line:#1d3640;
+  --rest:#4fb3bf; --hold:#ff7a4d; --done:#3b5560; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;padding-inline:max(16px,env(safe-area-inset-left));padding-block:calc(16px + env(safe-area-inset-top)) calc(40px + env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+.wrap{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--display);font-weight:800;font-size:28px;letter-spacing:.02em;margin:0;text-transform:uppercase}
+.wake{font:500 12px var(--body);color:var(--muted);display:flex;align-items:center;gap:5px}
+.wake::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pills{display:flex;gap:6px;align-items:center}
+.pill{font:500 12px var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer}
+.pill[aria-pressed="true"]{color:var(--muted);text-decoration:line-through}
+.wake.on{color:var(--rest)}
+.maxbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.maxtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.maxtop label{font-weight:600}
+.maxbox p{margin:0;font-size:13px;color:var(--muted)}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:500 22px var(--body);cursor:pointer}
+.stepper input{width:84px;height:44px;font:500 22px var(--mono);border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);text-align:center}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.tabs button{font:600 14px var(--body);border:0;border-radius:9px;padding:10px;background:transparent;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--fg);color:var(--bg)}
+.tabs small{display:block;font-weight:400;font-size:11px;opacity:.8}
+.dial{position:relative;aspect-ratio:1;max-width:320px;width:100%;margin:0 auto}
+.dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+.dial circle{fill:none;stroke-width:10}
+.track{stroke:var(--line)}
+#arc{stroke:var(--rest);stroke-linecap:round;transition:stroke .3s}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#phase{font:600 13px var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--rest)}
+#time{font-family:var(--display);font-weight:600;font-size:88px;line-height:1;font-variant-numeric:tabular-nums}
+#sub{font-size:13px;color:var(--muted)}
+body.holding #arc{stroke:var(--hold)} body.holding #phase{color:var(--hold)}
+.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.controls button{font:600 15px var(--body);border-radius:999px;padding:12px 22px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+#go{background:var(--fg);color:var(--bg);border-color:var(--fg);min-width:120px}
+button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
+.lock{margin:-8px 0 0;font-size:12px;color:var(--muted);text-align:center}
+button:focus-visible,input:focus-visible{outline:2px solid var(--rest);outline-offset:2px}
+.ladder{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 14px}
+.row{display:grid;grid-template-columns:28px 52px 52px 1fr;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font:500 14px var(--mono);font-variant-numeric:tabular-nums}
+.row:last-child{border-bottom:0}
+.row.head{font:600 11px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.bars{display:flex;gap:2px;height:8px}
+.bars i{display:block;border-radius:2px}
+.bars .r{background:var(--rest);opacity:.45}.bars .h{background:var(--hold)}
+.row.done{color:var(--done)} .row.done .bars i{background:var(--done);opacity:1}
+.row.now{color:var(--fg)} .row.now .n{color:var(--hold)}
+.total{font-size:13px;color:var(--muted);text-align:right;margin-top:-10px}
+.note{font-size:13px;color:var(--muted);line-height:1.5;border-left:3px solid var(--hold);padding-left:12px}
+.note b{color:var(--fg)}
+@media (prefers-reduced-motion:reduce){#arc{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Apnea Tables</h1>
+    <div class="pills"><button class="pill" id="voiceOff" aria-pressed="false">Voice on</button><span class="wake" id="wake" hidden></span></div>
+  </header>
+
+  <section class="maxbox">
+    <div class="maxtop">
+      <label for="maxIn">Your max breath hold</label>
+      <div class="stepper">
+        <button id="minus" aria-label="5 seconds less">−</button>
+        <input id="maxIn" value="2:00" inputmode="decimal" autocomplete="off" aria-label="Max breath hold, minutes:seconds">
+        <button id="plus" aria-label="5 seconds more">+</button>
+      </div>
+    </div>
+    <p id="maxHint">CO2 holds at 50% of your max. O2 holds climb from 50% to 80%.</p>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button id="tab-o2" role="tab" aria-selected="false">O2 table<small>Hold grows, rest fixed</small></button>
+    <button id="tab-co2" role="tab" aria-selected="true">CO2 table<small>Rest shrinks, hold fixed</small></button>
+  </div>
+  <p class="lock" id="lockNote" hidden>Settings are locked during a session. Tap Reset to change them.</p>
+
+  <div class="dial">
+    <svg viewBox="0 0 220 220" aria-hidden="true"><circle class="track" cx="110" cy="110" r="100"/><circle id="arc" cx="110" cy="110" r="100"/></svg>
+    <div class="center">
+      <div id="phase">Ready</div>
+      <div id="time">2:00</div>
+      <div id="sub">Round 1 of 8</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="go">Start</button>
+    <button id="skip">Skip</button>
+    <button id="reset">Reset</button>
+  </div>
+
+  <div class="ladder" id="ladder"></div>
+  <div class="total" id="total"></div>
+
+  <p class="note"><b>Dry only.</b> Lie down on land, never in water. Low beeps count down the last 5 seconds of each rest, a long deep tone starts the hold, a soft tick marks 10 seconds left, and a double tone ends it. Stop if you get tingling or tunnel vision.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=s=>Math.floor(s/60)+":"+String(Math.max(0,s)%60).padStart(2,"0");
+function parse(v){const m=String(v).trim().match(/^(\d+)(?:[:.,](\d{1,2}))?$/);if(!m)return null;const s=m[2]!==undefined?(+m[1])*60+(+m[2]):(+m[1]<10?+m[1]*60:+m[1]);return s>=30&&s<=900?s:null}
+const r5=x=>Math.max(5,Math.round(x/5)*5);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let maxS=120,mode="co2",rounds=[],phases=[],p=0,left=0,running=false,started=false,timer=null;
+{const m=+store.get("apnea-max");if(m>=30&&m<=900)maxS=m;const t=store.get("apnea-mode");if(t==="o2"||t==="co2")mode=t}
+
+/* ---------- tables ---------- */
+// CO2: hold 50% of max, rest starts at 2:00 (or your max if shorter) and drops evenly to 0:15.
+// O2: rest fixed at 2:00 (or your max if shorter), hold climbs from 50% to 80% of max.
+function build(){
+  rounds=[];
+  const r0=Math.min(r5(maxS),120);
+  if(mode==="o2"){const a=maxS*.5,b=maxS*.8;for(let i=0;i<8;i++)rounds.push({rest:r0,hold:r5(a+(b-a)*i/7)});}
+  else{const h=r5(maxS*.5),step=Math.max(5,r5((r0-15)/7));for(let i=0;i<8;i++)rounds.push({rest:Math.max(15,r0-step*i),hold:h});}
+  phases=[];rounds.forEach((r,i)=>{phases.push({type:"rest",i,len:r.rest});phases.push({type:"hold",i,len:r.hold})});
+}
+const done=()=>p>=phases.length;
+function render(){
+  if(!phases.length)return;
+  const big=Math.max(...rounds.map(r=>r.rest+r.hold)),cur=done()?rounds.length:phases[p].i;
+  let h='<div class="row head"><span>#</span><span>Rest</span><span>Hold</span><span></span></div>';
+  rounds.forEach((r,i)=>{const cls=i<cur?"done":i===cur&&started?"now":"";
+    h+=`<div class="row ${cls}"><span class="n">${i+1}</span><span>${fmt(r.rest)}</span><span>${fmt(r.hold)}</span><span class="bars"><i class="r" style="width:${r.rest/big*100}%"></i><i class="h" style="width:${r.hold/big*100}%"></i></span></div>`});
+  $("ladder").innerHTML=h;
+  $("total").textContent="Total "+fmt(rounds.reduce((a,r)=>a+r.rest+r.hold,0));
+  $("tab-o2").setAttribute("aria-selected",mode==="o2");$("tab-co2").setAttribute("aria-selected",mode==="co2");
+  const hs=rounds.map(r=>r.hold);
+  $("maxHint").textContent=mode==="co2"
+    ?`Holds ${fmt(hs[0])} each (50% of ${fmt(maxS)}). Rest drops from ${fmt(rounds[0].rest)} to ${fmt(rounds[7].rest)}.`
+    :`Holds climb ${fmt(hs[0])} to ${fmt(hs[7])} (50–80% of ${fmt(maxS)}). Rest stays ${fmt(rounds[0].rest)}.`;
+  // settings are locked while a session is in progress, so a stray tap can't wipe it
+  const lock=started&&!done();
+  ["tab-o2","tab-co2","minus","plus","maxIn"].forEach(id=>$(id).disabled=lock);
+  $("lockNote").hidden=!lock;
+}
+function draw(){
+  if(!phases.length)return;
+  const ph=phases[p],len=ph?ph.len:1,c=2*Math.PI*100;
+  $("arc").style.strokeDasharray=c;$("arc").style.strokeDashoffset=c*(1-(ph?left/len:0));
+  $("time").textContent=fmt(Math.ceil(left));
+  document.body.classList.toggle("holding",!!ph&&ph.type==="hold"&&running);
+  $("phase").textContent=done()?"Done":!started?"Ready":running?(ph.type==="rest"?"Breathe":"Hold"):"Paused";
+  $("sub").textContent=done()?"Session complete":`Round ${ph.i+1} of ${rounds.length}`;
+  $("go").textContent=running?"Pause":started&&!done()?"Resume":"Start";
+}
+function resetAll(){stop();started=false;p=0;build();left=phases[0].len;render();draw()}
+
+/* ---------- audio clock ---------- */
+// Every beep and voice cue for the rest of the session is scheduled ahead on the audio clock,
+// so cues stay on time even if the phone throttles the page.
+let ac=null,master=null,voiceGain=null,scheduled=[];
+function initAudio(){
+  if(ac)return;
+  try{ac=new (window.AudioContext||window.webkitAudioContext)();
+    master=ac.createDynamicsCompressor();master.connect(ac.destination);
+    voiceGain=ac.createGain();voiceGain.gain.value=.9;voiceGain.connect(ac.destination);}catch(e){ac=null}
+}
+const clock=()=>ac?ac.currentTime:performance.now()/1000;
+function tone(t,f,d,vol=.55){
+  if(!ac)return;
+  const g=ac.createGain(),lp=ac.createBiquadFilter();
+  lp.type="lowpass";lp.frequency.value=f*4;lp.Q.value=.7;
+  const a=ac.createOscillator(),b=ac.createOscillator();
+  a.type="square";a.frequency.value=f;b.type="sine";b.frequency.value=f/2;
+  const ga=ac.createGain(),gb=ac.createGain();ga.gain.value=.35;gb.gain.value=.8;
+  a.connect(ga).connect(lp);b.connect(gb).connect(lp);lp.connect(g).connect(master);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.015);
+  g.gain.setValueAtTime(vol,t+Math.max(.02,d-.08));g.gain.exponentialRampToValueAtTime(.001,t+d);
+  a.start(t);b.start(t);a.stop(t+d+.02);b.stop(t+d+.02);scheduled.push(a,b);
+}
+const beep={
+  count:t=>tone(t,220,.16),                       // last 5 s of rest
+  hold:t=>tone(t,147,.9),                         // hold starts: long deep tone
+  warn:t=>tone(t,196,.1,.35),                     // 10 s left in hold
+  end:t=>{tone(t,175,.22);tone(t+.32,175,.22)},   // hold over: double
+  done:t=>{tone(t,131,.35);tone(t+.4,165,.35);tone(t+.8,196,.8)}
+};
+
+/* ---------- voice ---------- */
+let voiceOn=store.get("apnea-voice-on")!=="0";
+const VOICE=["start","exhale","last","hold","relax","breathe","done"],buffers={};let clipsP=null;
+function loadClips(){
+  if(!clipsP&&ac)clipsP=Promise.all(VOICE.map(k=>fetch("voice/"+k+".mp3").then(r=>r.arrayBuffer())
+    .then(b=>new Promise((res,rej)=>ac.decodeAudioData(b,res,rej))).then(buf=>{buffers[k]=buf}).catch(()=>{})));
+  return clipsP||Promise.resolve();
+}
+function say(t,k){
+  if(!voiceOn||!ac||!buffers[k])return;
+  const s=ac.createBufferSource();s.buffer=buffers[k];s.connect(voiceGain);s.start(Math.max(t,ac.currentTime));scheduled.push(s);
+}
+function setVoiceBtn(){$("voiceOff").textContent=voiceOn?"Voice on":"Voice off";$("voiceOff").setAttribute("aria-pressed",String(!voiceOn))}
+setVoiceBtn();
+
+// Lay out every cue from the current spot to the end of the session.
+function scheduleFrom(t0,greet){
+  if(!ac)return;
+  if(greet)say(t0,"start");
+  let T=t0;
+  for(let q=p;q<phases.length;q++){
+    const ph=phases[q],L=ph.len,rem=q===p?left:L,startT=T-(L-rem),endT=T+rem;
+    const at=(sec,fn)=>{const t=startT+sec;if(t>=T-.05)fn(t)}; // only cues still ahead of us
+    if(ph.type==="rest"){
+      if(q>0)at(.6,t=>say(t,"breathe"));
+      if(L>=60)at(L-Math.floor(L/2),t=>say(t,"exhale"));
+      if(L>=20)at(L-9,t=>say(t,"last"));
+      for(let s=5;s>=1;s--)at(L-s,beep.count);
+    }else{
+      at(0,beep.hold);at(1.1,t=>say(t,"hold"));
+      if(L>=40)at(L-Math.floor(L/2),t=>say(t,"relax"));
+      if(L>20)at(L-10,beep.warn);
+      if(q===phases.length-1){beep.end(endT);beep.done(endT+.7);say(endT+1.5,"done")}
+      else beep.end(endT);
+    }
+    T=endT;
+  }
+}
+function cancelCues(){scheduled.forEach(n=>{try{n.stop(0)}catch(e){}});scheduled=[]}
+
+/* ---------- keep screen awake ---------- */
+let wake=null;
+function wakeUI(state){const w=$("wake");w.hidden=state==="off";w.textContent=state==="on"?"Screen stays on":"Screen may sleep";w.classList.toggle("on",state==="on")}
+async function stayAwake(){
+  try{wake=await navigator.wakeLock.request("screen");wakeUI("on");
+    wake.addEventListener("release",()=>{if(running)wakeUI("sleep")});}
+  catch(e){wakeUI("sleep")}
+}
+function letSleep(){try{wake&&wake.release()}catch(e){}wake=null;wakeUI("off")}
+
+/* ---------- run loop ---------- */
+let t0=0,p0=0,left0=0;
+function locate(){ // where are we now, given the clock
+  let el=clock()-t0,q=p0,rem=left0;
+  while(q<phases.length&&el>=rem){el-=rem;q++;rem=q<phases.length?phases[q].len:0}
+  return {q,rem:q<phases.length?rem-el:0};
+}
+function tick(){
+  const prev=p,{q,rem}=locate();p=q;left=rem;
+  if(done()){running=false;clearInterval(timer);timer=null;letSleep();left=0}
+  if(p!==prev)render();
+  draw();
+}
+async function start(){
+  initAudio();if(ac&&ac.state!=="running"){try{await ac.resume()}catch(e){}}
+  if(done())resetAll();
+  const greet=!started;started=true;running=true;
+  await loadClips();
+  if(!running)return; // paused while clips were loading
+  t0=clock()+(greet?.3:0);p0=p;left0=left;
+  scheduleFrom(t0,greet);
+  clearInterval(timer);timer=setInterval(tick,100);stayAwake();render();draw();
+}
+function stop(){
+  if(running){const {q,rem}=locate();p=q;left=rem;}
+  running=false;clearInterval(timer);timer=null;cancelCues();letSleep();render();draw();
+}
+
+/* ---------- controls ---------- */
+$("go").onclick=()=>running?stop():start();
+$("reset").onclick=resetAll;
+$("skip").onclick=()=>{
+  if(done())return;const was=running;stop();started=true;
+  p++;left=done()?0:phases[p].len;render();draw();
+  if(was&&!done())start();
+};
+function setMode(m){if(started&&!done())return;mode=m;store.set("apnea-mode",m);resetAll()}
+$("tab-o2").onclick=()=>setMode("o2");$("tab-co2").onclick=()=>setMode("co2");
+function setMax(v){maxS=Math.min(900,Math.max(30,v));store.set("apnea-max",maxS);$("maxIn").value=fmt(maxS);resetAll()}
+$("maxIn").value=fmt(maxS);
+$("maxIn").addEventListener("change",e=>{const v=parse(e.target.value);v?setMax(v):(e.target.value=fmt(maxS))});
+$("maxIn").addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur()});
+$("minus").onclick=()=>setMax(maxS-5);$("plus").onclick=()=>setMax(maxS+5);
+$("voiceOff").onclick=()=>{
+  voiceOn=!voiceOn;store.set("apnea-voice-on",voiceOn?"1":"0");setVoiceBtn();
+  if(running){stop();start()} // re-lay the cues with or without the voice
+};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&running){stayAwake();tick()}});
+resetAll();
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
