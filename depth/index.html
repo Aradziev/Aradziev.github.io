@@ -837,9 +837,9 @@ map.getPane('depth').style.pointerEvents='none';
 map.getPane('labels').style.pointerEvents='none';
 
 // street basemap (loads on the live site; blocked silently in the preview sandbox)
-var streets=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-  {maxZoom:19,maxNativeZoom:19,pane:'streets',crossOrigin:true,
-   attribution:'Bathymetry: NOAA NCEI · Imagery © Esri, Maxar, Earthstar Geographics'});
+var streets=L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',
+  {maxZoom:19,maxNativeZoom:16,pane:'streets',crossOrigin:true,
+   attribution:'Bathymetry: NOAA NCEI · Imagery courtesy USGS The National Map'});
 var labelsLyr=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',
   {subdomains:'abcd',maxZoom:19,pane:'labels',crossOrigin:true,attribution:'© OpenStreetMap, © CARTO'});
 var landImg=L.imageOverlay(LAND_PNG,BOUNDS,{pane:'land',opacity:1,className:'landlayer',interactive:false});
