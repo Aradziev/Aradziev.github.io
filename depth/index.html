@@ -733,11 +733,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .clab.five{font-size:9.5px;font-weight:500;font-style:italic;color:#2a4553}
   .covlab{position:absolute;left:4px;top:4px;white-space:nowrap;font-family:var(--body-font);font-size:11px;font-weight:700;
     letter-spacing:.04em;text-transform:uppercase;color:#7fe8e3;text-shadow:0 0 3px #06141c,0 0 3px #06141c,0 0 5px #06141c;pointer-events:none}
-  #legend .bar{position:relative}
-  #legend .bar::before{content:"";position:absolute;left:0;right:0;top:0;height:8%;border-radius:4px 4px 0 0;
-    background:repeating-linear-gradient(135deg,#6f7f6a 0 3px,#a9b39a 3px 6px)}
-  #legend{flex-wrap:wrap}
-  #legend .satnote{flex-basis:100%;width:0;font-size:9.5px;color:var(--ink-soft);margin-top:2px;line-height:1.25;text-align:center}
+  #legend.off{display:none}
+  /* light contour labels when depth colors are off */
+  .lite .clab{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000,0 0 4px rgba(0,0,0,.8)}
+  .lite .clab.five{color:#d9f6ff}
   /* place names */
   .place{font-family:var(--body-font);white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%)}
   .place .nm{font-size:11px;font-weight:600;color:#10222e;letter-spacing:.02em;
@@ -763,7 +762,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     #legend .bar{height:150px}
     #title{max-width:60vw}
     #tools button{min-width:0}
-    #tools button .txt{display:none}
+    #tools button .txt{font-size:10px}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -782,7 +781,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <div class="cap">Depth · ft</div>
   <div class="bar"></div>
   <div class="ticks"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span><span>120</span></div>
-  <div class="satnote">Under ~10 ft: satellite photo</div>
 </div>
 
 <div id="readout" class="panel">
@@ -792,6 +790,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 <div id="tools" class="panel">
   <button id="tgStreets" aria-pressed="true"><span class="sw"></span><span class="txt">Satellite</span></button>
+  <button id="tgDepth" aria-pressed="true"><span class="sw"></span><span class="txt">Depth colors</span></button>
   <button id="tgContours" aria-pressed="true"><span class="sw"></span><span class="txt">Contours</span></button>
 </div>
 
@@ -851,7 +850,7 @@ var sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_
    attribution:'Bathymetry: NOAA NCEI · Imagery © Esri, Maxar, Earthstar Geographics'});
 var roads=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
   {maxZoom:19,maxNativeZoom:19,pane:'streets',opacity:.85});
-pane('names',330); map.getPane('names').style.pointerEvents='none';  // place names above the depth colors so they aren't cut off
+pane('names',700); map.getPane('names').style.pointerEvents='none';  // place names above the depth colors so they aren't cut off
 var names=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
   {maxZoom:19,maxNativeZoom:19,pane:'names'});
 var streets=L.layerGroup([sat,roads,names]);
@@ -883,8 +882,15 @@ L.marker([B.n,B.w],{pane:'coverage',interactive:false,keyboard:false,
 
 // contour line styling
 // 50s/100s: heavy · 10s: solid · 5s (15, 25, 35…): thin dashed
+var lite=false;
 function lineStyle(f){
   var d=f.properties.d;
+  if(lite){
+    if(d===0) return {color:'#ffffff',weight:1.6,opacity:.8,interactive:false};
+    if(d%50===0) return {color:'#ffffff',weight:2.6,opacity:1,interactive:false};
+    if(d%10===0) return {color:'#ffffff',weight:1.5,opacity:.92,interactive:false};
+    return {color:'#bfefff',weight:1.1,opacity:.85,dashArray:'4 4',interactive:false};
+  }
   if(d===0) return {color:'#09303a',weight:1.9,opacity:.9,interactive:false};
   if(d%50===0) return {color:'#06141c',weight:2.4,opacity:.85,interactive:false};
   if(d%10===0) return {color:'#0a1b25',weight:1.35,opacity:.72,interactive:false};
@@ -894,9 +900,15 @@ var cRenderer=L.canvas({pane:'overlayPane',padding:.5});
 var tiers={11:[],12:[],13:[],14:[]}; // by lz
 var tierLayers={};
 var contourMaster=null;
+function haloStyle(f){var d=f.properties.d;
+  return {color:'#000',opacity:.55,interactive:false,
+    weight:(d%50===0?5:(d%10===0?3.6:3)),dashArray:(d%10===0?null:'4 4')};}
+var haloLayers={};
 function buildContours(geo){
   geo.features.forEach(function(f){ (tiers[f.properties.lz]||tiers[14]).push(f); });
   Object.keys(tiers).forEach(function(lz){
+    haloLayers[lz]=L.geoJSON({type:'FeatureCollection',features:tiers[lz]},
+      {style:haloStyle,renderer:cRenderer,interactive:false});
     tierLayers[lz]=L.geoJSON({type:'FeatureCollection',features:tiers[lz]},
       {style:lineStyle,renderer:cRenderer,interactive:false});
   });
@@ -906,9 +918,11 @@ function syncContours(){
   var z=map.getZoom();
   Object.keys(tierLayers).forEach(function(lz){
     var show=contoursOn && z>=(+lz);
-    var lyr=tierLayers[lz];
+    var lyr=tierLayers[lz], hl=haloLayers[lz], showH=show&&lite;
+    if(map.hasLayer(lyr)&&(!show||(showH&&!map.hasLayer(hl)))) map.removeLayer(lyr);
+    if(showH && !map.hasLayer(hl)) hl.addTo(map);
+    else if(!showH && map.hasLayer(hl)) map.removeLayer(hl);
     if(show && !map.hasLayer(lyr)) lyr.addTo(map);
-    else if(!show && map.hasLayer(lyr)) map.removeLayer(lyr);
   });
 }
 
@@ -990,6 +1004,17 @@ tgS.addEventListener('click',function(){
   var on=tgS.getAttribute('aria-pressed')==='true'; on=!on;
   tgS.setAttribute('aria-pressed',on);
   if(on){streets.addTo(map);} else {map.removeLayer(streets);}
+});
+var tgD=document.getElementById('tgDepth');
+tgD.addEventListener('click',function(){
+  var on=tgD.getAttribute('aria-pressed')!=='true';
+  tgD.setAttribute('aria-pressed',on);
+  lite=!on;
+  if(on) depthImg.addTo(map); else map.removeLayer(depthImg);
+  document.getElementById('map').classList.toggle('lite',lite);
+  document.getElementById('legend').classList.toggle('off',lite);
+  Object.keys(tierLayers).forEach(function(lz){tierLayers[lz].setStyle(lineStyle);});
+  syncContours();
 });
 tgC.addEventListener('click',function(){
   contoursOn=tgC.getAttribute('aria-pressed')!=='true';
