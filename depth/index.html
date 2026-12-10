@@ -698,7 +698,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   html,body{height:100%}
   body{margin:0;font-family:var(--body-font);background:var(--water-deep)}
   #map{position:fixed;inset:0;background:var(--water-deep)}
-  .leaflet-container{background:var(--water-deep);font-family:var(--body-font)}
+  .leaflet-container{background:#190a2b;font-family:var(--body-font)}
   /* floating panels */
   .panel{position:absolute;z-index:1000;background:var(--panel);color:var(--ink);
     border:1px solid var(--panel-brd);border-radius:14px;box-shadow:var(--shadow);
@@ -830,10 +830,11 @@ map.setView([32.8585,-117.265],13);
 
 // panes (bottom -> top)
 function pane(name,z){var p=map.createPane(name);p.style.zIndex=z;return p;}
-pane('land',240); pane('streets',260); pane('depth',300);
+pane('land',240); pane('streets',260); pane('deepfill',280); pane('depth',300);
 map.getPane('land').style.pointerEvents='none';
 map.getPane('streets').style.pointerEvents='none';
 map.getPane('depth').style.pointerEvents='none';
+map.getPane('deepfill').style.pointerEvents='none';
 
 // street basemap (loads on the live site; blocked silently in the preview sandbox)
 var streets=L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',
@@ -842,6 +843,13 @@ var streets=L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/US
 var landImg=L.imageOverlay(LAND_PNG,BOUNDS,{pane:'land',opacity:1,className:'landlayer',interactive:false});
 var depthImg=L.imageOverlay('overlay.png',BOUNDS,{pane:'depth',opacity:0.94,interactive:false});
 landImg.addTo(map); streets.addTo(map); depthImg.addTo(map);
+
+// open water past the deepest mapped depth: solid deepest color (hides satellite ocean / blank imagery)
+var DEEP='#190a2b';
+fetch('deepfill.json').then(function(r){return r.json();}).then(function(g){
+  L.geoJSON(g,{pane:'deepfill',renderer:L.svg({pane:'deepfill'}),interactive:false,
+    style:{stroke:false,fillColor:DEEP,fillOpacity:1}}).addTo(map);
+}).catch(function(){});
 
 // contour line styling
 function lineStyle(f){
