@@ -774,11 +774,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 <div id="title" class="panel">
   <h1>SD Depth Map</h1>
-  <p>Point Loma → Oceanside · tap to read depth · lines &amp; numbers sharpen as you zoom</p>
 </div>
 
 <div id="legend" class="panel" aria-label="Depth legend">
-  <div class="cap">Depth · ft</div>
   <div class="bar"></div>
   <div class="ticks"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span><span>120</span></div>
 </div>
@@ -789,9 +787,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 </div>
 
 <div id="tools" class="panel">
-  <button id="tgStreets" aria-pressed="true"><span class="sw"></span><span class="txt">Satellite</span></button>
   <button id="tgDepth" aria-pressed="true"><span class="sw"></span><span class="txt">Depth colors</span></button>
-  <button id="tgContours" aria-pressed="true"><span class="sw"></span><span class="txt">Contours</span></button>
 </div>
 
 <div id="load">
@@ -988,23 +984,17 @@ function depthAt(lat,lng){
 var tapMark=null;
 map.on('click',function(e){
   var d=depthAt(e.latlng.lat,e.latlng.lng);
+  if(d===null) return;   // land / no data: ignore the tap
   var rd=document.getElementById('rd'), rl=document.getElementById('rl');
   if(tapMark) map.removeLayer(tapMark);
   tapMark=L.marker(e.latlng,{icon:L.divIcon({className:'',html:'<div class="tapmark"></div>',iconSize:[0,0]}),
     interactive:false,pane:'tooltipPane'}).addTo(map);
-  if(d===null){ rd.textContent='—'; rl.innerHTML='On land or outside<br>the surveyed zone'; return; }
   var ft=Math.round(d);
   rd.innerHTML=ft+'<span class="ft"> ft</span>';
   rl.innerHTML='≈ '+Math.round(d*0.3048*10)/10+' m deep<br>'+e.latlng.lat.toFixed(4)+', '+e.latlng.lng.toFixed(4);
 });
 
 // toggles
-var tgS=document.getElementById('tgStreets'), tgC=document.getElementById('tgContours');
-tgS.addEventListener('click',function(){
-  var on=tgS.getAttribute('aria-pressed')==='true'; on=!on;
-  tgS.setAttribute('aria-pressed',on);
-  if(on){streets.addTo(map);} else {map.removeLayer(streets);}
-});
 var tgD=document.getElementById('tgDepth');
 tgD.addEventListener('click',function(){
   var on=tgD.getAttribute('aria-pressed')!=='true';
@@ -1015,11 +1005,6 @@ tgD.addEventListener('click',function(){
   document.getElementById('legend').classList.toggle('off',lite);
   Object.keys(tierLayers).forEach(function(lz){tierLayers[lz].setStyle(lineStyle);});
   syncContours();
-});
-tgC.addEventListener('click',function(){
-  contoursOn=tgC.getAttribute('aria-pressed')!=='true';
-  tgC.setAttribute('aria-pressed',contoursOn);
-  syncContours(); renderLabels();
 });
 
 map.on('zoomend',function(){syncContours();renderLabels();renderPlaces();});
