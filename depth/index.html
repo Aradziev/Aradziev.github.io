@@ -733,6 +733,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .clab.five{font-size:9.5px;font-weight:500;font-style:italic;color:#2a4553}
   .covlab{position:absolute;left:4px;top:4px;white-space:nowrap;font-family:var(--body-font);font-size:11px;font-weight:700;
     letter-spacing:.04em;text-transform:uppercase;color:#7fe8e3;text-shadow:0 0 3px #06141c,0 0 3px #06141c,0 0 5px #06141c;pointer-events:none}
+  #legend .bar{position:relative}
+  #legend .bar::before{content:"";position:absolute;left:0;right:0;top:0;height:8%;border-radius:4px 4px 0 0;
+    background:repeating-linear-gradient(135deg,#6f7f6a 0 3px,#a9b39a 3px 6px)}
+  #legend{flex-wrap:wrap}
+  #legend .satnote{flex-basis:100%;width:0;font-size:9.5px;color:var(--ink-soft);margin-top:2px;line-height:1.25;text-align:center}
   /* place names */
   .place{font-family:var(--body-font);white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%)}
   .place .nm{font-size:11px;font-weight:600;color:#10222e;letter-spacing:.02em;
@@ -777,6 +782,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <div class="cap">Depth · ft</div>
   <div class="bar"></div>
   <div class="ticks"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span><span>120</span></div>
+  <div class="satnote">Under ~10 ft: satellite photo</div>
 </div>
 
 <div id="readout" class="panel">
@@ -845,8 +851,9 @@ var sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_
    attribution:'Bathymetry: NOAA NCEI · Imagery © Esri, Maxar, Earthstar Geographics'});
 var roads=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
   {maxZoom:19,maxNativeZoom:19,pane:'streets',opacity:.85});
+pane('names',330); map.getPane('names').style.pointerEvents='none';  // place names above the depth colors so they aren't cut off
 var names=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-  {maxZoom:19,maxNativeZoom:19,pane:'streets'});
+  {maxZoom:19,maxNativeZoom:19,pane:'names'});
 var streets=L.layerGroup([sat,roads,names]);
 var landImg=L.imageOverlay(LAND_PNG,BOUNDS,{pane:'land',opacity:1,className:'landlayer',interactive:false});
 var depthImg=L.imageOverlay('overlay.png',BOUNDS,{pane:'depth',opacity:0.94,interactive:false});
