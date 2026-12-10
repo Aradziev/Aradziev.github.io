@@ -859,6 +859,13 @@ fetch('deepfill.json').then(function(r){return r.json();}).then(function(g){
     style:{stroke:false,fillColor:DEEP,fillOpacity:1}}).addTo(map);
 }).catch(function(){});
 
+// dim the land outside the covered area (sits under the water fill, so only land is dimmed)
+pane('dim',270); map.getPane('dim').style.pointerEvents='none';
+L.polygon([[[30,-121],[30,-113],[36,-113],[36,-121]],
+           [[B.s,B.w],[B.n,B.w],[B.n,B.e],[B.s,B.e]]],
+  {renderer:L.svg({pane:'dim',padding:4}),pane:'dim',interactive:false,stroke:false,
+   fillColor:'#0b1218',fillOpacity:.55}).addTo(map);
+
 // outline of the area the depth map covers
 pane('coverage',320); map.getPane('coverage').style.pointerEvents='none';
 var covR=L.svg({pane:'coverage',padding:4});
