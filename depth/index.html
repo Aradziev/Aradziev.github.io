@@ -843,8 +843,8 @@ var sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_
    attribution:'Bathymetry: NOAA NCEI · Imagery © Esri, Maxar, Earthstar Geographics'});
 var roads=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
   {maxZoom:19,maxNativeZoom:19,pane:'streets',opacity:.85});
-var names=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',
-  {subdomains:'abcd',maxZoom:19,pane:'streets',attribution:'© OpenStreetMap, © CARTO'});
+var names=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+  {maxZoom:19,maxNativeZoom:19,pane:'streets'});
 var streets=L.layerGroup([sat,roads,names]);
 var landImg=L.imageOverlay(LAND_PNG,BOUNDS,{pane:'land',opacity:1,className:'landlayer',interactive:false});
 var depthImg=L.imageOverlay('overlay.png',BOUNDS,{pane:'depth',opacity:0.94,interactive:false});
