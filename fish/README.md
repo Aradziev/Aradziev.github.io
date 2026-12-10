@@ -6,6 +6,6 @@ Live at https://aradziev.github.io/fish/ — open in Chrome on Android → ⋮ �
 
 Regulations were checked Nov 1, 2026. Always confirm current rules with CDFW before diving.
 
-Photo credits are in the page footer. The app icon is a white seabass photo by mornelas on iNaturalist (CC BY-NC).
+Photo credits are in the page footer. The app icon is a yellowtail on an open book; the fish outline is traced from a public-domain drawing by H. L. Todd.
 
 Updating: change files and push. Bump `CACHE` in `sw.js` (e.g. `fish-v2`) so installed copies pick up changes.
