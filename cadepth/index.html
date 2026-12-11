@@ -801,7 +801,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
   }
   #jump{display:block;margin-top:7px;width:100%;font-family:var(--body-font);font-size:13px;color:var(--ink);
     background:transparent;border:1px solid var(--panel-brd);border-radius:8px;padding:6px 8px;min-height:34px}
-  #jump option{color:#0f2230}
+  #jump option{color:#0f2230;background:#ffffff}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #jump option{color:#e8f0f4;background:#1d272e}}
+  :root[data-theme="dark"] #jump option{color:#e8f0f4;background:#1d272e}
   #hint{left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 12px);padding:7px 12px;font-size:11.5px;color:var(--ink-soft);white-space:nowrap}
   @media (max-width:430px){#hint{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
