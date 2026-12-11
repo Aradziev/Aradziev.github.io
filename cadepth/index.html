@@ -769,8 +769,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .mpt::after{content:'';position:absolute;inset:-12px;border-radius:50%}
   .mpt.end,.mpt.start{width:11px;height:11px} .mpt.mid{width:8px;height:8px;border-width:1.5px}
   .mpt.start{background:#0a7d8c;border-color:#fff}
-  .mlab{position:absolute;transform:translate(12px,-50%);white-space:nowrap;font-size:12px;font-weight:700;color:#fff;
-    text-shadow:0 0 3px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.8);pointer-events:none;font-variant-numeric:tabular-nums}
+  .mlab{position:absolute;white-space:nowrap;font-size:12px;font-weight:700;color:#fff;background:rgba(8,18,26,.82);
+    border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:2px 6px;pointer-events:none;font-variant-numeric:tabular-nums;transform:translate(-50%,-50%)}
+  #measure .mbtns #mAdd[aria-pressed="true"]{background:rgba(10,125,140,.2);border-color:var(--accent)}
+  #measure kbd{font-family:var(--body-font);font-size:10.5px;border:1px solid var(--panel-brd);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:rgba(125,145,160,.12)}
   body.measuring .leaflet-container{cursor:crosshair}
   /* place names */
   .place{font-family:var(--body-font);white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%)}
@@ -843,11 +845,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 
 <div id="measure" class="panel" hidden>
-  <div class="mstep" id="mStep">Tap your starting point</div>
+  <div class="mstep" id="mStep">Click your starting point</div>
   <div class="mtot" id="mDist" hidden></div>
   <div class="msub" id="mSub" hidden></div>
-  <div class="mhint" id="mHint" hidden>Tap to add another point · tap the line to add a bend · drag any pin to move it</div>
-  <div class="mbtns"><button id="mUndo" type="button" disabled>Undo</button><button id="mClear" type="button" disabled>Clear</button><button id="mDone" type="button">Done</button></div>
+  <div class="mhint" id="mHint"></div>
+  <div class="mbtns"><button id="mAdd" type="button" aria-pressed="false" hidden>Add points</button><button id="mUndo" type="button" disabled>Undo</button><button id="mClear" type="button" disabled>Clear</button><button id="mDone" type="button">Done</button></div>
 </div>
 
 <div id="load">
@@ -1146,11 +1148,13 @@ function showMpa(p){ var box=document.getElementById('mpainfo');
   document.getElementById('mn').textContent=p.name; document.getElementById('mr').textContent=p.rule; box.hidden=false; }
 
 // ---- measure distance (like Google Earth's ruler) ----
-// press the button, tap a start and an end point; keep tapping to add more points,
-// tap the line to add a bend in the middle, drag any pin to move it.
-pane('measure',650);
+// press the button, click a start and an end point. Hold Shift (or turn on Add points on a phone) to add
+// more points or click the line to add a bend; drag any pin to move it; Esc cancels.
+pane('measure',650); pane('measurelab',660);
 var measuring=false, mPts=[], mLayer=L.layerGroup().addTo(map);
 var mRend=L.svg({pane:'measure',padding:.5});
+var TOUCH=matchMedia('(hover:none)').matches, shiftDown=false, addMode=false;
+function multi(){return shiftDown||addMode;}
 function mTotal(){var t=0;for(var i=1;i<mPts.length;i++)t+=map.distance(mPts[i-1].getLatLng(),mPts[i].getLatLng());return t;}
 function fmtMi(m){var mi=m/1609.344;return (mi<0.1?mi.toFixed(3):mi<100?mi.toFixed(2):mi.toFixed(1))+' mi';}
 function fmtFt(m){return Math.round(m*3.28084).toLocaleString()+' ft';}
@@ -1178,21 +1182,37 @@ function drawMeasure(dragging){
       mHalo=L.polyline(ll,{pane:'measure',renderer:mRend,color:'#000',weight:6,opacity:.45,interactive:false}).addTo(mLayer);
       mLine=L.polyline(ll,{pane:'measure',renderer:mRend,color:'#fff',weight:3,opacity:1,dashArray:'9 6',interactive:false}).addTo(mLayer);
       mHit=L.polyline(ll,{pane:'measure',renderer:mRend,color:'#fff',weight:22,opacity:0,interactive:true}).addTo(mLayer);
-      mHit.on('click',function(e){L.DomEvent.stop(e);insertAt(e.latlng);});
-      mLab=L.marker(ll[n-1],{pane:'measure',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="mlab"></div>'})}).addTo(mLayer);
+      mHit.on('click',function(e){L.DomEvent.stop(e); if(multi()) insertAt(e.latlng); else addPoint(e.latlng);});
+      mLab=L.marker(ll[n-1],{pane:'measurelab',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="mlab"></div>'})}).addTo(mLayer);
     }
     mPts.forEach(function(p,i){p.setIcon(pinIcon(i,n));mLayer.addLayer(p);});
   } else if(mLine){ mLine.setLatLngs(ll); mHalo.setLatLngs(ll); mHit.setLatLngs(ll); mLab.setLatLng(ll[n-1]); }
+  placeLabel(ll);
   var m=mTotal(), step=document.getElementById('mStep');
-  step.hidden=n>=2; step.textContent=n===0?'Tap your starting point':'Now tap your end point';
-  document.getElementById('mDist').hidden=n<2; document.getElementById('mSub').hidden=n<2; document.getElementById('mHint').hidden=n<2;
+  step.hidden=n>=2; step.textContent=(n===0?'@ your starting point':'Now @ your end point').replace('@',TOUCH?(n===0?'Tap':'tap'):(n===0?'Click':'click'));
+  document.getElementById('mDist').hidden=n<2; document.getElementById('mSub').hidden=n<2;
+  var hint=document.getElementById('mHint'); hint.hidden=false;
+  hint.innerHTML=TOUCH?(n<2?'Drag a pin to move it':'Turn on <b>Add points</b> to add more pins or tap the line to add a bend · drag a pin to move it')
+    :(n<2?'<kbd>Esc</kbd> to cancel':'Hold <kbd>Shift</kbd> and click to add more points or click the line to add a bend · drag a pin to move it · <kbd>Esc</kbd> to cancel');
+  document.getElementById('mAdd').hidden=!TOUCH||n<2;
   if(n>=2){
     showTotals(m,n-1);
     var el=mLab&&mLab.getElement(); if(el) el.firstChild.textContent=fmtFt(m);
+    placeLabel(ll);
   }
   if(dragging||n===0) clearGhost();
   document.getElementById('mUndo').disabled=n===0; document.getElementById('mClear').disabled=n===0;
 }
+// keep the distance label clear of the line: put it just past the end point, in the direction of the last leg
+function placeLabel(ll){
+  var el=mLab&&mLab.getElement(); if(!el||ll.length<2) return;
+  var a=map.latLngToLayerPoint(ll[ll.length-2]), b=map.latLngToLayerPoint(ll[ll.length-1]);
+  var dx=b.x-a.x, dy=b.y-a.y, L0=Math.hypot(dx,dy)||1; dx/=L0; dy/=L0;
+  var w=el.firstChild.offsetWidth||60, hgt=el.firstChild.offsetHeight||18;
+  var off=12+Math.abs(dx)*w/2+Math.abs(dy)*hgt/2;
+  el.firstChild.style.left=(dx*off)+'px'; el.firstChild.style.top=(dy*off)+'px';
+}
+map.on('zoomend',function(){ if(measuring) placeLabel(mPts.map(function(p){return p.getLatLng();})); });
 function showTotals(m,legs){
   var d=document.getElementById('mDist'),s=document.getElementById('mSub');
   d.hidden=false; s.hidden=false; document.getElementById('mStep').hidden=true;
@@ -1201,8 +1221,11 @@ function showTotals(m,legs){
 // line that follows the cursor from the last pin until the next one is placed
 var mGhost=null;
 function clearGhost(){ if(mGhost){mLayer.removeLayer(mGhost);mGhost=null;} }
+var lastMouse=null;
 map.on('mousemove',function(e){
+  lastMouse=e.latlng;
   if(!measuring||!mPts.length) return;
+  if(mPts.length>=2&&!multi()){ if(mGhost){clearGhost();showTotals(mTotal(),mPts.length-1);} return; }
   var last=mPts[mPts.length-1].getLatLng(), ll=[last,e.latlng];
   if(!mGhost) mGhost=L.polyline(ll,{pane:'measure',renderer:mRend,color:'#fff',weight:2,opacity:.8,dashArray:'4 6',interactive:false}).addTo(mLayer);
   else mGhost.setLatLngs(ll);
@@ -1216,14 +1239,25 @@ function setMeasuring(on){
   document.getElementById('measure').hidden=!on; document.getElementById('readout').hidden=on;
   document.body.classList.toggle('measuring',on);
   if(on){showMpa(null); if(tapMark){map.removeLayer(tapMark);tapMark=null;}}
-  mPts=[]; drawMeasure();
+  mPts=[]; addMode=false; var ab=document.getElementById('mAdd'); ab.setAttribute('aria-pressed',false); ab.textContent='Add points'; drawMeasure();
 }
 document.getElementById('btnMeasure').addEventListener('click',function(){setMeasuring(!measuring);});
 document.getElementById('mUndo').addEventListener('click',function(){mPts.pop();drawMeasure();});
 document.getElementById('mClear').addEventListener('click',function(){mPts=[];drawMeasure();});
 document.getElementById('mDone').addEventListener('click',function(){setMeasuring(false);});
 ['measure','btnMeasure'].forEach(function(id){L.DomEvent.disableClickPropagation(document.getElementById(id));});
-function addPoint(latlng){ mPts.push(makePin(latlng)); drawMeasure(); }
+function addPoint(latlng){
+  if(mPts.length>=2&&!multi()) mPts=[];   // without Shift, a new click starts a new measurement
+  mPts.push(makePin(latlng)); drawMeasure();
+}
+document.addEventListener('keydown',function(e){
+  if(!measuring) return;
+  if(e.key==='Escape'){ setMeasuring(false); return; }
+  if(e.key==='Shift'&&!shiftDown){ shiftDown=true; if(lastMouse&&mPts.length) map.fire('mousemove',{latlng:lastMouse}); }
+});
+document.addEventListener('keyup',function(e){ if(e.key==='Shift'){ shiftDown=false; if(measuring&&mPts.length>=2){clearGhost();drawMeasure();} } });
+window.addEventListener('blur',function(){shiftDown=false;});
+document.getElementById('mAdd').addEventListener('click',function(){addMode=!addMode;this.setAttribute('aria-pressed',addMode);this.textContent=addMode?'Adding points':'Add points';});
 
 var tapMark=null;
 map.on('click',function(e){
