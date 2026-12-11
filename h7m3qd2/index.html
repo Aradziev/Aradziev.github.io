@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Liveaboard Manager · demo</title>
+<meta name="theme-color" content="#0F2A3D">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#E9EEF2}
+a{color:#0B5F86}a:hover{color:#083F5A}
+button{font-family:inherit;cursor:pointer}
+button:disabled{cursor:not-allowed}
+input,textarea{font-family:inherit;font-size:15px;color:#12202B}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #7FB8D6;outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<template id="tpl">
+<div style="min-height: 100vh; background: #E9EEF2; font-family: Inter, system-ui, sans-serif; color: #12202B">
+
+  <header style="background: #0F2A3D; color: #FFFFFF; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#7FD3F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20c2 1 4 1 6 0s4-1 6 0 4 1 6 0"/><path d="M4 16l2-6h12l2 6"/><path d="M12 10V3l5 4"/></svg>
+      <div>
+        <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px">Liveaboard Manager</div>
+        <div style="font-size: 13px; color: #B9CCD9">{{marina}} · sample data</div>
+      </div>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+      <span style="font-size: 13px; color: #D5E2EB; background: #1E4A66; border-radius: 999px; padding: 6px 12px">Demo date: <strong style="color: #FFFFFF">{{todayLabel}}</strong></span>
+      <button onClick="{{advance}}" style="background: #1E4A66; color: #FFFFFF; border: 1px solid #3A6A8A; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; min-height: 44px">Jump ahead 1 week</button>
+      <button onClick="{{togglePhone}}" aria-pressed="{{showPhone}}" style="background: #1E4A66; color: #FFFFFF; border: 1px solid #3A6A8A; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; min-height: 44px">{{phoneToggleLabel}}</button>
+    </div>
+  </header>
+
+  <div style="max-width: 1640px; margin: 0 auto; padding: 18px 20px 48px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+
+    <!-- ================= OFFICE ================= -->
+    <div style="flex: 999 1 700px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; padding: 6px">
+        <nav aria-label="Sections" style="display: flex; flex-wrap: wrap; gap: 4px">
+          <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+            <button onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="{{t.style}}">{{t.label}}<sc-if value="{{t.hasCount}}" hint-placeholder-val="{{ false }}"><span style="{{t.countStyle}}">{{t.count}}</span></sc-if></button>
+          </sc-for>
+        </nav>
+        <button onClick="{{openAdd}}" style="background: #0B5F86; color: #FFFFFF; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 700; min-height: 44px; display: flex; align-items: center; gap: 6px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Add liveaboard
+        </button>
+      </div>
+
+      <sc-if value="{{showToast}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="position: sticky; top: 12px; z-index: 5; background: #12202B; color: #FFFFFF; border-radius: 10px; padding: 12px 16px; font-size: 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 6px 20px rgba(15,42,61,0.25)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7FE0A6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+          <span>{{toast}}</span>
+        </div>
+      </sc-if>
+
+      <!-- ---------- INBOX ---------- -->
+      <sc-if value="{{isInbox}}" hint-placeholder-val="{{ true }}">
+        <section aria-label="Inbox" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; padding: 18px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+            <div>
+              <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px">Inbox</h2>
+              <p style="margin: 4px 0 0; font-size: 14px; color: #4A5C6A">Everything that came in from tenants' phones and the dock walk, in one place. Handle it and it's off your plate.</p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <span style="background: #FBE4E1; color: #8E1F15; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700">{{inboxOpenCount}} to handle</span>
+              <span style="background: #EEF3F6; color: #2C3E4C; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600">{{attentionCount}} liveaboards need attention</span>
+            </div>
+          </div>
+
+          <sc-for list="{{inboxItems}}" as="i" hint-placeholder-count="2">
+            <div style="background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+              <div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center">
+                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+                  <span style="{{i.kindStyle}}">{{i.kindLabel}}</span>
+                  <span style="font-weight: 700; font-size: 15px">{{i.who}}</span>
+                  <span style="font-size: 13px; color: #4A5C6A">{{i.where}}</span>
+                </div>
+                <span style="font-size: 13px; color: #4A5C6A">{{i.when}}</span>
+              </div>
+              <div style="font-size: 15px; line-height: 1.45">{{i.text}}</div>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                <sc-if value="{{i.isIns}}" hint-placeholder-val="{{ false }}">
+                  <button onClick="{{i.approve}}" style="background: #1B6E3D; color: #FFFFFF; border: 0; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; min-height: 44px">Approve certificate</button>
+                  <button onClick="{{i.reject}}" style="background: #FFFFFF; color: #8E1F15; border: 1px solid #E3B4AE; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; min-height: 44px">Ask them to re-upload</button>
+                </sc-if>
+                <sc-if value="{{i.canReply}}" hint-placeholder-val="{{ true }}">
+                  <button onClick="{{i.openReply}}" style="background: #0B5F86; color: #FFFFFF; border: 0; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; min-height: 44px">{{i.replyLabel}}</button>
+                </sc-if>
+                <sc-if value="{{i.canOpen}}" hint-placeholder-val="{{ true }}">
+                  <button onClick="{{i.open}}" style="background: #FFFFFF; color: #0B5F86; border: 1px solid #B5D3E4; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; min-height: 44px">Open their record</button>
+                </sc-if>
+                <button onClick="{{i.done}}" style="background: #FFFFFF; color: #2C3E4C; border: 1px solid #C9D3DB; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; min-height: 44px">{{i.doneLabel}}</button>
+              </div>
+              <sc-if value="{{i.replying}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 8px; background: #F3F8FB; border: 1px solid #B5D3E4; border-radius: 10px; padding: 12px">
+                  <label for="r-{{i.id}}" style="font-size: 13px; font-weight: 600">Reply to {{i.who}} (goes to their phone)</label>
+                  <textarea id="r-{{i.id}}" rows="3" value="{{inboxDraft}}" onChange="{{onInboxDraft}}" style="width: 100%; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; resize: vertical; background: #FFFFFF"></textarea>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                    <button onClick="{{i.sendReply}}" style="background: #0B5F86; color: #FFFFFF; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Send</button>
+                    <button onClick="{{closeInboxReply}}" style="background: #FFFFFF; color: #2C3E4C; border: 1px solid #C9D3DB; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Cancel</button>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+
+          <sc-if value="{{inboxEmpty}}" hint-placeholder-val="{{ false }}">
+            <div style="background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; padding: 36px 20px; text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#2E8B57" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
+              <div style="font-weight: 700; font-size: 16px">All caught up</div>
+              <div style="font-size: 14px; color: #4A5C6A">Try something on the phone to the right. It lands here.</div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{hasDone}}" hint-placeholder-val="{{ false }}">
+            <div style="background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; padding: 12px 18px; display: flex; flex-direction: column; gap: 8px">
+              <button onClick="{{toggleDone}}" aria-expanded="{{showDone}}" style="align-self: flex-start; background: none; border: 0; color: #0B5F86; font-size: 14px; font-weight: 600; min-height: 40px; padding: 0">{{doneToggleLabel}}</button>
+              <sc-if value="{{showDone}}" hint-placeholder-val="{{ false }}">
+                <sc-for list="{{doneItems}}" as="d" hint-placeholder-count="3">
+                  <div style="display: flex; gap: 10px; align-items: center; font-size: 14px; color: #4A5C6A; border-top: 1px solid #EEF2F5; padding-top: 8px; flex-wrap: wrap">
+                    <span style="{{d.kindStyle}}">{{d.kindLabel}}</span>
+                    <span style="color: #12202B; font-weight: 600">{{d.who}}</span>
+                    <span style="flex: 1 1 200px">{{d.text}}</span>
+                    <span>{{d.when}}</span>
+                  </div>
+                </sc-for>
+              </sc-if>
+            </div>
+          </sc-if>
+        </section>
+      </sc-if>
+
+      <!-- ---------- LIVEABOARDS ---------- -->
+      <sc-if value="{{isLive}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+
+          <sc-if value="{{showOpenBanner}}" hint-placeholder-val="{{ false }}">
+            <div style="background: #E8F2F8; border: 1px solid #B5D3E4; border-radius: 12px; padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+              <div style="display: flex; flex-direction: column; gap: 2px">
+                <span style="font-weight: 700; font-size: 15px">{{openText}}</span>
+                <span style="font-size: 14px; color: #2C4352">Next in line on the waitlist: {{nextWaiting}}</span>
+              </div>
+              <button onClick="{{goWait}}" style="background: #0B5F86; color: #FFFFFF; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Open the waitlist</button>
+            </div>
+          </sc-if>
+
+          <section aria-label="Summary" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px">
+            <button onClick="{{showAll}}" style="text-align: left; background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; padding: 14px 16px; color: #12202B">
+              <div style="font-size: 13px; color: #4A5C6A; font-weight: 500">Liveaboard permits in use</div>
+              <div style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; margin-top: 4px">{{used}} <span style="font-size: 17px; color: #4A5C6A; font-weight: 500">of {{cap}}</span></div>
+              <div style="height: 6px; background: #E6ECF0; border-radius: 999px; margin-top: 8px; overflow: hidden"><div style="{{capBarStyle}}"></div></div>
+            </button>
+            <button onClick="{{showLate}}" style="text-align: left; background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; padding: 14px 16px; color: #12202B">
+              <div style="font-size: 13px; color: #4A5C6A; font-weight: 500">Need attention now</div>
+              <div style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; margin-top: 4px; color: #A3261B">{{lateCount}}</div>
+              <div style="font-size: 12px; color: #4A5C6A; margin-top: 4px">Expired or overdue · tap to see</div>
+            </button>
+            <button onClick="{{showSoon}}" style="text-align: left; background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; padding: 14px 16px; color: #12202B">
+              <div style="font-size: 13px; color: #4A5C6A; font-weight: 500">Due in the next {{warn}} days</div>
+              <div style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; margin-top: 4px; color: #8A4A00">{{soonCount}}</div>
+              <div style="font-size: 12px; color: #4A5C6A; margin-top: 4px">{{autoText}}</div>
+            </button>
+            <button onClick="{{goWait}}" style="text-align: left; background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; padding: 14px 16px; color: #12202B">
+              <div style="font-size: 13px; color: #4A5C6A; font-weight: 500">On the waitlist</div>
+              <div style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; margin-top: 4px">{{waitCount}}</div>
+              <div style="font-size: 12px; color: #4A5C6A; margin-top: 4px">Next in line: {{nextWaiting}}</div>
+            </button>
+          </section>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+
+            <section aria-label="Liveaboard list" style="flex: 999 1 400px; min-width: 0; background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; overflow: hidden">
+              <div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid #E6ECF0">
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between">
+                  <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px">Liveaboards <span style="color: #4A5C6A; font-weight: 500; font-size: 14px">· {{listCountText}}</span></h2>
+                  <div style="flex: 1 1 200px; max-width: 300px">
+                    <label for="search" class="vh">Search liveaboards</label>
+                    <input id="search" type="search" value="{{search}}" onChange="{{onSearch}}" placeholder="Search name, boat or slip" style="width: 100%; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; min-height: 44px; background: #FFFFFF">
+                  </div>
+                </div>
+                <div role="group" aria-label="Show" style="display: flex; flex-wrap: wrap; gap: 6px">
+                  <sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+                    <button onClick="{{f.pick}}" aria-pressed="{{f.pressed}}" style="{{f.style}}">{{f.label}}</button>
+                  </sc-for>
+                </div>
+                <div role="group" aria-label="Sort" style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+                  <span style="font-size: 13px; color: #4A5C6A">Sort</span>
+                  <sc-for list="{{sorts}}" as="o" hint-placeholder-count="3">
+                    <button onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="{{o.style}}">{{o.label}}</button>
+                  </sc-for>
+                </div>
+              </div>
+              <div>
+                <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+                  <button onClick="{{r.pick}}" style="{{r.rowStyle}}">
+                    <span style="{{r.dotStyle}}" aria-hidden="true"></span>
+                    <div style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 160px; min-width: 0; text-align: left">
+                      <span style="font-weight: 600; font-size: 15px">{{r.name}}</span>
+                      <span style="font-size: 13px; color: #4A5C6A">Slip {{r.slip}} · {{r.vessel}}</span>
+                      <span style="font-size: 13px; color: #2C3E4C">{{r.nextItem}}</span>
+                    </div>
+                    <span style="{{r.badgeStyle}}">{{r.statusLabel}}</span>
+                  </button>
+                </sc-for>
+                <sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}">
+                  <div style="padding: 28px 16px; text-align: center; color: #4A5C6A; font-size: 14px">Nobody matches. <button onClick="{{clearFilters}}" style="background: none; border: 0; color: #0B5F86; font-weight: 600; font-size: 14px; text-decoration: underline; min-height: 44px">Clear search and filters</button></div>
+                </sc-if>
+              </div>
+            </section>
+
+            <section aria-label="Details" style="flex: 1 1 380px; min-width: 0; background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 16px">
+
+              <sc-if value="{{adding}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 14px">
+                  <div>
+                    <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px">Add a liveaboard</h2>
+                    <p style="margin: 4px 0 0; font-size: 14px; color: #4A5C6A">For someone already approved. People still waiting belong on the waitlist. Have a whole list? <button onClick="{{goImport}}" style="background: none; border: 0; padding: 0; color: #0B5F86; font-size: 14px; font-weight: 600; text-decoration: underline; min-height: 32px">Import it from a spreadsheet</button>.</p>
+                  </div>
+                  <sc-if value="{{atCap}}" hint-placeholder-val="{{ false }}">
+                    <div style="background: #FDF0D9; color: #6B3A00; border-radius: 8px; padding: 10px 14px; font-size: 14px">You're at your limit of {{cap}} liveaboards. Move someone out or raise the limit in Settings first.</div>
+                  </sc-if>
+                  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+                    <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 4px">
+                      <label for="f-name" style="font-size: 13px; font-weight: 600">Full name</label>
+                      <input id="f-name" value="{{form.name}}" onChange="{{fset.name}}" style="width: 100%; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; min-height: 44px">
+                    </div>
+                    <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 4px">
+                      <label for="f-vessel" style="font-size: 13px; font-weight: 600">Boat (make, model and name)</label>
+                      <input id="f-vessel" value="{{form.vessel}}" onChange="{{fset.vessel}}" placeholder="e.g. Catalina 36 &quot;Sea Breeze&quot;" style="width: 100%; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; min-height: 44px">
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 4px">
+                      <label for="f-length" style="font-size: 13px; font-weight: 600">Length (ft)</label>
+                      <input id="f-length" type="number" min="10" value="{{form.length}}" onChange="{{fset.length}}" style="width: 100%; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; min-height: 44px">
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 4px">
+                      <label for="f-slip" style="font-size: 13px; font-weight: 600">Slip</label>
+                      <input id="f-slip" value="{{form.slip}}" onChange="{{fset.slip}}" placeholder="e.g. B-12" style="width: 100%; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; min-height: 44px">
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 4px">
+                      <label for="f-permit" style="font-size: 13px; font-weight: 600">Permit expires</label>
+                      <input id="f-permit" type="date" value="{{form.permit}}" onChange="{{fset.permit}}" style="width: 100%; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; min-height: 44px">
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 4px">
+                      <label for="f-ins" style="font-size: 13px; font-weight: 600">Insurance expires</label>
+                      <input id="f-ins" type="date" value="{{form.ins}}" onChange="{{fset.ins}}" style="width: 100%; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; min-height: 44px">
+                    </div>
+                  </div>
+                  <sc-if value="{{formError}}" hint-placeholder-val="{{ false }}">
+                    <div role="alert" style="background: #FBE4E1; color: #8E1F15; border-radius: 8px; padding: 10px 14px; font-size: 14px">{{formError}}</div>
+                  </sc-if>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                    <button onClick="{{saveAdd}}" style="background: #0B5F86; color: #FFFFFF; border: 0; border-radius: 8px; padding: 12px 18px; font-size: 14px; font-weight: 600; min-height: 44px">Save liveaboard</button>
+                    <button onClick="{{cancelAdd}}" style="background: #FFFFFF; color: #2C3E4C; border: 1px solid #C9D3DB; border-radius: 8px; padding: 12px 18px; font-size: 14px; font-weight: 600; min-height: 44px">Cancel</button>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{showDetail}}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; flex-direction: column; gap: 16px">
+                  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+                    <div style="min-width: 0">
+                      <div style="font-size: 12px; color: #4A5C6A; font-weight: 700; letter-spacing: 0.04em">SLIP {{sel.slip}} · {{sel.length}} FT</div>
+                      <h2 style="margin: 4px 0 2px; font-family: 'Space Grotesk', sans-serif; font-size: 24px">{{sel.name}}</h2>
+                      <div style="font-size: 15px">{{sel.vessel}}</div>
+                      <div style="font-size: 13px; color: #4A5C6A; margin-top: 2px">Living aboard since {{sel.since}}</div>
+                    </div>
+                    <span style="{{sel.badgeStyle}}">{{sel.statusLabel}}</span>
+                  </div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                    <a href="{{sel.tel}}" style="display: inline-flex; align-items: center; gap: 6px; border: 1px solid #C9D3DB; border-radius: 8px; padding: 8px 12px; min-height: 44px; box-sizing: border-box; text-decoration: none; font-size: 14px">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+                      {{sel.phone}}
+                    </a>
+                    <a href="{{sel.mailto}}" style="display: inline-flex; align-items: center; gap: 6px; border: 1px solid #C9D3DB; border-radius: 8px; padding: 8px 12px; min-height: 44px; box-sizing: border-box; text-decoration: none; font-size: 14px">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+                      Email
+                    </a>
+                    <button onClick="{{viewOnPhone}}" style="display: inline-flex; align-items: center; gap: 6px; border: 1px solid #B5D3E4; background: #F3F8FB; color: #0B5F86; border-radius: 8px; padding: 8px 12px; min-height: 44px; font-size: 14px; font-weight: 600">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+                      See their phone
+                    </button>
+                  </div>
+
+                  <div style="display: flex; flex-direction: column; gap: 10px">
+                    <h3 style="margin: 0; font-size: 15px">Requirements</h3>
+                    <sc-for list="{{sel.checks}}" as="c" hint-placeholder-count="4">
+                      <div style="{{c.cardStyle}}">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+                          <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                            <span style="font-weight: 600; font-size: 14px">{{c.label}}</span>
+                            <span style="font-size: 12px; color: #4A5C6A">{{c.help}}</span>
+                          </div>
+                          <span style="{{c.badgeStyle}}">{{c.status}}</span>
+                        </div>
+                        <span style="font-size: 13px; color: #2C3E4C">{{c.detail}}</span>
+                        <sc-if value="{{c.isPending}}" hint-placeholder-val="{{ false }}">
+                          <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+                            <span style="font-size: 13px; color: #0B4F70; font-weight: 600; flex: 1 1 100%">They uploaded a new certificate from their phone.</span>
+                            <button onClick="{{c.approve}}" style="background: #1B6E3D; color: #FFFFFF; border: 0; border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600; min-height: 40px">Approve</button>
+                            <button onClick="{{c.reject}}" style="background: #FFFFFF; color: #8E1F15; border: 1px solid #E3B4AE; border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600; min-height: 40px">Ask to re-upload</button>
+                          </div>
+                        </sc-if>
+                        <sc-if value="{{c.notPending}}" hint-placeholder-val="{{ true }}">
+                          <div><button onClick="{{c.act}}" style="{{c.btnStyle}}">{{c.action}}</button></div>
+                        </sc-if>
+                      </div>
+                    </sc-for>
+                  </div>
+
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                    <button onClick="{{openReminder}}" style="background: #0B5F86; color: #FFFFFF; border: 0; border-radius: 8px; padding: 12px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Send reminder</button>
+                    <button onClick="{{askMoveOut}}" style="background: #FFFFFF; color: #8E1F15; border: 1px solid #E3B4AE; border-radius: 8px; padding: 12px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Move out</button>
+                  </div>
+
+                  <sc-if value="{{showReminder}}" hint-placeholder-val="{{ false }}">
+                    <div style="border: 1px solid #B5D3E4; background: #F3F8FB; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+                      <div style="font-size: 13px; font-weight: 600; color: #2C4352">Message preview · goes to their phone, plus {{sendVia}}</div>
+                      <div style="background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 8px; padding: 12px; font-size: 14px; line-height: 1.5; white-space: pre-line">{{reminderText}}</div>
+                      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                        <button onClick="{{sendReminder}}" style="background: #0B5F86; color: #FFFFFF; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Send now</button>
+                        <button onClick="{{closeReminder}}" style="background: #FFFFFF; color: #2C3E4C; border: 1px solid #C9D3DB; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Cancel</button>
+                      </div>
+                    </div>
+                  </sc-if>
+
+                  <sc-if value="{{showMoveOut}}" hint-placeholder-val="{{ false }}">
+                    <div role="alertdialog" aria-label="Confirm move out" style="border: 1px solid #E3B4AE; background: #FDF3F2; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+                      <div style="font-size: 14px"><strong>Mark {{sel.name}} as moved out?</strong> This frees one liveaboard spot for the next person on the waitlist.</div>
+                      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                        <button onClick="{{confirmMoveOut}}" style="background: #A3261B; color: #FFFFFF; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Yes, moved out</button>
+                        <button onClick="{{cancelMoveOut}}" style="background: #FFFFFF; color: #2C3E4C; border: 1px solid #C9D3DB; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Keep</button>
+                      </div>
+                    </div>
+                  </sc-if>
+
+                  <div style="display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #E6ECF0; padding-top: 14px">
+                    <h3 style="margin: 0; font-size: 15px">Messages <span style="font-weight: 500; color: #4A5C6A; font-size: 13px">· same thread as their phone</span></h3>
+                    <sc-for list="{{sel.thread}}" as="m" hint-placeholder-count="2">
+                      <div style="{{m.wrapStyle}}">
+                        <div style="{{m.bubbleStyle}}">{{m.text}}</div>
+                        <span style="font-size: 11px; color: #4A5C6A">{{m.meta}}</span>
+                      </div>
+                    </sc-for>
+                    <sc-if value="{{sel.noThread}}" hint-placeholder-val="{{ false }}">
+                      <div style="font-size: 14px; color: #4A5C6A">No messages yet.</div>
+                    </sc-if>
+                    <label for="reply" class="vh">Message {{sel.name}}</label>
+                    <textarea id="reply" rows="2" value="{{replyDraft}}" onChange="{{onReply}}" placeholder="Write to {{sel.first}}…" style="width: 100%; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; resize: vertical"></textarea>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                      <button onClick="{{sendReply}}" style="background: #0B5F86; color: #FFFFFF; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Send message</button>
+                      <button onClick="{{addNote}}" style="background: #FFFFFF; color: #2C3E4C; border: 1px solid #C9D3DB; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Save as private note</button>
+                    </div>
+                  </div>
+
+                  <div style="display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #E6ECF0; padding-top: 14px">
+                    <h3 style="margin: 0; font-size: 15px">Activity</h3>
+                    <sc-for list="{{sel.activity}}" as="a" hint-placeholder-count="4">
+                      <div style="display: flex; gap: 12px; font-size: 14px">
+                        <span style="flex: 0 0 92px; color: #4A5C6A; font-size: 13px">{{a.when}}</span>
+                        <div style="display: flex; flex-direction: column; gap: 1px; min-width: 0">
+                          <span>{{a.text}}</span>
+                          <span style="font-size: 12px; color: #4A5C6A">{{a.by}}</span>
+                        </div>
+                      </div>
+                    </sc-for>
+                  </div>
+
+                  <div style="border-top: 1px solid #E6ECF0; padding-top: 14px; display: flex; flex-direction: column; gap: 8px">
+                    <h3 style="margin: 0; font-size: 15px">Documents on file</h3>
+                    <sc-for list="{{sel.docs}}" as="d" hint-placeholder-count="3">
+                      <div style="display: flex; align-items: center; gap: 10px; background: #F4F7F9; border-radius: 8px; padding: 8px 12px">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A5C6A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+                        <span style="font-size: 14px; flex: 1">{{d.name}}</span>
+                        <span style="font-size: 12px; color: #4A5C6A">{{d.when}}</span>
+                      </div>
+                    </sc-for>
+                    <sc-if value="{{sel.noDocs}}" hint-placeholder-val="{{ false }}">
+                      <div style="font-size: 14px; color: #4A5C6A">No documents yet.</div>
+                    </sc-if>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{noPeople}}" hint-placeholder-val="{{ false }}">
+                <div style="text-align: center; color: #4A5C6A; font-size: 14px; padding: 24px 0">No liveaboards yet. Use “Add liveaboard” or move someone aboard from the waitlist.</div>
+              </sc-if>
+            </section>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- ---------- DOCK MAP ---------- -->
+      <sc-if value="{{isMap}}" hint-placeholder-val="{{ false }}">
+        <section style="background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 18px">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start">
+            <div>
+              <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px">Dock map</h2>
+              <p style="margin: 4px 0 0; font-size: 14px; color: #4A5C6A">Where your liveaboards are, colored by status. Tap a colored slip to open that person.</p>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: #2C3E4C; align-items: center">
+              <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: #DDF0E4; border: 2px solid #2E8B57"></span>All current</span>
+              <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: #FCEBCB; border: 2px solid #C97A00"></span>Due soon</span>
+              <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: #F9DAD6; border: 2px solid #C4382B"></span>Needs attention</span>
+              <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: #FFFFFF; border: 2px dashed #0B5F86"></span>On the waitlist</span>
+              <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: #EEF1F3; border: 1px solid #DCE3E9"></span>Regular slip</span>
+            </div>
+          </div>
+          <sc-for list="{{dockMap}}" as="d" hint-placeholder-count="4">
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
+                <h3 style="margin: 0; font-size: 16px">{{d.name}}</h3>
+                <span style="font-size: 13px; color: #4A5C6A">{{d.summary}}</span>
+              </div>
+              <div style="background: #F4F7F9; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px">
+                <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px">
+                  <sc-for list="{{d.top}}" as="x" hint-placeholder-count="12">
+                    <sc-if value="{{x.isLive}}" hint-placeholder-val="{{ false }}"><button onClick="{{x.pick}}" aria-label="{{x.aria}}" title="{{x.aria}}" style="{{x.style}}">{{x.num}}</button></sc-if>
+                    <sc-if value="{{x.isPlain}}" hint-placeholder-val="{{ true }}"><span title="{{x.aria}}" style="{{x.style}}">{{x.num}}</span></sc-if>
+                  </sc-for>
+                </div>
+                <div style="height: 8px; background: #B9C6D0; border-radius: 4px" aria-hidden="true"></div>
+                <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px">
+                  <sc-for list="{{d.bottom}}" as="x" hint-placeholder-count="12">
+                    <sc-if value="{{x.isLive}}" hint-placeholder-val="{{ false }}"><button onClick="{{x.pick}}" aria-label="{{x.aria}}" title="{{x.aria}}" style="{{x.style}}">{{x.num}}</button></sc-if>
+                    <sc-if value="{{x.isPlain}}" hint-placeholder-val="{{ true }}"><span title="{{x.aria}}" style="{{x.style}}">{{x.num}}</span></sc-if>
+                  </sc-for>
+                </div>
+              </div>
+            </div>
+          </sc-for>
+        </section>
+      </sc-if>
+
+      <!-- ---------- WAITLIST ---------- -->
+      <sc-if value="{{isWait}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <section style="background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; padding: 18px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; align-items: center">
+            <div style="max-width: 600px">
+              <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px">Liveaboard waitlist</h2>
+              <p style="margin: 6px 0 0; font-size: 14px; color: #4A5C6A">People waiting for one of your limited liveaboard permits, in the order they applied. Offer an open spot and they get it on their phone. When they accept, they move straight into your liveaboard list.</p>
+            </div>
+            <div style="{{waitStatusStyle}}">{{waitStatus}}</div>
+          </section>
+
+          <section aria-label="Waitlist" style="background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; overflow: hidden">
+            <sc-for list="{{waitRows}}" as="w" hint-placeholder-count="7">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid #E6ECF0">
+                <div style="flex: 0 0 40px; height: 40px; border-radius: 999px; background: #EEF3F6; display: flex; align-items: center; justify-content: center; font-weight: 700; font-family: 'Space Grotesk', sans-serif">{{w.pos}}</div>
+                <div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <span style="font-weight: 600; font-size: 15px">{{w.name}}</span>
+                  <span style="font-size: 13px; color: #4A5C6A">{{w.vessel}} · {{w.length}} ft</span>
+                  <span style="font-size: 13px; color: #4A5C6A">Applied {{w.applied}} · waiting {{w.waited}} · {{w.slipText}}</span>
+                </div>
+                <span style="{{w.badgeStyle}}">{{w.statusLabel}}</span>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+                  <button onClick="{{w.up}}" disabled="{{w.isFirst}}" aria-label="Move {{w.name}} up" style="{{w.upStyle}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+                  <button onClick="{{w.down}}" disabled="{{w.isLast}}" aria-label="Move {{w.name}} down" style="{{w.downStyle}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+                  <sc-if value="{{w.isWaiting}}" hint-placeholder-val="{{ true }}">
+                    <button onClick="{{w.offer}}" disabled="{{w.offerDisabled}}" title="{{w.offerTitle}}" style="{{w.offerStyle}}">Offer spot</button>
+                  </sc-if>
+                  <sc-if value="{{w.isOffered}}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{w.seePhone}}" style="background: #F3F8FB; color: #0B5F86; border: 1px solid #B5D3E4; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; min-height: 44px">See their phone</button>
+                    <button onClick="{{w.accept}}" style="background: #1B6E3D; color: #FFFFFF; border: 0; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; min-height: 44px">Accepted by phone call</button>
+                    <button onClick="{{w.withdraw}}" style="background: #FFFFFF; color: #2C3E4C; border: 1px solid #C9D3DB; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; min-height: 44px">Withdraw offer</button>
+                  </sc-if>
+                  <button onClick="{{w.remove}}" aria-label="Remove {{w.name}} from the waitlist" style="background: none; border: 0; color: #4A5C6A; font-size: 14px; text-decoration: underline; min-height: 44px; padding: 0 6px">Remove</button>
+                </div>
+              </div>
+            </sc-for>
+            <sc-if value="{{waitEmpty}}" hint-placeholder-val="{{ false }}">
+              <div style="padding: 32px 18px; text-align: center; color: #4A5C6A; font-size: 14px">The waitlist is empty.</div>
+            </sc-if>
+          </section>
+
+          <section aria-label="Add to waitlist" style="background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+            <h3 style="margin: 0; font-size: 17px">Add someone to the waitlist</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <label for="w-name" style="font-size: 13px; font-weight: 600">Full name</label>
+                <input id="w-name" value="{{wform.name}}" onChange="{{wset.name}}" style="width: 100%; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; min-height: 44px">
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <label for="w-vessel" style="font-size: 13px; font-weight: 600">Boat</label>
+                <input id="w-vessel" value="{{wform.vessel}}" onChange="{{wset.vessel}}" style="width: 100%; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; min-height: 44px">
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <label for="w-length" style="font-size: 13px; font-weight: 600">Length (ft)</label>
+                <input id="w-length" type="number" min="10" value="{{wform.length}}" onChange="{{wset.length}}" style="width: 100%; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; min-height: 44px">
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <label for="w-slip" style="font-size: 13px; font-weight: 600">Their current slip here</label>
+                <input id="w-slip" value="{{wform.slip}}" onChange="{{wset.slip}}" placeholder="Blank if none" style="width: 100%; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; min-height: 44px">
+              </div>
+            </div>
+            <sc-if value="{{wformError}}" hint-placeholder-val="{{ false }}">
+              <div role="alert" style="background: #FBE4E1; color: #8E1F15; border-radius: 8px; padding: 10px 14px; font-size: 14px">{{wformError}}</div>
+            </sc-if>
+            <div><button onClick="{{addWait}}" style="background: #0B5F86; color: #FFFFFF; border: 0; border-radius: 8px; padding: 12px 18px; font-size: 14px; font-weight: 600; min-height: 44px">Add to waitlist</button></div>
+          </section>
+        </div>
+      </sc-if>
+
+      <!-- ---------- PORT REPORT ---------- -->
+      <sc-if value="{{isReport}}" hint-placeholder-val="{{ false }}">
+        <section style="background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 18px">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start">
+            <div>
+              <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px">Monthly liveaboard report · {{monthLabel}}</h2>
+              <p style="margin: 6px 0 0; font-size: 14px; color: #4A5C6A">{{marina}} · as of {{todayLabel}} · built automatically from your records</p>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <button onClick="{{downloadPdf}}" style="background: #FFFFFF; color: #0B5F86; border: 1px solid #0B5F86; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Download PDF</button>
+              <button onClick="{{emailPort}}" style="background: #0B5F86; color: #FFFFFF; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Email to the Port</button>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px">
+            <div style="background: #F4F7F9; border-radius: 10px; padding: 14px 16px">
+              <div style="font-size: 13px; color: #4A5C6A">Liveaboards</div>
+              <div style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700">{{used}} <span style="font-size: 15px; color: #4A5C6A; font-weight: 500">of {{cap}} allowed</span></div>
+            </div>
+            <div style="background: #F4F7F9; border-radius: 10px; padding: 14px 16px">
+              <div style="font-size: 13px; color: #4A5C6A">Fully up to date</div>
+              <div style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700">{{currentPct}}</div>
+            </div>
+            <div style="background: #F4F7F9; border-radius: 10px; padding: 14px 16px">
+              <div style="font-size: 13px; color: #4A5C6A">Overdue items</div>
+              <div style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; color: #A3261B">{{lateItems}}</div>
+            </div>
+            <div style="background: #F4F7F9; border-radius: 10px; padding: 14px 16px">
+              <div style="font-size: 13px; color: #4A5C6A">Pump-outs logged this month</div>
+              <div style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700">{{pumpsThisMonth}}</div>
+            </div>
+          </div>
+          <div role="table" aria-label="Liveaboard report" style="overflow-x: auto; border: 1px solid #DCE3E9; border-radius: 10px">
+            <div style="min-width: 940px">
+              <div role="row" style="display: grid; grid-template-columns: 64px 1.3fr 1.6fr 1fr 1fr 1fr 1fr 130px; gap: 10px; padding: 10px 14px; background: #EEF3F6; font-size: 12px; font-weight: 700; color: #2C3E4C; text-transform: uppercase; letter-spacing: 0.03em">
+                <span role="columnheader">Slip</span><span role="columnheader">Name</span><span role="columnheader">Boat</span><span role="columnheader">Permit expires</span><span role="columnheader">Insurance expires</span><span role="columnheader">Last inspection</span><span role="columnheader">Last pump-out</span><span role="columnheader">Status</span>
+              </div>
+              <sc-for list="{{reportRows}}" as="x" hint-placeholder-count="10">
+                <div role="row" style="display: grid; grid-template-columns: 64px 1.3fr 1.6fr 1fr 1fr 1fr 1fr 130px; gap: 10px; padding: 10px 14px; border-top: 1px solid #E6ECF0; font-size: 14px; align-items: center">
+                  <span role="cell" style="font-weight: 600">{{x.slip}}</span>
+                  <span role="cell">{{x.name}}</span>
+                  <span role="cell" style="color: #2C3E4C">{{x.vessel}}</span>
+                  <span role="cell" style="{{x.permitStyle}}">{{x.permit}}</span>
+                  <span role="cell" style="{{x.insStyle}}">{{x.ins}}</span>
+                  <span role="cell" style="{{x.inspStyle}}">{{x.insp}}</span>
+                  <span role="cell" style="{{x.pumpStyle}}">{{x.pump}}</span>
+                  <span role="cell"><span style="{{x.badgeStyle}}">{{x.statusLabel}}</span></span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="background: #FFF8EC; border: 1px solid #F1D7A8; border-radius: 10px; padding: 14px 16px; font-size: 14px; color: #5A3A06">
+            <strong>Placeholder format.</strong> What the Port asks for depends on each marina's lease. In interviews, ask: “What goes in your liveaboard report, how often, and how long does it take you?” Then this page gets built to match.
+          </div>
+        </section>
+      </sc-if>
+
+      <!-- ---------- SETTINGS ---------- -->
+      <sc-if value="{{isSettings}}" hint-placeholder-val="{{ false }}">
+        <section style="background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 20px">
+          <div>
+            <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px">Your marina's rules</h2>
+            <p style="margin: 6px 0 0; font-size: 14px; color: #4A5C6A">Every marina sets these differently. Change a number and the office screens and the phones update right away. The values here are placeholders.</p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <label for="s-marina" style="font-size: 14px; font-weight: 600">Marina name</label>
+            <input id="s-marina" value="{{set.marina}}" onChange="{{sset.marina}}" style="width: 100%; max-width: 360px; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; min-height: 44px">
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px">
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <label for="s-cap" style="font-size: 14px; font-weight: 600">Liveaboard limit</label>
+              <input id="s-cap" type="number" min="0" value="{{set.cap}}" onChange="{{sset.cap}}" style="width: 120px; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; min-height: 44px">
+              <span style="font-size: 13px; color: #4A5C6A">Most Port leases cap how many people may live aboard. Your Port asset manager has the number.</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <label for="s-warn" style="font-size: 14px; font-weight: 600">Warn this many days ahead</label>
+              <input id="s-warn" type="number" min="0" value="{{set.warn}}" onChange="{{sset.warn}}" style="width: 120px; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; min-height: 44px">
+              <span style="font-size: 13px; color: #4A5C6A">When a permit, insurance or inspection turns “Due soon”.</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <label for="s-insp" style="font-size: 14px; font-weight: 600">Vessel inspection every (months)</label>
+              <input id="s-insp" type="number" min="1" value="{{set.inspMonths}}" onChange="{{sset.inspMonths}}" style="width: 120px; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; min-height: 44px">
+              <span style="font-size: 13px; color: #4A5C6A">A check that the boat is seaworthy and safe to live on.</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <label for="s-pump" style="font-size: 14px; font-weight: 600">Pump-out at least every (days)</label>
+              <input id="s-pump" type="number" min="1" value="{{set.pumpDays}}" onChange="{{sset.pumpDays}}" style="width: 120px; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; min-height: 44px">
+              <span style="font-size: 13px; color: #4A5C6A">Emptying the boat's sewage tank. Many marinas require proof from liveaboards.</span>
+            </div>
+          </div>
+          <fieldset style="border: 1px solid #DCE3E9; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; margin: 0">
+            <legend style="font-size: 14px; font-weight: 600; padding: 0 6px">Reminders</legend>
+            <label style="display: flex; align-items: center; gap: 10px; font-size: 14px; min-height: 36px"><input type="checkbox" checked="{{set.auto}}" onChange="{{sset.auto}}" style="width: 20px; height: 20px"> Send reminders automatically (at most once a week per person)</label>
+            <label style="display: flex; align-items: center; gap: 10px; font-size: 14px; min-height: 36px"><input type="checkbox" checked="{{set.byText}}" onChange="{{sset.byText}}" style="width: 20px; height: 20px"> Also by text message</label>
+            <label style="display: flex; align-items: center; gap: 10px; font-size: 14px; min-height: 36px"><input type="checkbox" checked="{{set.byEmail}}" onChange="{{sset.byEmail}}" style="width: 20px; height: 20px"> Also by email</label>
+          </fieldset>
+          <div style="border: 1px solid #B5D3E4; background: #F7FBFD; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+            <div>
+              <h3 style="margin: 0; font-size: 17px">Bring in your current list</h3>
+              <p style="margin: 4px 0 0; font-size: 14px; color: #4A5C6A">Copy the rows from your spreadsheet (Excel or Google Sheets) and paste them below. It understands columns for name, boat, slip, length, permit expires, insurance expires, last inspection and last pump-out. Statuses are worked out from the dates. The dock map and dock walk show slips named like B-03.</p>
+            </div>
+            <label for="imp" class="vh">Paste spreadsheet rows</label>
+            <textarea id="imp" rows="6" value="{{importText}}" onChange="{{onImportText}}" placeholder="Paste rows here: Name, Boat, Slip, Permit expires, Insurance expires" style="width: 100%; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 8px; padding: 10px 12px; resize: vertical; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: #FFFFFF"></textarea>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <button onClick="{{pasteExample}}" style="background: #FFFFFF; color: #0B5F86; border: 1px solid #0B5F86; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Paste an example</button>
+              <button onClick="{{clearImport}}" style="background: #FFFFFF; color: #2C3E4C; border: 1px solid #C9D3DB; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Clear</button>
+            </div>
+            <sc-if value="{{hasImport}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-direction: column; gap: 10px">
+                <div style="font-size: 14px; font-weight: 600">{{importSummary}}</div>
+                <div style="overflow-x: auto; border: 1px solid #DCE3E9; border-radius: 10px; background: #FFFFFF">
+                  <div style="min-width: 720px">
+                    <div style="display: grid; grid-template-columns: 1.2fr 70px 1.5fr 1fr 1fr 1.6fr; gap: 10px; padding: 8px 12px; background: #EEF3F6; font-size: 12px; font-weight: 700; color: #2C3E4C; text-transform: uppercase; letter-spacing: 0.03em">
+                      <span>Name</span><span>Slip</span><span>Boat</span><span>Permit</span><span>Insurance</span><span>Check</span>
+                    </div>
+                    <sc-for list="{{importRows}}" as="r" hint-placeholder-count="3">
+                      <div style="display: grid; grid-template-columns: 1.2fr 70px 1.5fr 1fr 1fr 1.6fr; gap: 10px; padding: 8px 12px; border-top: 1px solid #E6ECF0; font-size: 14px; align-items: center">
+                        <span>{{r.name}}</span><span style="font-weight: 600">{{r.slip}}</span><span style="color: #2C3E4C">{{r.vessel}}</span><span>{{r.permit}}</span><span>{{r.ins}}</span><span style="{{r.noteStyle}}">{{r.note}}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+                <label style="display: flex; align-items: center; gap: 10px; font-size: 14px; min-height: 36px"><input type="checkbox" checked="{{importReplace}}" onChange="{{onImportReplace}}" style="width: 20px; height: 20px"> Remove the sample data first, so only your list shows</label>
+                <div><button onClick="{{doImport}}" style="background: #0B5F86; color: #FFFFFF; border: 0; border-radius: 8px; padding: 12px 18px; font-size: 14px; font-weight: 600; min-height: 44px">{{importButton}}</button></div>
+              </div>
+            </sc-if>
+          </div>
+          <div><button onClick="{{resetDemo}}" style="background: #FFFFFF; color: #2C3E4C; border: 1px solid #C9D3DB; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Reset demo data</button></div>
+        </section>
+      </sc-if>
+    </div>
+
+    <!-- ================= PHONE ================= -->
+    <sc-if value="{{showPhone}}" hint-placeholder-val="{{ true }}">
+      <aside aria-label="Phone preview" style="flex: 0 1 410px; max-width: 100%; min-width: 0; position: sticky; top: 16px; display: flex; flex-direction: column; gap: 10px; align-items: center">
+        <div role="group" aria-label="Whose phone" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 10px; padding: 4px; width: 100%; box-sizing: border-box">
+          <button onClick="{{phoneStaff}}" aria-pressed="{{isStaff}}" style="{{staffSegStyle}}">Dock staff phone</button>
+          <button onClick="{{phoneTenant}}" aria-pressed="{{isTenant}}" style="{{tenantSegStyle}}">Liveaboard's phone</button>
+        </div>
+        <sc-if value="{{isTenant}}" hint-placeholder-val="{{ true }}">
+          <div style="width: 100%; position: relative">
+            <button onClick="{{togglePicker}}" aria-expanded="{{pickerOpen}}" style="width: 100%; display: flex; justify-content: space-between; align-items: center; background: #FFFFFF; border: 1px solid #C9D3DB; border-radius: 10px; padding: 10px 14px; font-size: 14px; min-height: 44px; color: #12202B">
+              <span>Viewing as <strong>{{t.who}}</strong></span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <sc-if value="{{pickerOpen}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; z-index: 10; left: 0; right: 0; top: 50px; background: #FFFFFF; border: 1px solid #C9D3DB; border-radius: 10px; box-shadow: 0 10px 30px rgba(15,42,61,0.2); max-height: 380px; overflow-y: auto; padding: 6px">
+                <sc-for list="{{picker}}" as="p" hint-placeholder-count="8">
+                  <button onClick="{{p.pick}}" style="{{p.style}}">
+                    <span style="{{p.dotStyle}}" aria-hidden="true"></span>
+                    <span style="flex: 1; text-align: left">{{p.name}}</span>
+                    <span style="font-size: 12px; color: #4A5C6A">{{p.sub}}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
+
+        <div style="width: 100%; max-width: 410px; box-sizing: border-box; height: 760px; border: 10px solid #0B1620; border-radius: 44px; overflow: hidden; background: #F4F6F8; display: flex; flex-direction: column; position: relative; box-shadow: 0 20px 40px rgba(11,22,32,0.25)">
+
+          <!-- STAFF PHONE -->
+          <sc-if value="{{isStaff}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; height: 100%">
+              <div style="background: #0F2A3D; color: #FFFFFF; padding: 22px 16px 12px; display: flex; flex-direction: column; gap: 10px">
+                <div style="display: flex; justify-content: space-between; align-items: flex-end">
+                  <div>
+                    <div style="font-size: 11px; color: #B9CCD9; font-weight: 700; letter-spacing: 0.05em">STAFF · {{marinaUpper}}</div>
+                    <div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">Dock walk</div>
+                  </div>
+                  <div style="font-size: 12px; color: #D5E2EB">{{s.dateLabel}}</div>
+                </div>
+                <div>
+                  <div style="display: flex; justify-content: space-between; font-size: 12px; color: #D5E2EB; margin-bottom: 5px"><span>{{s.doneCount}} of {{s.total}} liveaboard boats checked</span><span>{{s.pct}}%</span></div>
+                  <div style="height: 7px; background: #23465F; border-radius: 999px; overflow: hidden"><div style="{{s.barStyle}}"></div></div>
+                </div>
+                <div role="group" aria-label="Dock" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px">
+                  <sc-for list="{{s.docks}}" as="d" hint-placeholder-count="4">
+                    <button onClick="{{d.pick}}" aria-pressed="{{d.pressed}}" style="{{d.style}}">{{d.label}} <span style="font-weight: 500">{{d.progress}}</span></button>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+                <sc-for list="{{s.boats}}" as="b" hint-placeholder-count="3">
+                  <div style="{{b.cardStyle}}">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px">
+                      <div style="min-width: 0">
+                        <div style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">{{b.slip}}</div>
+                        <div style="font-size: 14px; font-weight: 600">{{b.vessel}}</div>
+                        <div style="font-size: 12px; color: #4A5C6A">{{b.name}}</div>
+                      </div>
+                      <span style="{{b.pumpBadge}}">{{b.pumpText}}</span>
+                    </div>
+                    <sc-if value="{{b.hasOpenIssue}}" hint-placeholder-val="{{ false }}">
+                      <div style="font-size: 12px; color: #6B3A00; background: #FFF6E5; border-radius: 8px; padding: 6px 8px">Open issue: {{b.openIssue}}</div>
+                    </sc-if>
+                    <sc-if value="{{b.checked}}" hint-placeholder-val="{{ false }}">
+                      <div style="{{b.resultStyle}}">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+                        <span style="flex: 1">{{b.resultText}}</span>
+                        <button onClick="{{b.undo}}" style="background: none; border: 0; color: inherit; font-size: 12px; font-weight: 600; text-decoration: underline; min-height: 36px">Undo</button>
+                      </div>
+                    </sc-if>
+                    <sc-if value="{{b.unchecked}}" hint-placeholder-val="{{ true }}">
+                      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px">
+                        <button onClick="{{b.pump}}" style="background: #0B5F86; color: #FFFFFF; border: 0; border-radius: 10px; padding: 6px 2px; font-size: 12px; font-weight: 600; min-height: 48px">Log pump-out</button>
+                        <button onClick="{{b.good}}" style="background: #FFFFFF; color: #1B5E33; border: 1px solid #A9D3B7; border-radius: 10px; padding: 6px 2px; font-size: 12px; font-weight: 600; min-height: 48px">Looks good</button>
+                        <button onClick="{{b.openIssueForm}}" style="background: #FFFFFF; color: #8A4A00; border: 1px solid #EFD3A3; border-radius: 10px; padding: 6px 2px; font-size: 12px; font-weight: 600; min-height: 48px">Report issue</button>
+                      </div>
+                    </sc-if>
+                    <sc-if value="{{b.issueOpen}}" hint-placeholder-val="{{ false }}">
+                      <div style="border-top: 1px solid #E6ECF0; padding-top: 8px; display: flex; flex-direction: column; gap: 8px">
+                        <div style="font-size: 12px; font-weight: 600">What did you see? Tap all that apply.</div>
+                        <div style="display: flex; flex-wrap: wrap; gap: 5px">
+                          <sc-for list="{{b.chips}}" as="c" hint-placeholder-count="5">
+                            <button onClick="{{c.toggle}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button>
+                          </sc-for>
+                        </div>
+                        <div style="display: flex; gap: 6px">
+                          <button onClick="{{b.saveIssue}}" style="flex: 1; background: #8A4A00; color: #FFFFFF; border: 0; border-radius: 10px; padding: 8px; font-size: 13px; font-weight: 600; min-height: 44px">Send issue to office</button>
+                          <button onClick="{{b.closeIssue}}" style="background: #FFFFFF; color: #2C3E4C; border: 1px solid #C9D3DB; border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600; min-height: 44px">Cancel</button>
+                        </div>
+                      </div>
+                    </sc-if>
+                  </div>
+                </sc-for>
+                <sc-if value="{{s.empty}}" hint-placeholder-val="{{ false }}">
+                  <div style="text-align: center; color: #4A5C6A; font-size: 13px; padding: 20px 8px">No liveaboards on this dock.</div>
+                </sc-if>
+                <sc-if value="{{s.dockDone}}" hint-placeholder-val="{{ false }}">
+                  <div style="text-align: center; color: #1B5E33; font-size: 13px; font-weight: 600; padding: 6px">{{s.dockDoneText}}</div>
+                </sc-if>
+              </div>
+              <div style="background: #FFFFFF; border-top: 1px solid #DCE3E9; padding: 10px 12px 14px">
+                <button onClick="{{s.send}}" style="width: 100%; background: #0F2A3D; color: #FFFFFF; border: 0; border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 700; min-height: 48px">{{s.sendLabel}}</button>
+              </div>
+            </div>
+          </sc-if>
+
+          <!-- TENANT PHONE -->
+          <sc-if value="{{isTenant}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; height: 100%">
+              <div style="background: #0F2A3D; color: #FFFFFF; padding: 24px 18px 16px">
+                <div style="font-size: 11px; color: #B9CCD9; font-weight: 700; letter-spacing: 0.05em">{{marinaUpper}}</div>
+                <div style="margin: 4px 0 2px; font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700">{{t.hello}}</div>
+                <div style="font-size: 13px; color: #D5E2EB">{{t.sub}}</div>
+              </div>
+              <div style="flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px">
+
+                <sc-if value="{{t.isResident}}" hint-placeholder-val="{{ true }}">
+                  <div style="display: flex; flex-direction: column; gap: 12px">
+                    <div style="{{t.bannerStyle}}">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+                      <span>{{t.bannerText}}</span>
+                    </div>
+                    <div style="font-size: 15px; font-weight: 700">Your liveaboard checklist</div>
+                    <sc-for list="{{t.cards}}" as="k" hint-placeholder-count="4">
+                      <div style="{{k.cardStyle}}">
+                        <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center"><span style="font-weight: 600; font-size: 14px">{{k.label}}</span><span style="{{k.badgeStyle}}">{{k.status}}</span></div>
+                        <span style="font-size: 13px; color: #4A5C6A">{{k.detail}}</span>
+                        <sc-if value="{{k.isUpload}}" hint-placeholder-val="{{ false }}">
+                          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 2px">
+                            <button onClick="{{k.act}}" style="background: #0B5F86; color: #FFFFFF; border: 0; border-radius: 10px; padding: 8px; font-size: 13px; font-weight: 600; min-height: 44px">Take a photo</button>
+                            <button onClick="{{k.act}}" style="background: #FFFFFF; color: #0B5F86; border: 1px solid #0B5F86; border-radius: 10px; padding: 8px; font-size: 13px; font-weight: 600; min-height: 44px">Choose a file</button>
+                          </div>
+                        </sc-if>
+                        <sc-if value="{{k.hasAction}}" hint-placeholder-val="{{ false }}">
+                          <button onClick="{{k.act}}" style="{{k.btnStyle}}">{{k.actionLabel}}</button>
+                        </sc-if>
+                      </div>
+                    </sc-for>
+                    <div style="font-size: 15px; font-weight: 700; margin-top: 4px">Messages with the office</div>
+                    <sc-for list="{{t.messages}}" as="m" hint-placeholder-count="2">
+                      <div style="{{m.wrapStyle}}">
+                        <div style="{{m.bubbleStyle}}">{{m.text}}</div>
+                        <span style="font-size: 11px; color: #4A5C6A">{{m.meta}}</span>
+                      </div>
+                    </sc-for>
+                    <sc-if value="{{t.noMessages}}" hint-placeholder-val="{{ false }}">
+                      <div style="font-size: 13px; color: #4A5C6A">No messages yet.</div>
+                    </sc-if>
+                    <div style="display: flex; flex-direction: column; gap: 6px">
+                      <label for="tmsg" style="font-size: 12px; font-weight: 600">Write to the office</label>
+                      <textarea id="tmsg" rows="2" value="{{tDraft}}" onChange="{{onTDraft}}" placeholder="e.g. My new policy starts Monday" style="width: 100%; box-sizing: border-box; border: 1px solid #B8C4CE; border-radius: 10px; padding: 10px 12px; resize: none; background: #FFFFFF"></textarea>
+                      <button onClick="{{t.send}}" style="align-self: flex-end; background: #0F2A3D; color: #FFFFFF; border: 0; border-radius: 10px; padding: 8px 18px; font-size: 14px; font-weight: 600; min-height: 44px">Send</button>
+                    </div>
+                  </div>
+                </sc-if>
+
+                <sc-if value="{{t.isWaiting}}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; flex-direction: column; gap: 12px">
+                    <div style="background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 14px; padding: 18px; text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center">
+                      <div style="font-size: 13px; color: #4A5C6A; font-weight: 600">Your place on the liveaboard waitlist</div>
+                      <div style="font-family: 'Space Grotesk', sans-serif; font-size: 52px; font-weight: 700; line-height: 1">#{{t.pos}}</div>
+                      <div style="font-size: 13px; color: #4A5C6A">of {{t.of}} · waiting {{t.waited}}</div>
+                    </div>
+                    <div style="background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 14px; padding: 14px; font-size: 13px; color: #2C3E4C; line-height: 1.5">{{t.waitInfo}}</div>
+                    <sc-for list="{{t.messages}}" as="m" hint-placeholder-count="1">
+                      <div style="{{m.wrapStyle}}">
+                        <div style="{{m.bubbleStyle}}">{{m.text}}</div>
+                        <span style="font-size: 11px; color: #4A5C6A">{{m.meta}}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                </sc-if>
+
+                <sc-if value="{{t.isOffered}}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; flex-direction: column; gap: 12px">
+                    <div style="background: #E3F2E8; border: 1px solid #A9D3B7; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+                      <div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; color: #1B5E33">A liveaboard spot is yours</div>
+                      <div style="font-size: 14px; color: #1F3B2A; line-height: 1.5">{{t.offerText}}</div>
+                    </div>
+                    <button onClick="{{t.accept}}" style="background: #1B6E3D; color: #FFFFFF; border: 0; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 700; min-height: 52px">Accept the spot</button>
+                    <button onClick="{{t.decline}}" style="background: #FFFFFF; color: #8E1F15; border: 1px solid #E3B4AE; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 600; min-height: 52px">No thanks, give it to the next person</button>
+                    <sc-for list="{{t.messages}}" as="m" hint-placeholder-count="1">
+                      <div style="{{m.wrapStyle}}">
+                        <div style="{{m.bubbleStyle}}">{{m.text}}</div>
+                        <span style="font-size: 11px; color: #4A5C6A">{{m.meta}}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                </sc-if>
+
+                <sc-if value="{{t.isNone}}" hint-placeholder-val="{{ false }}">
+                  <div style="text-align: center; color: #4A5C6A; font-size: 14px; padding: 30px 10px">Pick someone above to see their phone.</div>
+                </sc-if>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+        <div style="font-size: 12px; color: #4A5C6A; text-align: center; max-width: 390px">This phone is connected to the office screen. Anything you do here shows up there, and the other way around.</div>
+      </aside>
+    </sc-if>
+  </div>
+</div>
+</template>
+<script src="preact.min.js"></script>
+<script>
+/* Tiny runtime that renders the Design Component template with Preact. */
+(function () {
+  var P = window.preact, h = P.h;
+  var HOLE = /\{\{\s*([^}]+?)\s*\}\}/g;
+  var WHOLE = /^\{\{\s*([^}]+?)\s*\}\}$/;
+
+  function lookup(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    var q = path.match(/^(['"])(.*)\1$/);
+    if (q) return q[2];
+    var parts = path.split('.'), v;
+    for (var i = scope.length - 1; i >= 0; i--) {
+      var f = scope[i];
+      if (f && Object.prototype.hasOwnProperty.call(f, parts[0])) { v = f[parts[0]]; break; }
+    }
+    for (var j = 1; j < parts.length && v != null; j++) v = v[parts[j]];
+    return v;
+  }
+  function interp(str, scope) {
+    return str.replace(HOLE, function (_, p) { var v = lookup(p, scope); return v == null ? '' : String(v); });
+  }
+  function attrValue(raw, scope) {
+    var m = raw.match(WHOLE);
+    if (m) return lookup(m[1], scope);
+    if (raw.indexOf('{{') >= 0) return interp(raw, scope);
+    return raw;
+  }
+  function flat(out, x) {
+    if (x == null || x === false) return out;
+    if (Array.isArray(x)) { for (var i = 0; i < x.length; i++) flat(out, x[i]); return out; }
+    out.push(x); return out;
+  }
+  function compileChildren(node) {
+    var fns = [];
+    node.childNodes.forEach(function (c) { var f = compile(c); if (f) fns.push(f); });
+    return function (scope) { var out = []; for (var i = 0; i < fns.length; i++) flat(out, fns[i](scope)); return out; };
+  }
+  function compile(node) {
+    if (node.nodeType === 3) {
+      var t = node.nodeValue;
+      if (!t.trim() && t.indexOf('\n') >= 0) return null;
+      if (t.indexOf('{{') >= 0) return function (scope) { return interp(t, scope); };
+      return function () { return t; };
+    }
+    if (node.nodeType !== 1) return null;
+    var tag = node.localName;
+    if (tag === 'helmet') return null;
+    var kids = compileChildren(node);
+    if (tag === 'sc-for') {
+      var listAttr = node.getAttribute('list') || '', as = node.getAttribute('as') || 'item';
+      return function (scope) {
+        var list = attrValue(listAttr, scope) || [], out = [];
+        for (var i = 0; i < list.length; i++) {
+          var frame = { $index: i }; frame[as] = list[i];
+          flat(out, kids(scope.concat([frame])));
+        }
+        return out;
+      };
+    }
+    if (tag === 'sc-if') {
+      var valAttr = node.getAttribute('value') || '';
+      return function (scope) { return attrValue(valAttr, scope) ? kids(scope) : null; };
+    }
+    var attrs = [];
+    var typeAttr = (node.getAttribute('type') || '').toLowerCase();
+    for (var a = 0; a < node.attributes.length; a++) {
+      var at = node.attributes[a], name = at.name;
+      if (name.indexOf('hint-') === 0) continue;
+      if (name === 'onchange' && (tag === 'textarea' || (tag === 'input' && typeAttr !== 'checkbox' && typeAttr !== 'radio'))) name = 'oninput';
+      attrs.push([name, at.value]);
+    }
+    return function (scope) {
+      var props = {};
+      for (var i = 0; i < attrs.length; i++) {
+        var n = attrs[i][0], v = attrValue(attrs[i][1], scope);
+        if (n.indexOf('on') === 0) { if (typeof v === 'function') props[n] = v; continue; }
+        if (n === 'value' && v == null) v = '';
+        if (v === undefined) continue;
+        props[n] = v;
+      }
+      return h.apply(null, [tag, props].concat(kids(scope)));
+    };
+  }
+  var tpl = document.getElementById('tpl').content;
+  var rootNodes = [];
+  tpl.childNodes.forEach(function (c) { if (c.nodeType === 1) rootNodes.push(compile(c)); });
+  window.DCLogic = class extends P.Component {
+    render() {
+      var vals = this.renderVals(), out = [];
+      for (var i = 0; i < rootNodes.length; i++) flat(out, rootNodes[i]([vals]));
+      return out.length === 1 ? out[0] : h(P.Fragment, null, out);
+    }
+  };
+})();
+
+</script>
+<script>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = this.initial();
+  }
+  componentWillUnmount() { clearTimeout(this._t); }
+
+  uid(p) { return (p || 'x') + Date.now().toString(36) + Math.floor(Math.random() * 10000); }
+
+  initial() {
+    const mk = (id, name, vessel, length, slip, ph, since, permit, ins, insp, pump, extraLog, thread, lastRem) => {
+      const parts = name.toLowerCase().replace(/[^a-z ]/g, '').split(' ');
+      return {
+        id: id, name: name, vessel: vessel, length: length, slip: slip,
+        phone: '(619) 555-0' + ph, email: parts[0] + '.' + parts[parts.length - 1] + '@example.com',
+        since: since, permit: permit, ins: ins, insp: insp, pump: pump, insPending: false,
+        lastRem: lastRem === undefined ? null : lastRem,
+        log: [
+          { at: since, text: 'Liveaboard agreement signed', by: 'Office' },
+          { at: insp, text: 'Vessel inspection passed', by: 'Harbormaster' },
+          { at: pump, text: 'Pump-out logged', by: 'Dock staff' }
+        ].concat(extraLog || []),
+        docs: [
+          { name: 'Liveaboard agreement.pdf', at: since },
+          { name: 'Insurance certificate.pdf', at: Math.min(ins - 365, -1) },
+          { name: 'Vessel registration.jpg', at: since }
+        ],
+        thread: thread || []
+      };
+    };
+    const wl = (id, name, vessel, length, applied, slip, ph) => ({ id: id, name: name, vessel: vessel, length: length, applied: applied, slip: slip, phone: '(619) 555-0' + ph, status: 'waiting', offeredAt: null, thread: [] });
+    return {
+      shift: 0,
+      tab: 'inbox', filter: 'all', sort: 'urgent', search: '', selId: 'tom',
+      toast: '', adding: false, reminderFor: null, moveOutFor: null, replyDraft: '',
+      inboxReplyFor: null, inboxDraft: '', showDone: false,
+      form: this.blankForm(0), formError: '',
+      wform: { name: '', vessel: '', length: '', slip: '' }, wformError: '',
+      set: { marina: 'Harborline Marina', cap: '10', warn: '30', inspMonths: '12', pumpDays: '30', auto: true, byText: true, byEmail: true },
+      showPhone: true, phone: 'tenant', tenantId: 'rosa', pickerOpen: false,
+      dock: 'A', issueFor: null, chips: [], walk: { day: 0, done: {} }, tDraft: '',
+      importText: '', importReplace: true,
+      people: [
+        mk('dana', 'Dana Whitfield', 'Catalina 36 “Second Wind”', 36, 'C-14', '142', -1450, 82, 36, -91, -6),
+        mk('marcus', 'Marcus Lee', 'Islander 32 “Tern”', 32, 'B-07', '117', -900, 5, 200, -170, -12, null,
+          [{ from: 'tenant', at: -1, text: 'Hi! Can I renew my liveaboard permit early? I’m away most of December.' }]),
+        mk('rosa', 'Rosa Jimenez', 'Hunter 40 “Mariposa”', 40, 'D-02', '133', -2100, 160, -10, -128, -24,
+          [{ at: -3, text: 'Automatic reminder sent: insurance expired', by: 'Automatic' }],
+          [{ from: 'office', at: -3, auto: true, text: 'Hi Rosa, this is Harborline Marina. Your insurance certificate expired on ' + this.fmt(-10) + '. You can upload the new one right here in the app. Thank you!' }], -3),
+        mk('tom', 'Tom Becker', 'Grand Banks 42 “Slow Lane”', 42, 'A-21', '158', -3200, 60, 115, -400, -45,
+          [{ at: -5, text: 'Note: asked for two more weeks to book a haul-out for the inspection', by: 'Office (private)' }, { at: -1, text: 'Dock walk issue: power cord in the water', by: 'Dock staff' }]),
+        mk('priya', 'Priya Nair', 'Beneteau 37 “Halcyon”', 37, 'C-03', '171', -600, 2, 21, -146, -3),
+        mk('sam', 'Sam O’Connor', 'Pearson 35 “Gull”', 35, 'B-19', '186', -1200, 263, 184, -69, -9),
+        mk('lena', 'Lena Fischer', 'Ericson 38 “Nordlys”', 38, 'D-11', '124', -800, 115, 100, -345, -15),
+        mk('jerome', 'Jerome Watts', 'Columbia 34 “Old Salt”', 34, 'A-05', '109', -4000, -9, 54, -113, -4,
+          [{ at: -12, text: 'Note: permit renewal paperwork started, waiting on signature', by: 'Office (private)' }]),
+        mk('ana', 'Ana Costa', 'Catalina 30 “Brisa”', 30, 'C-09', '193', -400, 178, 150, -76, -1),
+        mk('kai', 'Kai Robertson', 'Catalina 36 “Sea Fever”', 36, 'B-12', '155', -300, 220, 240, -40, -7)
+      ],
+      wait: [
+        wl('kim', 'Kim Alvarez', 'Westsail 32 “Tortuga”', 32, -410, 'B-04', '161'),
+        wl('ben', 'Ben Ortiz', 'Hans Christian 33 “Kestrel”', 33, -350, '', '172'),
+        wl('mia', 'Mia Chen', 'Catalina 34 “Lumen”', 34, -300, 'C-17', '183'),
+        wl('leo', 'Leo Grant', 'Tayana 37 “Wayfarer”', 37, -260, '', '194'),
+        wl('sofia', 'Sofia Ruiz', 'Pacific Seacraft 31 “Alba”', 31, -190, 'D-08', '146'),
+        wl('omar', 'Omar Haddad', 'Islander 36 “Meridian”', 36, -120, '', '157'),
+        wl('jess', 'Jess Park', 'Cal 34 “Driftwood”', 34, -45, 'A-12', '168')
+      ],
+      inbox: [
+        { id: 'i-seed-1', kind: 'msg', pid: 'marcus', who: 'Marcus Lee', at: -1, done: false, text: 'Can I renew my liveaboard permit early? I’m away most of December.' },
+        { id: 'i-seed-2', kind: 'issue', pid: 'tom', who: 'Tom Becker', at: -1, done: false, text: 'Dock walk: power cord in the water.' }
+      ]
+    };
+  }
+
+  blankForm(N) { return { name: '', vessel: '', length: '', slip: '', permit: this.toInput(N + 365), ins: this.toInput(N + 365) }; }
+
+  // ---------- dates ----------
+  dateOf(off) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + off); return d; }
+  fmt(off) {
+    if (off === null || off === undefined) return '—';
+    return this.dateOf(off).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  dur(n) {
+    if (n === 1) return '1 day';
+    if (n < 45) return n + ' days';
+    const m = Math.round(n / 30.44);
+    if (m < 12) return m + (m === 1 ? ' month' : ' months');
+    const y = Math.floor(m / 12), r = m % 12;
+    return y + (y === 1 ? ' year' : ' years') + (r ? ' ' + r + (r === 1 ? ' month' : ' months') : '');
+  }
+  relD(d) {
+    if (d === 0) return 'today';
+    if (d === 1) return 'tomorrow';
+    if (d === -1) return 'yesterday';
+    const s = this.dur(Math.abs(d));
+    return d > 0 ? 'in ' + s : s + ' ago';
+  }
+  whenL(at, N) { return at === N ? 'Today' : at === N - 1 ? 'Yesterday' : this.fmt(at); }
+  toInput(off) {
+    const d = this.dateOf(off);
+    const p = (x) => String(x).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  fromInput(s) {
+    if (!s) return null;
+    const a = s.split('-').map(Number);
+    if (a.length !== 3 || a.some(isNaN)) return null;
+    const t = new Date(a[0], a[1] - 1, a[2]);
+    return Math.round((t - this.dateOf(0)) / 86400000);
+  }
+  num(v, d) { const n = parseInt(v, 10); return isNaN(n) || n < 0 ? d : n; }
+  parseDate(v) {
+    const s = String(v === undefined || v === null ? '' : v).trim();
+    if (!s) return null;
+    let d = null;
+    const m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/);
+    if (m) {
+      let y = parseInt(m[3], 10);
+      if (y < 100) y += 2000;
+      d = new Date(y, parseInt(m[1], 10) - 1, parseInt(m[2], 10));
+    } else {
+      const tt = Date.parse(s);
+      if (!isNaN(tt)) { d = new Date(tt); d.setHours(0, 0, 0, 0); }
+    }
+    if (!d || isNaN(d.getTime())) return undefined;
+    return Math.round((d - this.dateOf(0)) / 86400000);
+  }
+  parseImport(text) {
+    const lines = String(text || '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l);
+    if (!lines.length) return { rows: [], header: false };
+    const split = (l) => (l.indexOf('\t') >= 0 ? l.split('\t') : l.split(',')).map((x) => x.trim().replace(/^"(.*)"$/, '$1'));
+    let cols = { name: 0, vessel: 1, slip: 2, permit: 3, ins: 4, length: -1, insp: -1, pump: -1 };
+    let start = 0, header = false;
+    const h = split(lines[0]).map((x) => x.toLowerCase());
+    if (h.some((x) => /name/.test(x))) {
+      header = true; start = 1;
+      const find = (re) => h.findIndex((x) => re.test(x));
+      cols = { name: find(/name/), vessel: find(/boat|vessel/), slip: find(/slip|berth/), permit: find(/permit/), ins: find(/insur/), length: find(/length|loa|feet|\bft\b/), insp: find(/inspect/), pump: find(/pump/) };
+    }
+    const g = (r, i) => (i >= 0 && i < r.length ? r[i] : '');
+    const rows = lines.slice(start).map((l) => {
+      const r = split(l);
+      const name = g(r, cols.name), slip = g(r, cols.slip).toUpperCase();
+      const permit = this.parseDate(g(r, cols.permit)), ins = this.parseDate(g(r, cols.ins)), insp = this.parseDate(g(r, cols.insp)), pump = this.parseDate(g(r, cols.pump));
+      const probs = [];
+      if (!name) probs.push('no name');
+      if (!slip) probs.push('no slip');
+      [['permit date', permit], ['insurance date', ins], ['inspection date', insp], ['pump-out date', pump]].forEach((x) => { if (x[1] === undefined) probs.push('can’t read ' + x[0]); });
+      return {
+        name: name, vessel: g(r, cols.vessel), slip: slip, length: parseInt(g(r, cols.length), 10) || '—',
+        permit: permit === undefined ? null : permit, ins: ins === undefined ? null : ins,
+        insp: insp === undefined ? null : insp, pump: pump === undefined ? null : pump,
+        ok: !!name && !!slip, probs: probs
+      };
+    });
+    return { rows: rows, header: header };
+  }
+  exampleImport() {
+    const d = (off) => { const x = this.dateOf(off); return (x.getMonth() + 1) + '/' + x.getDate() + '/' + x.getFullYear(); };
+    return [
+      'Name\tBoat\tSlip\tLength\tPermit expires\tInsurance expires\tLast inspection\tLast pump-out',
+      'Jordan Miles\tCatalina 34 “Blue Note”\tB-03\t34\t' + d(140) + '\t' + d(12) + '\t' + d(-200) + '\t' + d(-9),
+      'Elena Sato\tHunter 37 “Kumo”\tC-20\t37\t' + d(-6) + '\t' + d(210) + '\t' + d(-90) + '\t' + d(-33),
+      'Will Barrett\tIslander 30 “Patience”\tD-15\t30\t' + d(300) + '\t' + d(95) + '\t' + d(-380) + '\t' + d(-4)
+    ].join('\n');
+  }
+  cfg(set) {
+    return { cap: this.num(set.cap, 10), warn: this.num(set.warn, 30), inspDays: Math.round(Math.max(1, this.num(set.inspMonths, 12)) * 30.44), pumpDays: Math.max(1, this.num(set.pumpDays, 30)), pumpWarn: 7 };
+  }
+  via(set) {
+    const a = [];
+    if (set.byText) a.push('text');
+    if (set.byEmail) a.push('email');
+    return a.length ? a.join(' and ') : 'the app only';
+  }
+  first(name) { return String(name).split(' ')[0]; }
+
+  // ---------- status ----------
+  checks(p, N, c) {
+    const d = (v) => v === null || v === undefined ? null : v - N;
+    const rp = d(p.permit), ri = d(p.ins);
+    const inspDue = p.insp === null ? null : p.insp + c.inspDays - N;
+    const pumpDue = p.pump === null ? null : p.pump + c.pumpDays - N;
+    const lv = (x, w) => x === null ? 'late' : x < 0 ? 'late' : x <= w ? 'soon' : 'ok';
+    const expD = (abs, rel) => (rel < 0 ? 'Expired ' : 'Expires ') + this.fmt(abs) + ' (' + this.relD(rel) + ')';
+    return [
+      { key: 'permit', label: 'Liveaboard permit', help: 'Permission to live on the boat at this marina.', due: rp, lvl: lv(rp, c.warn), pending: false,
+        detail: rp === null ? 'No permit on file' : expD(p.permit, rp),
+        short: rp === null ? 'Permit not on file' : (rp < 0 ? 'Permit expired ' : 'Permit expires ') + this.relD(rp),
+        action: 'Renew 1 year' },
+      { key: 'ins', label: 'Insurance certificate', help: 'Proof the boat carries liability insurance.', due: ri, lvl: lv(ri, c.warn), pending: !!p.insPending,
+        detail: ri === null ? 'Not on file yet' : expD(p.ins, ri),
+        short: p.insPending ? 'New insurance uploaded, waiting for your review' : (ri === null ? 'Insurance not on file' : (ri < 0 ? 'Insurance expired ' : 'Insurance expires ') + this.relD(ri)),
+        action: 'Record new certificate' },
+      { key: 'insp', label: 'Vessel inspection', help: 'Check that the boat is seaworthy and safe to live on.', due: inspDue, lvl: lv(inspDue, c.warn), pending: false,
+        detail: p.insp === null ? 'Not inspected yet' : 'Passed ' + this.fmt(p.insp) + ' · next due ' + this.relD(inspDue),
+        short: p.insp === null ? 'Needs first inspection' : (inspDue < 0 ? 'Inspection overdue by ' + this.dur(-inspDue) : 'Inspection due ' + this.relD(inspDue)),
+        action: 'Log inspection today' },
+      { key: 'pump', label: 'Pump-out log', help: 'Record of emptying the boat’s sewage tank.', due: pumpDue, lvl: lv(pumpDue, c.pumpWarn), pending: false,
+        detail: p.pump === null ? 'No pump-outs logged yet' : 'Last one ' + this.relD(p.pump - N) + ' · next due ' + this.relD(pumpDue),
+        short: p.pump === null ? 'No pump-outs logged' : (pumpDue < 0 ? 'Pump-out overdue by ' + this.dur(-pumpDue) : 'Pump-out due ' + this.relD(pumpDue)),
+        action: 'Log pump-out today' }
+    ];
+  }
+  rank(l) { return l === 'late' ? 0 : l === 'soon' ? 1 : 2; }
+  dueKey(d) { return d === null || d === undefined ? -99999 : d; }
+  worstOf(ch) { return ch.reduce((w, c) => this.rank(c.lvl) < this.rank(w) ? c.lvl : w, 'ok'); }
+  topOf(ch) { return ch.slice().sort((a, b) => (this.rank(a.lvl) - this.rank(b.lvl)) || (this.dueKey(a.due) - this.dueKey(b.due)))[0]; }
+  badge(l) {
+    const base = 'border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; display: inline-block;';
+    if (l === 'late') return base + 'background: #FBE4E1; color: #8E1F15';
+    if (l === 'soon') return base + 'background: #FDF0D9; color: #7A4100';
+    if (l === 'info') return base + 'background: #E1EEF6; color: #0B4F70';
+    if (l === 'grey') return base + 'background: #EEF3F6; color: #2C3E4C';
+    return base + 'background: #E3F2E8; color: #1B5E33';
+  }
+  label(l, kind) {
+    if (l === 'late') return kind === 'row' ? 'Needs attention' : 'Overdue';
+    if (l === 'soon') return 'Due soon';
+    return kind === 'row' ? 'All current' : 'Current';
+  }
+  pill(active) {
+    return 'border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; min-height: 40px; ' +
+      (active ? 'background: #0F2A3D; color: #FFFFFF; border: 1px solid #0F2A3D' : 'background: #FFFFFF; color: #2C3E4C; border: 1px solid #C9D3DB');
+  }
+  bubbles(thread, N, meIs) {
+    return thread.slice(-6).map((m) => {
+      const me = m.from === meIs;
+      const who = m.from === 'office' ? (m.auto ? 'Office (automatic)' : 'Office') : (meIs === 'tenant' ? 'You' : 'Tenant');
+      return {
+        text: m.text,
+        meta: (m.from === meIs ? (meIs === 'office' ? 'You (office)' : 'You') : who) + ' · ' + this.whenL(m.at, N),
+        wrapStyle: 'display: flex; flex-direction: column; gap: 3px; align-items: ' + (me ? 'flex-end' : 'flex-start'),
+        bubbleStyle: 'max-width: 85%; padding: 9px 12px; border-radius: 14px; font-size: 13px; line-height: 1.45; white-space: pre-line; ' + (me ? 'background: #0B5F86; color: #FFFFFF; border-bottom-right-radius: 4px' : 'background: #FFFFFF; color: #12202B; border: 1px solid #DCE3E9; border-bottom-left-radius: 4px')
+      };
+    });
+  }
+  remText(p, due, marina) {
+    return 'Hi ' + this.first(p.name) + ', this is ' + (marina || 'the marina office') + '. A quick reminder about your liveaboard paperwork:\n\n' +
+      due.map((c) => '• ' + c.label + ': ' + c.detail).join('\n') +
+      '\n\nYou can take care of most of this right here in the app. Thank you!';
+  }
+
+  // ---------- state helpers ----------
+  say(msg) {
+    clearTimeout(this._t);
+    this.setState({ toast: msg });
+    this._t = setTimeout(() => this.setState({ toast: '' }), 5000);
+  }
+  mapP(people, id, f) { return people.map((p) => p.id === id ? f(p) : p); }
+  logP(p, N, text, by) { return Object.assign({}, p, { log: p.log.concat([{ at: N, text: text, by: by }]) }); }
+  msgP(p, N, from, text, auto) { return Object.assign({}, p, { thread: p.thread.concat([{ from: from, at: N, text: text, auto: !!auto }]) }); }
+  inboxAdd(s, item) { return [Object.assign({ id: this.uid('i'), at: s.shift, done: false }, item)].concat(s.inbox); }
+  doneWhere(inbox, pred, N) { return inbox.map((i) => !i.done && pred(i) ? Object.assign({}, i, { done: true, doneAt: N }) : i); }
+  walkDone(s) { return s.walk.day === s.shift ? s.walk.done : {}; }
+
+  // ---------- office actions ----------
+  doCheck(id, key) {
+    const st = this.state, N = st.shift, p = st.people.find((x) => x.id === id);
+    if (!p) return;
+    const f = this.first(p.name);
+    if (key === 'permit') {
+      const nv = Math.max(p.permit === null ? N : p.permit, N) + 365;
+      this.setState((s) => ({
+        people: this.mapP(s.people, id, (x) => {
+          const y = this.msgP(this.logP(x, N, 'Permit renewed through ' + this.fmt(nv), 'Office'), N, 'office', 'Your liveaboard permit is renewed through ' + this.fmt(nv) + '. Thank you!');
+          return Object.assign({}, y, { permit: nv, docs: y.docs.concat([{ name: 'Permit renewal ' + this.dateOf(nv).getFullYear() + '.pdf', at: N }]) });
+        }),
+        inbox: this.doneWhere(s.inbox, (i) => i.pid === id && i.kind === 'msg' && /renew/i.test(i.text), N)
+      }));
+      this.say(f + '’s permit renewed through ' + this.fmt(nv) + '. They got a confirmation on their phone.');
+    } else if (key === 'ins') {
+      this.approveIns(id, false);
+    } else if (key === 'insp') {
+      this.setState((s) => ({
+        people: this.mapP(s.people, id, (x) => Object.assign({}, this.logP(x, N, 'Vessel inspection passed', 'Harbormaster'), { insp: N })),
+        inbox: this.doneWhere(s.inbox, (i) => i.pid === id && i.kind === 'msg' && /inspect/i.test(i.text), N)
+      }));
+      this.say('Inspection logged for ' + f + '.');
+    } else if (key === 'pump') {
+      this.setState((s) => ({ people: this.mapP(s.people, id, (x) => Object.assign({}, this.logP(x, N, 'Pump-out logged', 'Office'), { pump: N })) }));
+      this.say('Pump-out logged for ' + f + '.');
+    }
+  }
+  approveIns(id, fromUpload) {
+    const st = this.state, N = st.shift, p = st.people.find((x) => x.id === id);
+    if (!p) return;
+    const nv = N + 365, f = this.first(p.name);
+    this.setState((s) => ({
+      people: this.mapP(s.people, id, (x) => {
+        let y = this.logP(x, N, (fromUpload ? 'Uploaded insurance certificate approved' : 'New insurance certificate recorded') + ', valid to ' + this.fmt(nv), 'Office');
+        y = this.msgP(y, N, 'office', 'Thanks ' + f + ', your new insurance certificate is approved. You’re all set.');
+        return Object.assign({}, y, { ins: nv, insPending: false, docs: y.docs.filter((d) => d.name !== 'Insurance certificate.pdf').concat([{ name: 'Insurance certificate.pdf', at: N }]) });
+      }),
+      inbox: this.doneWhere(s.inbox, (i) => i.pid === id && i.kind === 'ins', N)
+    }));
+    this.say(fromUpload ? 'Approved. ' + f + '’s phone now shows insurance as current.' : 'New insurance certificate recorded for ' + f + '.');
+  }
+  rejectIns(id) {
+    const st = this.state, N = st.shift, p = st.people.find((x) => x.id === id);
+    if (!p) return;
+    const f = this.first(p.name);
+    this.setState((s) => ({
+      people: this.mapP(s.people, id, (x) => Object.assign({}, this.msgP(this.logP(x, N, 'Uploaded insurance certificate sent back', 'Office'), N, 'office', 'Hi ' + f + ', we couldn’t approve the certificate you uploaded. The policy dates weren’t readable. Could you upload it again?'), { insPending: false })),
+      inbox: this.doneWhere(s.inbox, (i) => i.pid === id && i.kind === 'ins', N)
+    }));
+    this.say(f + ' was asked to upload the certificate again.');
+  }
+  sendMsg(id, text, inboxId) {
+    const t = (text || '').trim();
+    if (!t) return false;
+    const st = this.state, N = st.shift, p = st.people.find((x) => x.id === id);
+    if (!p) return false;
+    this.setState((s) => ({
+      people: this.mapP(s.people, id, (x) => this.logP(this.msgP(x, N, 'office', t), N, 'Message sent: “' + (t.length > 60 ? t.slice(0, 57) + '…' : t) + '”', 'Office')),
+      inbox: inboxId ? this.doneWhere(s.inbox, (i) => i.id === inboxId, N) : this.doneWhere(s.inbox, (i) => i.pid === id && i.kind === 'msg', N),
+      inboxReplyFor: null, inboxDraft: '', replyDraft: ''
+    }));
+    this.say('Sent to ' + this.first(p.name) + '. ' + (st.showPhone ? 'Switch the phone to them to see it arrive.' : 'It shows up in their app.'));
+    return true;
+  }
+  showOnPhone(id) { this.setState({ showPhone: true, phone: 'tenant', tenantId: id, pickerOpen: false }); }
+
+  // ---------- tenant actions ----------
+  tMsg(id, text) {
+    const t = (text || '').trim();
+    if (!t) return;
+    const st = this.state, N = st.shift, p = st.people.find((x) => x.id === id);
+    if (!p) return;
+    this.setState((s) => ({
+      people: this.mapP(s.people, id, (x) => this.msgP(x, N, 'tenant', t)),
+      inbox: this.inboxAdd(s, { kind: 'msg', pid: id, who: p.name, text: t }),
+      tDraft: ''
+    }));
+    this.say('New message from ' + p.name + ' is in the office Inbox.');
+  }
+  tUpload(id) {
+    const st = this.state, N = st.shift, p = st.people.find((x) => x.id === id);
+    if (!p) return;
+    this.setState((s) => ({
+      people: this.mapP(s.people, id, (x) => Object.assign({}, this.logP(x, N, 'Uploaded a new insurance certificate from the app', 'Tenant'), { insPending: true, docs: x.docs.concat([{ name: 'Insurance upload (needs review).jpg', at: N }]) })),
+      inbox: this.inboxAdd(s, { kind: 'ins', pid: id, who: p.name, text: 'Uploaded a new insurance certificate from their phone. Check the dates and approve it.' })
+    }));
+    this.say(this.first(p.name) + ' uploaded a new insurance certificate. It’s waiting in the office Inbox.');
+  }
+  tPump(id) {
+    const st = this.state, N = st.shift, p = st.people.find((x) => x.id === id);
+    if (!p) return;
+    this.setState((s) => ({
+      people: this.mapP(s.people, id, (x) => Object.assign({}, this.logP(x, N, 'Pump-out reported from the app', 'Tenant'), { pump: N })),
+      inbox: this.inboxAdd(s, { kind: 'pump', pid: id, who: p.name, text: 'Reported a pump-out today from their phone.' })
+    }));
+    this.say(this.first(p.name) + ' logged a pump-out. The office record updated instantly.');
+  }
+
+  // ---------- waitlist ----------
+  offer(wid) {
+    const st = this.state, N = st.shift, w = st.wait.find((x) => x.id === wid);
+    if (!w) return;
+    const marina = st.set.marina || 'the marina';
+    this.setState((s) => ({
+      wait: s.wait.map((x) => x.id === wid ? Object.assign({}, x, { status: 'offered', offeredAt: N, thread: x.thread.concat([{ from: 'office', at: N, text: 'Good news, ' + this.first(w.name) + '! A liveaboard spot just opened at ' + marina + ' and you’re next in line. Accept or decline in the app within 7 days.' }]) }) : x),
+      showPhone: true, phone: 'tenant', tenantId: wid, pickerOpen: false
+    }));
+    this.say('Offer sent to ' + w.name + ' by ' + this.via(st.set) + '. Their phone is showing on the right. Accept it there.');
+  }
+  acceptOffer(wid, fromPhone) {
+    const st = this.state, N = st.shift, w = st.wait.find((x) => x.id === wid);
+    if (!w) return;
+    const f = this.first(w.name);
+    const np = {
+      id: w.id, name: w.name, vessel: w.vessel, length: w.length, slip: w.slip || 'TBD',
+      phone: w.phone, email: w.name.toLowerCase().replace(/[^a-z ]/g, '').split(' ').join('.') + '@example.com',
+      since: N, permit: N + 365, ins: null, insp: null, pump: null, insPending: false, lastRem: N,
+      log: [{ at: N, text: 'Moved aboard from the waitlist after ' + this.dur(Math.max(1, N - w.applied)), by: fromPhone ? 'Accepted in the app' : 'Office' }],
+      docs: [{ name: 'Liveaboard agreement.pdf', at: N }],
+      thread: w.thread.concat([{ from: 'office', at: N, text: 'Welcome aboard, ' + f + '! Next steps: upload your insurance certificate here and we’ll book your vessel inspection.' }])
+    };
+    this.setState((s) => ({
+      wait: s.wait.filter((x) => x.id !== wid),
+      people: s.people.concat([np]),
+      inbox: fromPhone ? this.inboxAdd(s, { kind: 'offer', pid: np.id, who: np.name, text: 'Accepted the liveaboard spot in the app. They’re now on your liveaboard list. Collect insurance and book an inspection.' }) : s.inbox,
+      selId: np.id, tenantId: np.id
+    }));
+    this.say(w.name + ' is now a liveaboard. Their phone switched to the full liveaboard checklist.');
+  }
+  declineOffer(wid, fromPhone) {
+    const st = this.state, w = st.wait.find((x) => x.id === wid);
+    if (!w) return;
+    this.setState((s) => ({
+      wait: s.wait.filter((x) => x.id !== wid),
+      inbox: fromPhone ? this.inboxAdd(s, { kind: 'offer', pid: null, who: w.name, text: 'Declined the liveaboard spot in the app and left the waitlist. The spot is open for the next person.' }) : s.inbox,
+      tenantId: s.tenantId === wid ? (s.people[0] ? s.people[0].id : null) : s.tenantId
+    }));
+    this.say(w.name + ' declined. The spot is open again for the next person on the waitlist.');
+  }
+
+  // ---------- time ----------
+  advance() {
+    const st = this.state;
+    const N2 = st.shift + 7;
+    const c = this.cfg(st.set);
+    let n = 0;
+    const people = st.people.map((p) => {
+      if (!st.set.auto) return p;
+      const due = this.checks(p, N2, c).filter((k) => k.lvl !== 'ok' && !k.pending);
+      if (!due.length) return p;
+      if (p.lastRem !== null && p.lastRem > N2 - 7) return p;
+      n++;
+      let y = this.msgP(p, N2, 'office', this.remText(p, due, st.set.marina), true);
+      y = this.logP(y, N2, 'Automatic reminder sent by ' + this.via(st.set), 'Automatic');
+      return Object.assign({}, y, { lastRem: N2 });
+    });
+    this.setState({ shift: N2, people: people, reminderFor: null, moveOutFor: null, issueFor: null, chips: [] });
+    this.say('Jumped ahead to ' + this.fmt(N2) + '. ' + (st.set.auto ? n + ' automatic reminder' + (n === 1 ? '' : 's') + ' went out to people with something due. Check anyone’s phone to see it.' : 'Automatic reminders are off in Settings.'));
+  }
+
+  // =====================================================================
+  renderVals() {
+    const st = this.state;
+    const N = st.shift;
+    const c = this.cfg(st.set);
+    const marina = st.set.marina || 'Your marina';
+    const people = st.people;
+    const info = people.map((p) => { const ch = this.checks(p, N, c); return { p: p, ch: ch, w: this.worstOf(ch), top: this.topOf(ch) }; });
+    const lateCount = info.filter((x) => x.w === 'late').length;
+    const soonCount = info.filter((x) => x.w === 'soon').length;
+    const openSpots = c.cap - people.length;
+    const waiting = st.wait.filter((w) => w.status === 'waiting');
+    const offeredN = st.wait.filter((w) => w.status === 'offered').length;
+    const nextWaiting = waiting.length ? waiting[0].name : 'nobody';
+    const openInbox = st.inbox.filter((i) => !i.done);
+
+    // ---------------- tabs ----------------
+    const tabDefs = [['inbox', 'Inbox', openInbox.length], ['live', 'Liveaboards', people.length], ['map', 'Dock map', ''], ['wait', 'Waitlist', st.wait.length], ['report', 'Port report', ''], ['settings', 'Settings & import', '']];
+    const tabs = tabDefs.map((t) => {
+      const on = st.tab === t[0];
+      const hot = t[0] === 'inbox' && t[2] > 0;
+      return {
+        label: t[1], count: t[2], hasCount: t[2] !== '' && !(t[0] === 'inbox' && t[2] === 0), pressed: on,
+        style: 'border: 0; border-radius: 8px; padding: 10px 14px; font-size: 14px; min-height: 44px; display: flex; align-items: center; gap: 8px; ' + (on ? 'background: #0F2A3D; color: #FFFFFF; font-weight: 600' : 'background: transparent; color: #2C3E4C; font-weight: 500'),
+        countStyle: 'border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 700; ' + (hot ? 'background: #C4382B; color: #FFFFFF' : on ? 'background: #7FD3F5; color: #0F2A3D' : 'background: #E3E9EE; color: #2C3E4C'),
+        pick: () => this.setState({ tab: t[0], adding: false })
+      };
+    });
+
+    // ---------------- inbox ----------------
+    const kindMeta = {
+      msg: ['Message', 'background: #E1EEF6; color: #0B4F70'],
+      ins: ['Insurance upload', 'background: #EDE7F6; color: #4A2D7A'],
+      issue: ['Dock issue', 'background: #FDF0D9; color: #7A4100'],
+      pump: ['Pump-out', 'background: #E3F2E8; color: #1B5E33'],
+      offer: ['Waitlist', 'background: #EEF3F6; color: #2C3E4C'],
+      walk: ['Dock walk', 'background: #EEF3F6; color: #2C3E4C']
+    };
+    const kStyle = (k) => 'border-radius: 6px; padding: 3px 8px; font-size: 12px; font-weight: 700; ' + (kindMeta[k] ? kindMeta[k][1] : kindMeta.walk[1]);
+    const kLabel = (k) => kindMeta[k] ? kindMeta[k][0] : 'Note';
+    const personOf = (pid) => people.find((p) => p.id === pid);
+    const inboxItems = openInbox.slice().sort((a, b) => b.at - a.at).map((i) => {
+      const p = personOf(i.pid);
+      const replying = st.inboxReplyFor === i.id;
+      const prefill = i.kind === 'issue' && p
+        ? 'Hi ' + this.first(p.name) + ', on the dock walk we noticed: ' + i.text.replace(/^Dock walk:\s*/, '').replace(/\.$/, '').toLowerCase() + '. Could you take care of it? Thanks!'
+        : '';
+      return {
+        id: i.id, kindLabel: kLabel(i.kind), kindStyle: kStyle(i.kind),
+        who: p ? p.name : (i.who || 'Dock staff'), where: p ? 'Slip ' + p.slip : '',
+        when: i.at === N ? 'Today' : this.relD(i.at - N).replace(/^./, (m) => m.toUpperCase()),
+        text: i.text,
+        isIns: i.kind === 'ins' && !!p && p.insPending,
+        canReply: !!p && (i.kind === 'msg' || i.kind === 'issue'),
+        replyLabel: i.kind === 'issue' ? 'Message the tenant' : 'Reply',
+        canOpen: !!p,
+        doneLabel: i.kind === 'msg' ? 'Mark handled' : i.kind === 'issue' ? 'Mark fixed' : i.kind === 'ins' ? 'Dismiss' : 'Got it',
+        replying: replying,
+        approve: () => this.approveIns(i.pid, true),
+        reject: () => this.rejectIns(i.pid),
+        openReply: () => this.setState({ inboxReplyFor: i.id, inboxDraft: prefill }),
+        sendReply: () => this.sendMsg(i.pid, this.state.inboxDraft, i.id),
+        open: () => this.setState({ tab: 'live', selId: i.pid, adding: false, filter: 'all', search: '' }),
+        done: () => this.setState((s) => ({ inbox: this.doneWhere(s.inbox, (x) => x.id === i.id, s.shift), inboxReplyFor: null }))
+      };
+    });
+    const doneList = st.inbox.filter((i) => i.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 8);
+    const doneItems = doneList.map((i) => {
+      const p = personOf(i.pid);
+      return { kindLabel: kLabel(i.kind), kindStyle: kStyle(i.kind), who: p ? p.name : (i.who || 'Dock staff'), text: i.text, when: 'Handled ' + this.whenL(i.doneAt === undefined ? N : i.doneAt, N).toLowerCase() };
+    });
+
+    // ---------------- list ----------------
+    const q = st.search.trim().toLowerCase();
+    let list = info.filter((x) => st.filter === 'all' || x.w === st.filter);
+    if (q) list = list.filter((x) => (x.p.name + ' ' + x.p.vessel + ' ' + x.p.slip).toLowerCase().indexOf(q) >= 0);
+    list = list.slice().sort((a, b) => {
+      if (st.sort === 'slip') return a.p.slip.localeCompare(b.p.slip);
+      if (st.sort === 'name') return a.p.name.localeCompare(b.p.name);
+      return (this.rank(a.w) - this.rank(b.w)) || (this.dueKey(a.top.due) - this.dueKey(b.top.due));
+    });
+    const selId = people.some((p) => p.id === st.selId) ? st.selId : (people[0] ? people[0].id : null);
+    const dotColor = { late: '#C4382B', soon: '#C97A00', ok: '#2E8B57' };
+    const rows = list.map((x) => {
+      const active = x.p.id === selId && !st.adding;
+      return {
+        name: x.p.name, vessel: x.p.vessel, slip: x.p.slip,
+        statusLabel: x.p.insPending && x.w !== 'ok' ? 'Upload to review' : this.label(x.w, 'row'),
+        badgeStyle: this.badge(x.p.insPending && x.w !== 'ok' ? 'info' : x.w), nextItem: x.top.short,
+        dotStyle: 'flex: 0 0 10px; height: 10px; border-radius: 999px; background: ' + dotColor[x.w],
+        rowStyle: 'width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 0; border-bottom: 1px solid #E6ECF0; min-height: 68px; color: #12202B; text-align: left; background: ' + (active ? '#E8F2F8; box-shadow: inset 4px 0 0 #0B5F86' : '#FFFFFF'),
+        pick: () => this.setState({ selId: x.p.id, adding: false, reminderFor: null, moveOutFor: null, replyDraft: '' })
+      };
+    });
+    const filterDefs = [['all', 'All'], ['late', 'Needs attention (' + lateCount + ')'], ['soon', 'Due soon (' + soonCount + ')'], ['ok', 'All current']];
+    const filters = filterDefs.map((f) => ({ label: f[1], pressed: st.filter === f[0], style: this.pill(st.filter === f[0]), pick: () => this.setState({ filter: f[0] }) }));
+    const sortDefs = [['urgent', 'Most urgent'], ['slip', 'Slip'], ['name', 'Name']];
+    const sorts = sortDefs.map((o) => ({ label: o[1], pressed: st.sort === o[0], style: this.pill(st.sort === o[0]), pick: () => this.setState({ sort: o[0] }) }));
+
+    // ---------------- selected ----------------
+    const selInfo = info.find((x) => x.p.id === selId);
+    let sel = { name: '', first: '', vessel: '', slip: '', length: '', since: '', phone: '', tel: '#', mailto: '#', checks: [], activity: [], docs: [], thread: [], noThread: true, noDocs: true, badgeStyle: '', statusLabel: '' };
+    if (selInfo) {
+      const p = selInfo.p;
+      const borderFor = { late: '#E9B8B2', soon: '#EFD3A3', ok: '#E6ECF0' };
+      const bgFor = { late: '#FFF8F7', soon: '#FFFBF3', ok: '#FFFFFF' };
+      sel = {
+        name: p.name, first: this.first(p.name), vessel: p.vessel, slip: p.slip, length: p.length,
+        since: this.fmt(p.since) + (p.since === N ? ' (today)' : ' (' + this.dur(Math.max(1, N - p.since)) + ')'),
+        phone: p.phone, tel: 'tel:' + p.phone.replace(/[^0-9]/g, ''), mailto: 'mailto:' + p.email,
+        badgeStyle: this.badge(selInfo.w), statusLabel: this.label(selInfo.w, 'row'),
+        checks: selInfo.ch.map((k) => ({
+          label: k.label, help: k.help, detail: k.detail,
+          status: k.pending ? 'Upload to review' : this.label(k.lvl), badgeStyle: this.badge(k.pending ? 'info' : k.lvl), action: k.action,
+          isPending: k.pending, notPending: !k.pending,
+          cardStyle: 'display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 10px; border: 1px solid ' + (k.pending ? '#B5D3E4' : borderFor[k.lvl]) + '; background: ' + (k.pending ? '#F3F8FB' : bgFor[k.lvl]),
+          btnStyle: 'border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600; min-height: 40px; ' + (k.lvl === 'ok' ? 'background: #FFFFFF; color: #0B5F86; border: 1px solid #B5D3E4' : 'background: #0B5F86; color: #FFFFFF; border: 1px solid #0B5F86'),
+          act: () => this.doCheck(p.id, k.key),
+          approve: () => this.approveIns(p.id, true),
+          reject: () => this.rejectIns(p.id)
+        })),
+        activity: p.log.slice().sort((a, b) => b.at - a.at).slice(0, 8).map((a) => ({ when: this.whenL(a.at, N), text: a.text, by: a.by })),
+        docs: p.docs.slice().sort((a, b) => b.at - a.at).map((d) => ({ name: d.name, when: 'Added ' + this.whenL(d.at, N).toLowerCase() })),
+        noDocs: p.docs.length === 0,
+        thread: this.bubbles(p.thread, N, 'office'),
+        noThread: p.thread.length === 0
+      };
+    }
+
+    // ---------------- forms ----------------
+    const fset = {};
+    ['name', 'vessel', 'length', 'slip', 'permit', 'ins'].forEach((k) => {
+      fset[k] = (e) => { const v = e.target.value; this.setState((s) => ({ form: Object.assign({}, s.form, { [k]: v }), formError: '' })); };
+    });
+    const wset = {};
+    ['name', 'vessel', 'length', 'slip'].forEach((k) => {
+      wset[k] = (e) => { const v = e.target.value; this.setState((s) => ({ wform: Object.assign({}, s.wform, { [k]: v }), wformError: '' })); };
+    });
+    const sset = {};
+    ['marina', 'cap', 'warn', 'inspMonths', 'pumpDays', 'auto', 'byText', 'byEmail'].forEach((k) => {
+      sset[k] = (e) => { const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; this.setState((s) => ({ set: Object.assign({}, s.set, { [k]: v }) })); };
+    });
+
+    // ---------------- dock map ----------------
+    const bySlip = {};
+    info.forEach((x) => { bySlip[x.p.slip] = x; });
+    const waitBySlip = {};
+    st.wait.forEach((w) => { if (w.slip) waitBySlip[w.slip] = w; });
+    const tileBase = 'display: flex; align-items: center; justify-content: center; height: 40px; border-radius: 6px; font-size: 12px; font-weight: 700; box-sizing: border-box; ';
+    const tileFor = { late: 'background: #F9DAD6; border: 2px solid #C4382B; color: #7A1A10', soon: 'background: #FCEBCB; border: 2px solid #C97A00; color: #5E3500', ok: 'background: #DDF0E4; border: 2px solid #2E8B57; color: #14482A' };
+    const dockMap = ['A', 'B', 'C', 'D'].map((d) => {
+      const tiles = [];
+      for (let n = 1; n <= 24; n++) {
+        const slip = d + '-' + String(n).padStart(2, '0');
+        const x = bySlip[slip], w = waitBySlip[slip];
+        if (x) {
+          tiles.push({
+            num: String(n), isLive: true, isPlain: false,
+            aria: slip + ', ' + x.p.name + ', ' + this.label(x.w, 'row').toLowerCase(),
+            style: tileBase + tileFor[x.w] + '; padding: 0; font-family: inherit',
+            pick: () => this.setState({ tab: 'live', selId: x.p.id, adding: false, filter: 'all', search: '' })
+          });
+        } else if (w) {
+          tiles.push({ num: String(n), isLive: false, isPlain: true, aria: slip + ', rented by ' + w.name + ' (on the liveaboard waitlist)', style: tileBase + 'background: #FFFFFF; border: 2px dashed #0B5F86; color: #0B5F86', pick: null });
+        } else {
+          tiles.push({ num: String(n), isLive: false, isPlain: true, aria: slip + ', regular slip', style: tileBase + 'background: #EEF1F3; border: 1px solid #DCE3E9; color: #6B7A86; font-weight: 500', pick: null });
+        }
+      }
+      const inDock = info.filter((x) => x.p.slip.charAt(0) === d);
+      const att = inDock.filter((x) => x.w === 'late').length;
+      return {
+        name: d + ' dock', top: tiles.slice(0, 12), bottom: tiles.slice(12),
+        summary: inDock.length + ' liveaboard' + (inDock.length === 1 ? '' : 's') + (att ? ' · ' + att + ' need attention' : '')
+      };
+    });
+
+    // ---------------- waitlist ----------------
+    const canOffer = openSpots - offeredN > 0;
+    const iconBtn = (dis) => 'width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #C9D3DB; background: #FFFFFF; color: ' + (dis ? '#A9B6C0' : '#2C3E4C');
+    const waitRows = st.wait.map((w, i) => {
+      const move = (dlt) => () => this.setState((s) => {
+        const a = s.wait.slice(); const j = i + dlt;
+        if (j < 0 || j >= a.length) return null;
+        const tmp = a[i]; a[i] = a[j]; a[j] = tmp; return { wait: a };
+      });
+      const offered = w.status === 'offered';
+      return {
+        pos: i + 1, name: w.name, vessel: w.vessel, length: w.length,
+        applied: this.fmt(w.applied), waited: this.dur(Math.max(1, N - w.applied)),
+        slipText: w.slip ? 'already rents slip ' + w.slip : 'needs a slip too',
+        statusLabel: offered ? 'Offer sent ' + this.whenL(w.offeredAt, N).toLowerCase() : 'Waiting',
+        badgeStyle: this.badge(offered ? 'info' : 'grey'),
+        isWaiting: !offered, isOffered: offered,
+        isFirst: i === 0, isLast: i === st.wait.length - 1,
+        upStyle: iconBtn(i === 0), downStyle: iconBtn(i === st.wait.length - 1),
+        offerDisabled: !canOffer,
+        offerTitle: canOffer ? 'Send ' + w.name + ' an offer' : 'No open spot. Move someone out or raise the limit in Settings.',
+        offerStyle: 'border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; min-height: 44px; ' + (canOffer ? 'background: #0B5F86; color: #FFFFFF; border: 1px solid #0B5F86' : 'background: #EEF1F3; color: #6B7A86; border: 1px solid #DCE3E9'),
+        up: move(-1), down: move(1),
+        offer: () => { if (canOffer) this.offer(w.id); },
+        seePhone: () => this.showOnPhone(w.id),
+        accept: () => this.acceptOffer(w.id, false),
+        withdraw: () => {
+          this.setState((s) => ({ wait: s.wait.map((x) => x.id === w.id ? Object.assign({}, x, { status: 'waiting', offeredAt: null, thread: x.thread.concat([{ from: 'office', at: s.shift, text: 'Sorry, ' + this.first(w.name) + ', the liveaboard offer has been withdrawn. You keep your place on the waitlist.' }]) }) : x) }));
+          this.say('Offer to ' + w.name + ' withdrawn. They keep their place in line.');
+        },
+        remove: () => {
+          this.setState((s) => ({ wait: s.wait.filter((x) => x.id !== w.id), tenantId: s.tenantId === w.id ? (s.people[0] ? s.people[0].id : null) : s.tenantId }));
+          this.say(w.name + ' removed from the waitlist.');
+        }
+      };
+    });
+    let waitStatus, waitStatusStyle;
+    if (openSpots > 0) {
+      const left = openSpots - offeredN;
+      waitStatus = openSpots + (openSpots === 1 ? ' spot open' : ' spots open') + (offeredN ? ' · ' + offeredN + ' offer' + (offeredN === 1 ? '' : 's') + ' out' : '') + (left > 0 && waiting.length ? ' · offer it to ' + waiting[0].name : '');
+      waitStatusStyle = 'background: #E3F2E8; color: #1B5E33; border-radius: 10px; padding: 12px 16px; font-size: 14px; font-weight: 600';
+    } else {
+      waitStatus = 'All ' + c.cap + ' spots are full. The next opening goes to ' + nextWaiting + '.';
+      waitStatusStyle = 'background: #EEF3F6; color: #2C3E4C; border-radius: 10px; padding: 12px 16px; font-size: 14px; font-weight: 600';
+    }
+
+    // ---------------- report ----------------
+    const cellStyle = (l) => l === 'late' ? 'color: #A3261B; font-weight: 600' : l === 'soon' ? 'color: #8A4A00; font-weight: 600' : 'color: #2C3E4C';
+    const reportRows = info.slice().sort((a, b) => a.p.slip.localeCompare(b.p.slip)).map((x) => ({
+      slip: x.p.slip, name: x.p.name, vessel: x.p.vessel,
+      permit: this.fmt(x.p.permit), ins: this.fmt(x.p.ins), insp: this.fmt(x.p.insp), pump: this.fmt(x.p.pump),
+      permitStyle: cellStyle(x.ch[0].lvl), insStyle: cellStyle(x.ch[1].lvl), inspStyle: cellStyle(x.ch[2].lvl), pumpStyle: cellStyle(x.ch[3].lvl),
+      statusLabel: this.label(x.w, 'row'), badgeStyle: this.badge(x.w)
+    }));
+    const lateItems = info.reduce((n, x) => n + x.ch.filter((k) => k.lvl === 'late').length, 0);
+    const okN = info.filter((x) => x.w === 'ok').length;
+    const nowD = this.dateOf(N);
+    const monthStart = N - (nowD.getDate() - 1);
+    const pumpsThisMonth = people.reduce((n, p) => n + p.log.filter((l) => l.at >= monthStart && l.at <= N && /pump-out/i.test(l.text)).length, 0);
+
+    // ---------------- staff phone ----------------
+    const done = this.walkDone(st);
+    const issuesList = ['Power cord in the water', 'Dock lines chafed', 'Gear blocking the dock', 'Bilge pump running a lot', 'Nobody home, check later'];
+    const doneIds = Object.keys(done).filter((k) => people.some((p) => p.id === k));
+    const total = people.length;
+    const doneCount = doneIds.length;
+    const issueCount = doneIds.filter((k) => done[k].type === 'issue').length;
+    const pumpCount = doneIds.filter((k) => done[k].type === 'pump').length;
+    const pct = total ? Math.round(doneCount / total * 100) : 0;
+    const sDocks = ['A', 'B', 'C', 'D'].map((d) => {
+      const on = d === st.dock;
+      const inDock = people.filter((p) => p.slip.charAt(0) === d);
+      const n = inDock.filter((p) => done[p.id]).length;
+      const complete = inDock.length > 0 && n === inDock.length;
+      return {
+        label: d, progress: n + '/' + inDock.length, pressed: on,
+        style: 'border-radius: 10px; padding: 6px 2px; font-size: 13px; font-weight: 700; min-height: 44px; ' + (on ? 'background: #FFFFFF; color: #0F2A3D; border: 1px solid #FFFFFF' : (complete ? 'background: #1F5A3A; color: #FFFFFF; border: 1px solid #2E7A50' : 'background: #1E4A66; color: #FFFFFF; border: 1px solid #2B5A7A')),
+        pick: () => this.setState({ dock: d, issueFor: null, chips: [] })
+      };
+    });
+    const dockPeople = info.filter((x) => x.p.slip.charAt(0) === st.dock).sort((a, b) => a.p.slip.localeCompare(b.p.slip));
+    const markWalk = (id, rec, extra) => this.setState((s) => Object.assign({ walk: { day: s.shift, done: Object.assign({}, this.walkDone(s), { [id]: rec }) }, issueFor: null, chips: [] }, extra ? extra(s) : {}));
+    const nowTime = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const sBoats = dockPeople.map((x) => {
+      const p = x.p, rec = done[p.id];
+      const pk = x.ch[3];
+      const base = 'border-radius: 999px; padding: 3px 8px; font-size: 11px; font-weight: 600; white-space: nowrap;';
+      const pumpBadge = base + (pk.lvl === 'late' ? 'background: #FBE4E1; color: #8E1F15' : pk.lvl === 'soon' ? 'background: #FDF0D9; color: #7A4100' : 'background: #E3F2E8; color: #1B5E33');
+      const pumpText = p.pump === null ? 'No pump-outs yet' : (p.pump === N ? 'Pumped out today' : 'Pump-out ' + this.dur(N - p.pump) + ' ago');
+      const openIss = st.inbox.filter((i) => !i.done && i.kind === 'issue' && i.pid === p.id);
+      const issueOpen = st.issueFor === p.id;
+      let resultText = '', resultStyle = '';
+      if (rec) {
+        if (rec.type === 'issue') { resultText = 'Issue sent at ' + rec.time; resultStyle = 'display: flex; align-items: center; gap: 6px; background: #FDF0D9; color: #6B3A00; border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 600'; }
+        else { resultText = (rec.type === 'pump' ? 'Pump-out logged at ' : 'All good at ') + rec.time; resultStyle = 'display: flex; align-items: center; gap: 6px; background: #E3F2E8; color: #1B5E33; border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 600'; }
+      }
+      return {
+        slip: p.slip, name: p.name, vessel: p.vessel, pumpBadge: pumpBadge, pumpText: pumpText,
+        hasOpenIssue: openIss.length > 0, openIssue: openIss.length ? openIss[0].text.replace(/^Dock walk:\s*/, '') : '',
+        checked: !!rec, unchecked: !rec && !issueOpen, issueOpen: issueOpen,
+        resultText: resultText, resultStyle: resultStyle,
+        cardStyle: 'background: #FFFFFF; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; border: 1px solid ' + (rec ? (rec.type === 'issue' ? '#EFD3A3' : '#A9D3B7') : '#DCE3E9'),
+        pump: () => {
+          markWalk(p.id, { type: 'pump', time: nowTime(), prev: p.pump }, (s) => ({ people: this.mapP(s.people, p.id, (y) => Object.assign({}, this.logP(y, s.shift, 'Pump-out logged on the dock walk', 'Dock staff'), { pump: s.shift })) }));
+          this.say('Pump-out for ' + p.slip + ' logged from the dock. ' + this.first(p.name) + '’s office record updated.');
+        },
+        good: () => markWalk(p.id, { type: 'good', time: nowTime() }),
+        openIssueForm: () => this.setState({ issueFor: p.id, chips: [] }),
+        closeIssue: () => this.setState({ issueFor: null, chips: [] }),
+        chips: issuesList.map((tt) => {
+          const on = st.chips.indexOf(tt) >= 0;
+          return {
+            label: tt, on: on,
+            style: 'border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 600; min-height: 36px; ' + (on ? 'background: #8A4A00; color: #FFFFFF; border: 1px solid #8A4A00' : 'background: #FFFFFF; color: #2C3E4C; border: 1px solid #C9D3DB'),
+            toggle: () => this.setState((s) => ({ chips: s.chips.indexOf(tt) >= 0 ? s.chips.filter((z) => z !== tt) : s.chips.concat([tt]) }))
+          };
+        }),
+        saveIssue: () => {
+          const chosen = this.state.chips.slice();
+          if (!chosen.length) { this.say('Tap at least one issue first.'); return; }
+          const txt = 'Dock walk: ' + chosen.join(', ').toLowerCase() + '.';
+          markWalk(p.id, { type: 'issue', time: nowTime() }, (s) => ({
+            people: this.mapP(s.people, p.id, (y) => this.logP(y, s.shift, txt.replace('Dock walk:', 'Dock walk issue:'), 'Dock staff')),
+            inbox: this.inboxAdd(s, { kind: 'issue', pid: p.id, who: p.name, text: txt })
+          }));
+          this.say('Issue at ' + p.slip + ' sent to the office Inbox.');
+        },
+        undo: () => this.setState((s) => {
+          const dd = Object.assign({}, this.walkDone(s));
+          const r = dd[p.id];
+          delete dd[p.id];
+          const out = { walk: { day: s.shift, done: dd } };
+          if (r && r.type === 'pump' && r.prev !== undefined) out.people = this.mapP(s.people, p.id, (y) => Object.assign({}, y, { pump: r.prev }));
+          return out;
+        })
+      };
+    });
+    const dockDone = dockPeople.length > 0 && dockPeople.every((x) => done[x.p.id]);
+    const nextDock = ['A', 'B', 'C', 'D'].find((d) => people.some((p) => p.slip.charAt(0) === d && !done[p.id]));
+    const s = {
+      dateLabel: this.dateOf(N).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+      doneCount: doneCount, total: total, pct: pct,
+      barStyle: 'height: 100%; border-radius: 999px; background: #7FE0A6; width: ' + pct + '%',
+      docks: sDocks, boats: sBoats, empty: dockPeople.length === 0,
+      dockDone: dockDone,
+      dockDoneText: nextDock ? st.dock + ' dock done. Next: ' + nextDock + ' dock.' : 'Every liveaboard boat is checked. Nice work.',
+      sendLabel: doneCount ? 'Finish walk · ' + doneCount + ' checked' + (issueCount ? ', ' + issueCount + (issueCount === 1 ? ' issue' : ' issues') : '') : 'Finish walk',
+      send: () => {
+        if (!doneCount) { this.say('Check at least one boat first.'); return; }
+        this.setState((ss) => ({ inbox: this.inboxAdd(ss, { kind: 'walk', pid: null, who: 'Dock staff', text: 'Dock walk finished: ' + doneCount + ' of ' + total + ' liveaboard boats checked, ' + pumpCount + ' pump-out' + (pumpCount === 1 ? '' : 's') + ' logged, ' + issueCount + ' issue' + (issueCount === 1 ? '' : 's') + ' reported.' }) }));
+        this.say('Dock walk summary sent to the office Inbox.');
+      }
+    };
+
+    // ---------------- tenant phone ----------------
+    const tp = people.find((p) => p.id === st.tenantId);
+    const tw = tp ? null : st.wait.find((w) => w.id === st.tenantId);
+    let t = { who: 'nobody', hello: 'Hi', sub: '', isResident: false, isWaiting: false, isOffered: false, isNone: true, cards: [], messages: [], noMessages: true, bannerText: '', bannerStyle: '', pos: '', of: '', waited: '', waitInfo: '', offerText: '' };
+    if (tp) {
+      const ti = info.find((x) => x.p.id === tp.id);
+      const f = this.first(tp.name);
+      const tBtn = 'margin-top: 2px; border-radius: 10px; padding: 8px; font-size: 13px; font-weight: 600; min-height: 44px; ';
+      const cards = ti.ch.map((k) => {
+        const lvl = k.pending ? 'info' : k.lvl;
+        const card = { label: k.label, status: k.pending ? 'In review' : this.label(k.lvl), badgeStyle: this.badge(lvl), isUpload: false, hasAction: false, actionLabel: '', act: null, btnStyle: tBtn + 'background: #0B5F86; color: #FFFFFF; border: 0' };
+        card.cardStyle = 'background: ' + (lvl === 'late' ? '#FFF8F7' : lvl === 'soon' ? '#FFFBF3' : lvl === 'info' ? '#F3F8FB' : '#FFFFFF') + '; border: 1px solid ' + (lvl === 'late' ? '#E9B8B2' : lvl === 'soon' ? '#EFD3A3' : lvl === 'info' ? '#B5D3E4' : '#DCE3E9') + '; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 5px';
+        if (k.key === 'permit') {
+          card.detail = tp.permit === null ? 'No permit on file yet.' : (k.due < 0 ? 'Expired ' + this.fmt(tp.permit) + '.' : 'Good until ' + this.fmt(tp.permit) + '.');
+          if (k.lvl !== 'ok') { card.hasAction = true; card.actionLabel = 'Ask the office to renew'; card.act = () => this.tMsg(tp.id, 'Hi, I’d like to renew my liveaboard permit. What do you need from me?'); }
+        } else if (k.key === 'ins') {
+          card.detail = k.pending ? 'Uploaded. The office usually reviews within one business day.' : (tp.ins === null ? 'We don’t have your certificate yet. Upload it here.' : (k.due < 0 ? 'Expired ' + this.fmt(tp.ins) + '. Upload your new one here, no trip to the office needed.' : 'Good until ' + this.fmt(tp.ins) + '.'));
+          if (!k.pending && k.lvl !== 'ok') { card.isUpload = true; card.act = () => this.tUpload(tp.id); }
+        } else if (k.key === 'insp') {
+          card.detail = tp.insp === null ? 'Your first vessel inspection hasn’t been booked yet.' : 'Passed ' + this.fmt(tp.insp) + '. Next one due ' + this.relD(k.due) + '.';
+          if (k.lvl !== 'ok') { card.hasAction = true; card.actionLabel = 'Request an inspection time'; card.act = () => this.tMsg(tp.id, 'Hi, my vessel inspection is coming due. When could someone come by?'); }
+        } else {
+          card.detail = tp.pump === null ? 'No pump-outs logged yet. The marina asks for one every ' + c.pumpDays + ' days.' : (tp.pump === N ? 'Logged today. Next one due ' + this.relD(k.due) + '.' : 'Last one ' + this.relD(tp.pump - N) + '. Next due ' + this.relD(k.due) + '.');
+          if (tp.pump !== N) { card.hasAction = true; card.actionLabel = 'I pumped out today'; card.act = () => this.tPump(tp.id); card.btnStyle = tBtn + (k.lvl === 'ok' ? 'background: #FFFFFF; color: #0B5F86; border: 1px solid #0B5F86' : 'background: #0B5F86; color: #FFFFFF; border: 0'); }
+        }
+        return card;
+      });
+      const todo = ti.ch.filter((k) => k.lvl !== 'ok' && !k.pending).length;
+      const pend = ti.ch.some((k) => k.pending);
+      t = {
+        who: tp.name, hello: 'Hi ' + f, sub: tp.vessel + ' · Slip ' + tp.slip,
+        isResident: true, isWaiting: false, isOffered: false, isNone: false,
+        bannerText: todo === 0 ? (pend ? 'You’re all set. The office is reviewing your upload.' : 'You’re all set. Nothing needs your attention.') : (todo === 1 ? '1 thing needs your attention' : todo + ' things need your attention'),
+        bannerStyle: 'display: flex; align-items: center; gap: 8px; border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 600; ' + (todo ? 'background: #FDF0D9; color: #6B3A00' : 'background: #E3F2E8; color: #1B5E33'),
+        cards: cards,
+        messages: this.bubbles(tp.thread, N, 'tenant'), noMessages: tp.thread.length === 0,
+        send: () => this.tMsg(tp.id, this.state.tDraft)
+      };
+    } else if (tw) {
+      const pos = waiting.findIndex((x) => x.id === tw.id) + 1;
+      const f = this.first(tw.name);
+      t = {
+        who: tw.name, hello: 'Hi ' + f, sub: tw.vessel + (tw.slip ? ' · Slip ' + tw.slip : ''),
+        isResident: false, isNone: false,
+        isWaiting: tw.status === 'waiting', isOffered: tw.status === 'offered',
+        pos: pos || '—', of: waiting.length, waited: this.dur(Math.max(1, N - tw.applied)),
+        waitInfo: 'The marina has ' + c.cap + ' liveaboard spots and they’re all taken right now. When one opens, the person at #1 gets an offer here on their phone. You applied on ' + this.fmt(tw.applied) + '.',
+        offerText: 'A liveaboard spot opened at ' + marina + ', and you’re next in line after waiting ' + this.dur(Math.max(1, N - tw.applied)) + '. ' + (tw.slip ? 'You can stay in your slip, ' + tw.slip + '.' : 'The office will assign you a slip.') + ' The offer is open until ' + this.fmt((tw.offeredAt === null ? N : tw.offeredAt) + 7) + '.',
+        accept: () => this.acceptOffer(tw.id, true),
+        decline: () => this.declineOffer(tw.id, true),
+        messages: this.bubbles(tw.thread, N, 'tenant'), noMessages: tw.thread.length === 0,
+        cards: [], bannerText: '', bannerStyle: ''
+      };
+    }
+    const dot = (l) => 'width: 10px; height: 10px; border-radius: 999px; flex: 0 0 10px; background: ' + (l === 'late' ? '#C4382B' : l === 'soon' ? '#C97A00' : l === 'info' ? '#0B5F86' : l === 'grey' ? '#A9B6C0' : '#2E8B57');
+    const pickRow = (on) => 'width: 100%; display: flex; align-items: center; gap: 10px; border: 0; border-radius: 8px; padding: 10px; min-height: 44px; font-size: 14px; color: #12202B; background: ' + (on ? '#E8F2F8' : '#FFFFFF');
+    const picker = info.slice().sort((a, b) => a.p.name.localeCompare(b.p.name)).map((x) => ({
+      name: x.p.name, sub: 'Liveaboard · ' + x.p.slip, dotStyle: dot(x.w), style: pickRow(x.p.id === st.tenantId),
+      pick: () => this.setState({ tenantId: x.p.id, pickerOpen: false, tDraft: '' })
+    })).concat(st.wait.map((w) => ({
+      name: w.name, sub: w.status === 'offered' ? 'Offer waiting' : 'Waitlist #' + (waiting.findIndex((z) => z.id === w.id) + 1), dotStyle: dot(w.status === 'offered' ? 'info' : 'grey'), style: pickRow(w.id === st.tenantId),
+      pick: () => this.setState({ tenantId: w.id, pickerOpen: false, tDraft: '' })
+    })));
+
+    const importParsed = this.parseImport(st.importText);
+    const importOkN = importParsed.rows.filter((r) => r.ok).length;
+    const importRows = importParsed.rows.map((r) => ({
+      name: r.name || '(missing)', slip: r.slip || '—', vessel: r.vessel || '—',
+      permit: this.fmt(r.permit), ins: this.fmt(r.ins),
+      note: !r.ok ? 'Skipped: ' + r.probs.join(', ') : (r.probs.length ? 'Imports, but ' + r.probs.join(', ') : 'Ready'),
+      noteStyle: 'font-size: 13px; font-weight: 600; color: ' + (!r.ok ? '#A3261B' : (r.probs.length ? '#8A4A00' : '#1B5E33'))
+    }));
+
+    const segStyle = (on) => 'border-radius: 8px; padding: 8px; font-size: 13px; font-weight: 600; min-height: 40px; border: 0; ' + (on ? 'background: #0F2A3D; color: #FFFFFF' : 'background: transparent; color: #2C3E4C');
+
+    return {
+      marina: marina, marinaUpper: marina.toUpperCase(),
+      todayLabel: this.fmt(N),
+      advance: () => this.advance(),
+      showPhone: st.showPhone,
+      phoneToggleLabel: st.showPhone ? 'Hide phone' : 'Show phone',
+      togglePhone: () => this.setState({ showPhone: !st.showPhone, pickerOpen: false }),
+      tabs: tabs,
+      isInbox: st.tab === 'inbox', isLive: st.tab === 'live', isMap: st.tab === 'map', isWait: st.tab === 'wait', isReport: st.tab === 'report', isSettings: st.tab === 'settings',
+      toast: st.toast, showToast: st.toast !== '',
+
+      inboxItems: inboxItems, inboxEmpty: inboxItems.length === 0, inboxOpenCount: openInbox.length, attentionCount: lateCount,
+      inboxDraft: st.inboxDraft,
+      onInboxDraft: (e) => { const v = e.target.value; this.setState({ inboxDraft: v }); },
+      closeInboxReply: () => this.setState({ inboxReplyFor: null, inboxDraft: '' }),
+      hasDone: doneItems.length > 0, showDone: st.showDone, doneItems: doneItems,
+      doneToggleLabel: st.showDone ? 'Hide handled items' : 'Show recently handled (' + doneItems.length + ')',
+      toggleDone: () => this.setState({ showDone: !st.showDone }),
+
+      used: people.length, cap: c.cap, warn: c.warn,
+      capBarStyle: 'height: 100%; border-radius: 999px; width: ' + Math.min(100, c.cap ? Math.round(people.length / c.cap * 100) : 100) + '%; background: ' + (openSpots < 0 ? '#C4382B' : '#0B5F86'),
+      lateCount: lateCount, soonCount: soonCount,
+      autoText: st.set.auto ? 'Automatic reminders are on' : 'Automatic reminders are off',
+      waitCount: st.wait.length, nextWaiting: nextWaiting,
+      showOpenBanner: openSpots > 0 && waiting.length > 0 && openSpots - offeredN > 0,
+      openText: openSpots === 1 ? '1 liveaboard spot is open.' : openSpots + ' liveaboard spots are open.',
+      goWait: () => this.setState({ tab: 'wait', adding: false }),
+      showAll: () => this.setState({ filter: 'all' }),
+      showLate: () => this.setState({ filter: 'late', sort: 'urgent' }),
+      showSoon: () => this.setState({ filter: 'soon', sort: 'urgent' }),
+      search: st.search,
+      onSearch: (e) => { const v = e.target.value; this.setState({ search: v }); },
+      filters: filters, sorts: sorts, rows: rows,
+      listCountText: rows.length === people.length ? people.length + ' people' : rows.length + ' of ' + people.length + ' shown',
+      noRows: rows.length === 0 && people.length > 0,
+      clearFilters: () => this.setState({ filter: 'all', search: '' }),
+      sel: sel,
+      showDetail: !st.adding && !!selInfo,
+      noPeople: !st.adding && people.length === 0,
+      adding: st.adding,
+      atCap: openSpots <= 0,
+      openAdd: () => this.setState({ tab: 'live', adding: true, form: this.blankForm(N), formError: '' }),
+      cancelAdd: () => this.setState({ adding: false, formError: '' }),
+      goImport: () => this.setState({ tab: 'settings', adding: false }),
+      form: st.form, fset: fset, formError: st.formError,
+      saveAdd: () => {
+        const f = this.state.form;
+        if (!f.name.trim()) { this.setState({ formError: 'Add their name.' }); return; }
+        if (!f.slip.trim()) { this.setState({ formError: 'Add their slip number.' }); return; }
+        if (this.cfg(this.state.set).cap - this.state.people.length <= 0) { this.setState({ formError: 'You are at your liveaboard limit. Move someone out or raise the limit in Settings.' }); return; }
+        const np = {
+          id: 'p' + Date.now(), name: f.name.trim(), vessel: f.vessel.trim() || 'Boat not entered', length: this.num(f.length, 0) || '—', slip: f.slip.trim().toUpperCase(),
+          phone: '(619) 555-0100', email: f.name.trim().toLowerCase().replace(/[^a-z ]/g, '').split(' ').join('.') + '@example.com',
+          since: N, permit: this.fromInput(f.permit), ins: this.fromInput(f.ins), insp: null, pump: null, insPending: false, lastRem: N,
+          log: [{ at: N, text: 'Added as a liveaboard', by: 'Office' }], docs: [], thread: []
+        };
+        this.setState((ss) => ({ people: ss.people.concat([np]), adding: false, selId: np.id, filter: 'all', search: '' }));
+        this.say(np.name + ' added. Next: book an inspection and log a first pump-out.');
+      },
+      viewOnPhone: () => { if (selId) this.showOnPhone(selId); },
+      showReminder: st.reminderFor === selId && !!selInfo,
+      reminderText: selInfo ? this.remText(selInfo.p, selInfo.ch.filter((k) => k.lvl !== 'ok' && !k.pending), st.set.marina) : '',
+      sendVia: this.via(st.set),
+      openReminder: () => {
+        if (!selInfo) return;
+        if (!selInfo.ch.some((k) => k.lvl !== 'ok' && !k.pending)) { this.say('Nothing is due for ' + this.first(selInfo.p.name) + ' right now, so no reminder is needed.'); return; }
+        this.setState({ reminderFor: selId, moveOutFor: null });
+      },
+      closeReminder: () => this.setState({ reminderFor: null }),
+      sendReminder: () => {
+        if (!selInfo) return;
+        const txt = this.remText(selInfo.p, selInfo.ch.filter((k) => k.lvl !== 'ok' && !k.pending), st.set.marina);
+        this.setState((ss) => ({ people: this.mapP(ss.people, selId, (x) => Object.assign({}, this.logP(this.msgP(x, ss.shift, 'office', txt), ss.shift, 'Reminder sent by ' + this.via(ss.set), 'Office'), { lastRem: ss.shift })), reminderFor: null }));
+        this.say('Reminder sent to ' + selInfo.p.name + '. It’s on their phone now.');
+      },
+      showMoveOut: st.moveOutFor === selId && !!selInfo,
+      askMoveOut: () => this.setState({ moveOutFor: selId, reminderFor: null }),
+      cancelMoveOut: () => this.setState({ moveOutFor: null }),
+      confirmMoveOut: () => {
+        if (!selInfo) return;
+        const nm = selInfo.p.name, gone = selId;
+        this.setState((ss) => {
+          const rest = ss.people.filter((p) => p.id !== gone);
+          return { people: rest, moveOutFor: null, selId: rest[0] ? rest[0].id : null, tenantId: ss.tenantId === gone ? (rest[0] ? rest[0].id : null) : ss.tenantId, inbox: this.doneWhere(ss.inbox, (i) => i.pid === gone, ss.shift) };
+        });
+        this.say(nm + ' moved out. One liveaboard spot is open. Offer it from the Waitlist.');
+      },
+      replyDraft: st.replyDraft,
+      onReply: (e) => { const v = e.target.value; this.setState({ replyDraft: v }); },
+      sendReply: () => { if (selId) this.sendMsg(selId, this.state.replyDraft, null); },
+      addNote: () => {
+        const tx = this.state.replyDraft.trim();
+        if (!tx || !selId) return;
+        this.setState((ss) => ({ people: this.mapP(ss.people, selId, (x) => this.logP(x, ss.shift, 'Note: ' + tx, 'Office (private)')), replyDraft: '' }));
+        this.say('Private note saved. The tenant can’t see it.');
+      },
+
+      dockMap: dockMap,
+
+      waitRows: waitRows, waitEmpty: st.wait.length === 0,
+      waitStatus: waitStatus, waitStatusStyle: waitStatusStyle,
+      wform: st.wform, wset: wset, wformError: st.wformError,
+      addWait: () => {
+        const f = this.state.wform;
+        if (!f.name.trim()) { this.setState({ wformError: 'Add their name.' }); return; }
+        const nw = { id: 'w' + Date.now(), name: f.name.trim(), vessel: f.vessel.trim() || 'Boat not entered', length: this.num(f.length, 0) || '—', applied: N, slip: f.slip.trim().toUpperCase(), phone: '(619) 555-0100', status: 'waiting', offeredAt: null, thread: [] };
+        const posN = this.state.wait.length + 1;
+        this.setState((ss) => ({ wait: ss.wait.concat([nw]), wform: { name: '', vessel: '', length: '', slip: '' } }));
+        this.say(nw.name + ' added to the waitlist at #' + posN + '.');
+      },
+
+      monthLabel: this.dateOf(N).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+      reportRows: reportRows,
+      currentPct: people.length ? Math.round(okN / people.length * 100) + '%' : '—',
+      lateItems: lateItems, pumpsThisMonth: pumpsThisMonth,
+      downloadPdf: () => this.say('Mockup: this would download the report as a PDF.'),
+      emailPort: () => this.say('Mockup: this would email the report to your Port asset manager.'),
+
+      set: st.set, sset: sset,
+      importText: st.importText,
+      onImportText: (e) => { const v = e.target.value; this.setState({ importText: v }); },
+      pasteExample: () => this.setState({ importText: this.exampleImport() }),
+      clearImport: () => this.setState({ importText: '' }),
+      importReplace: st.importReplace,
+      onImportReplace: (e) => { const v = e.target.checked; this.setState({ importReplace: v }); },
+      hasImport: importParsed.rows.length > 0,
+      importRows: importRows,
+      importSummary: importParsed.rows.length + ' row' + (importParsed.rows.length === 1 ? '' : 's') + ' found · ' + importOkN + ' ready to import' + (importParsed.header ? ' · column headings recognized' : ' · no headings, so columns are read as Name, Boat, Slip, Permit, Insurance'),
+      importButton: 'Import ' + importOkN + ' liveaboard' + (importOkN === 1 ? '' : 's'),
+      doImport: () => {
+        const parsed = this.parseImport(this.state.importText).rows.filter((r) => r.ok);
+        if (!parsed.length) { this.say('Nothing to import yet. Each row needs at least a name and a slip.'); return; }
+        const stamp = Date.now();
+        const np = parsed.map((r, i) => ({
+          id: 'imp' + stamp + i, name: r.name, vessel: r.vessel || 'Boat not entered', length: r.length, slip: r.slip,
+          phone: '(619) 555-0100', email: r.name.toLowerCase().replace(/[^a-z ]/g, '').split(' ').filter(Boolean).join('.') + '@example.com',
+          since: N, permit: r.permit, ins: r.ins, insp: r.insp, pump: r.pump, insPending: false, lastRem: N,
+          log: [{ at: N, text: 'Imported from spreadsheet', by: 'Office' }], docs: [], thread: []
+        }));
+        const replace = this.state.importReplace;
+        this.setState((ss) => ({
+          people: replace ? np : ss.people.concat(np),
+          inbox: replace ? [] : ss.inbox,
+          wait: replace ? [] : ss.wait,
+          importText: '', tab: 'live', filter: 'all', search: '', sort: 'urgent',
+          selId: np[0].id, tenantId: replace ? np[0].id : ss.tenantId
+        }));
+        this.say(np.length + ' liveaboard' + (np.length === 1 ? '' : 's') + ' imported. Every status was worked out from the dates.');
+      },
+      resetDemo: () => { this.setState(this.initial()); this.say('Demo data reset.'); },
+
+      isStaff: st.phone === 'staff', isTenant: st.phone === 'tenant',
+      staffSegStyle: segStyle(st.phone === 'staff'), tenantSegStyle: segStyle(st.phone === 'tenant'),
+      phoneStaff: () => this.setState({ phone: 'staff', pickerOpen: false }),
+      phoneTenant: () => this.setState({ phone: 'tenant' }),
+      pickerOpen: st.pickerOpen,
+      togglePicker: () => this.setState({ pickerOpen: !st.pickerOpen }),
+      picker: picker,
+      s: s, t: t,
+      tDraft: st.tDraft,
+      onTDraft: (e) => { const v = e.target.value; this.setState({ tDraft: v }); }
+    };
+  }
+}
+window.preact.render(window.preact.h(Component, {}), document.getElementById('app'));
+</script>
+<script>
+if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
+</script>
+</body>
+</html>
