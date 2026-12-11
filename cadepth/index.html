@@ -906,7 +906,7 @@ var AREAS=[
 ];
 
 var map=L.map('map',{preferCanvas:true,zoomControl:true,minZoom:6,maxZoom:17,zoomSnap:0.5,
-  attributionControl:true,maxBounds:L.latLngBounds([31.2,-127.8],[43.3,-112.2])});
+  attributionControl:true,maxBounds:L.latLngBounds([27,-138],[47,-106])});
 map.attributionControl.setPrefix('');
 map.setView([32.8585,-117.265],13);
 
@@ -1140,7 +1140,7 @@ function done(){var el=document.getElementById('load');el.style.transition='opac
 setProg(.2,'Loading seafloor…');
 Promise.resolve().then(function(){
   // the whole seafloor beyond 130 ft, colored by depth (NOAA, coarse); the detailed tiles sit on top of it
-  L.imageOverlay('deep_all.webp',[[31,-128],[43.5,-112]],{pane:'deepall',interactive:false}).addTo(map);
+  L.imageOverlay('deep_all.webp?v=2',[[26,-140],[48,-105]],{pane:'deepall',interactive:false}).addTo(map);
   setProg(.5,'Loading depth tiles…');
   return getJSON('tiles.json');
 }).then(function(idx){
