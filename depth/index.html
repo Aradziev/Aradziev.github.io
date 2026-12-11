@@ -738,6 +738,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .lite .clab{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000,0 0 4px rgba(0,0,0,.8)}
   .lite .clab.five{color:#d9f6ff}
   .leaflet-control-zoom{display:none}
+  #mpainfo{position:absolute;left:50%;transform:translateX(-50%);bottom:84px;z-index:1000;width:min(340px,calc(100% - 24px));
+    padding:10px 12px;font-size:12.5px;line-height:1.35}
+  #mpainfo[hidden]{display:none}
+  #mpainfo .mt{font-weight:700;font-size:13.5px;margin-bottom:4px;display:flex;gap:7px;align-items:center}
+  #mpainfo .badge{font-size:10px;font-weight:800;letter-spacing:.04em;padding:2px 6px;border-radius:5px;color:#fff;white-space:nowrap}
+  #mpainfo .badge.nt{background:#d9363e} #mpainfo .badge.lt{background:#c98a00}
+  #mpainfo .mf{margin-top:5px;font-size:10.5px;opacity:.7} #mpainfo .mf a{color:inherit}
+  .mpalab{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:11px;font-weight:800;letter-spacing:.02em;
+    text-shadow:0 0 3px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.8);pointer-events:none}
+  .mpalab.nt{color:#ff8a8f} .mpalab.lt{color:#ffd36a}
   /* place names */
   .place{font-family:var(--body-font);white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%)}
   .place .nm{font-size:11px;font-weight:600;color:#10222e;letter-spacing:.02em;
@@ -777,6 +787,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <h1>SD Depth Map</h1>
 </div>
 
+
+<div id="mpainfo" class="panel" hidden>
+  <div class="mt"><span class="badge" id="mb"></span><span id="mn"></span></div>
+  <div class="mr" id="mr"></div>
+  <div class="mf">Boundaries approximate · <a href="https://wildlife.ca.gov/Conservation/Marine/MPAs" target="_blank" rel="noopener">official CDFW regs</a></div>
+</div>
 
 <div id="readout" class="panel">
   <span class="d" id="rd">—</span>
@@ -978,10 +994,40 @@ function depthAt(lat,lng){
   var top=v00*(1-fx)+v10*fx, bot=v01*(1-fx)+v11*fx;
   return top*(1-fy)+bot*fy;
 }
+// ---- Marine Protected Areas (CDFW ds582) ----
+pane('mpa',310); map.getPane('mpa').style.pointerEvents='none';
+var mpaData=null, mpaLabels=L.layerGroup();
+function inRing(x,y,r){var c=false;for(var i=0,j=r.length-1;i<r.length;j=i++){var xi=r[i][0],yi=r[i][1],xj=r[j][0],yj=r[j][1];
+  if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;}
+function inPoly(x,y,p){if(!inRing(x,y,p[0]))return false;for(var k=1;k<p.length;k++)if(inRing(x,y,p[k]))return false;return true;}
+function mpaAt(lat,lng){ if(!mpaData) return null;
+  for(var i=0;i<mpaData.features.length;i++){var f=mpaData.features[i],g=f.geometry,ps=g.type==='Polygon'?[g.coordinates]:g.coordinates;
+    for(var k=0;k<ps.length;k++) if(inPoly(lng,lat,ps[k])) return f.properties;}
+  return null;}
+fetch('mpa.json').then(function(r){return r.json();}).then(function(g){
+  mpaData=g;
+  L.geoJSON(g,{pane:'mpa',renderer:L.svg({pane:'mpa',padding:4}),interactive:false,
+    style:function(f){var nt=f.properties.notake;
+      return {color:nt?'#ff4d55':'#ffb81c',weight:2.2,opacity:.95,dashArray:nt?null:'7 5',fillColor:nt?'#ff4d55':'#ffb81c',fillOpacity:.13};}}).addTo(map);
+  g.features.forEach(function(f){
+    var b=L.geoJSON(f).getBounds(), p=f.properties;
+    var short=p.name.replace(' (No-Take)','').replace(' SMCA',' SMCA').trim();
+    L.marker(b.getCenter(),{interactive:false,keyboard:false,pane:'mpa',
+      icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="mpalab '+(p.notake?'nt':'lt')+'">'+short+'</div>'})}).addTo(mpaLabels);
+  });
+  function syncMpaLabels(){ if(map.getZoom()>=13) mpaLabels.addTo(map); else map.removeLayer(mpaLabels); }
+  map.on('zoomend',syncMpaLabels); syncMpaLabels();
+}).catch(function(){});
+function showMpa(p){ var box=document.getElementById('mpainfo');
+  if(!p){box.hidden=true;return;}
+  var b=document.getElementById('mb'); b.className='badge '+(p.notake?'nt':'lt'); b.textContent=p.notake?'NO TAKE':'LIMITED TAKE';
+  document.getElementById('mn').textContent=p.name; document.getElementById('mr').textContent=p.rule; box.hidden=false; }
+
 var tapMark=null;
 map.on('click',function(e){
-  var d=depthAt(e.latlng.lat,e.latlng.lng);
-  if(d===null) return;   // land / no data: ignore the tap
+  var d=depthAt(e.latlng.lat,e.latlng.lng), m=mpaAt(e.latlng.lat,e.latlng.lng);
+  showMpa(m);
+  if(d===null) return;   // land / no data: no depth reading
   var rd=document.getElementById('rd'), rl=document.getElementById('rl');
   if(tapMark) map.removeLayer(tapMark);
   tapMark=L.marker(e.latlng,{icon:L.divIcon({className:'',html:'<div class="tapmark"></div>',iconSize:[0,0]}),
