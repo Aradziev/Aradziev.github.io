@@ -809,34 +809,41 @@ svg.leaflet-image-layer.leaflet-interactive path {
   :root[data-theme="dark"] #jump option{color:#e8f0f4;background:#1d272e}
   #hint{left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 12px);padding:7px 12px;font-size:11.5px;color:var(--ink-soft);white-space:nowrap}
   @media (max-width:430px){#hint{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}}
-  /* ---- phones: centered title, dark see-through panels, one slim bottom bar ---- */
+  #tools .lyr{display:none}
+  /* ---- phones: centered title, dark see-through panels, floating round buttons + one bottom card ---- */
   @media (max-width:640px){
     :root,:root[data-theme="light"]{
       --panel:rgba(14,22,28,.62); --panel-brd:rgba(255,255,255,.13);
       --ink:#eef4f7; --ink-soft:#a9bcc6; --accent:#2bb3c4; --shadow:0 3px 12px rgba(0,0,0,.28); color-scheme:dark;
     }
-    .panel{border-radius:12px;-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+    .panel{border-radius:14px;-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
     #title{left:50%;transform:translateX(-50%);max-width:none;width:min(250px,calc(100% - 24px));padding:8px 10px;text-align:center}
     #title h1{font-size:15px}
     #jump{margin-top:6px;padding:5px 8px;min-height:32px;font-size:13px;text-align:center;text-align-last:center}
     #hint{top:calc(env(safe-area-inset-top,0px) + 96px);bottom:auto;font-size:11px;padding:5px 10px}
-    /* bottom bar: depth reading on the left, the two tools as icons on the right, joined as one bar */
-    #readout{left:12px;right:104px;transform:none;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);min-width:0;height:50px;
-      padding:4px 12px;border-radius:12px 0 0 12px;border-right:none;justify-content:center;align-items:flex-start;text-align:left}
-    #readout .d,#readout .ft{font-size:20px}
-    #readout .lbl{font-size:11px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-    #tools{right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);height:50px;width:92px;flex-direction:row;gap:2px;padding:5px;
-      border-radius:0 12px 12px 0;align-items:center}
-    #tools button{min-width:0;width:40px;height:40px;padding:0;justify-content:center;border-radius:9px}
-    #tools button .txt{display:none}
-    #tools #btnMeasure .ic{width:19px;height:19px}
-    #tools button .sw{width:17px;height:17px;border-radius:4px;border-width:1.5px}
-    #tools button[aria-pressed="true"] .sw{background:linear-gradient(135deg,#a6efc4,#2fbbe0 45%,#3550d2 80%,#3a2c98);border-color:rgba(255,255,255,.6)}
-    body.measuring #tools{border-radius:12px}
-    #measure{bottom:calc(env(safe-area-inset-bottom,0px) + 70px);padding:8px 12px}
-    #measure .mtot{font-size:21px}
-    #mpainfo{bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
-    .leaflet-control-attribution{font-size:8.5px;opacity:.8}
+    /* bottom card (depth reading / measuring) - centered, sized to its content, clear of the attribution line */
+    #readout,#measure{left:50%;right:auto;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}
+    #readout{width:max-content;max-width:calc(100% - 24px);min-width:0;padding:9px 18px 8px;align-items:center;text-align:center;transition:padding .15s}
+    #readout .d,#readout .ft{font-size:22px}
+    #readout .lbl{font-size:11.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+    #readout.idle{padding:8px 16px;border-radius:999px}
+    #readout.idle .lbl{margin:0;font-size:12.5px;color:var(--ink)}
+    #measure{width:min(360px,calc(100% - 24px));padding:10px 14px}
+    #measure .mtot{font-size:22px}
+    #mpainfo{left:50%;transform:translateX(-50%)}
+    /* floating round buttons stacked on the right, above the bottom card */
+    #tools{right:12px;left:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 80px);flex-direction:column;gap:10px;padding:0;
+      background:none;border:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+    #tools button{width:46px;height:46px;min-width:0;padding:0;justify-content:center;border-radius:50%;color:var(--ink);
+      background:var(--panel);border:1px solid var(--panel-brd);box-shadow:var(--shadow);
+      -webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+    #tools button:hover{background:var(--panel)}
+    #tools button .txt,#tools button .sw{display:none}
+    #tools .lyr{display:block;width:21px;height:21px}
+    #tools #btnMeasure .ic{width:20px;height:20px}
+    #tools #tgDepth[aria-pressed="true"]{color:#5fe0ee;border-color:rgba(95,224,238,.55)}
+    #tools #btnMeasure.on,#tools #btnMeasure.on:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+    .leaflet-control-attribution{font-size:8.5px;opacity:.75;background:transparent!important}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -870,7 +877,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg>
     <span class="txt" id="btnMeasureTxt">Measure distance</span>
   </button>
-  <button id="tgDepth" aria-pressed="true" title="Depth colors" aria-label="Depth colors"><span class="sw"></span><span class="txt">Depth colors</span></button>
+  <button id="tgDepth" aria-pressed="true" title="Depth colors" aria-label="Depth colors"><span class="sw"></span><svg class="lyr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg><span class="txt">Depth colors</span></button>
 </div>
 
 
@@ -1025,7 +1032,21 @@ function buildTiers(features){
 }
 
 // ---- tiles: loaded as you pan, dropped when far away ----
-if(matchMedia('(max-width:640px)').matches) document.getElementById('rl').textContent='Tap for depth';
+var PHONE=matchMedia('(max-width:640px)');
+document.getElementById('readout').classList.add('idle');
+if(PHONE.matches) document.getElementById('rl').textContent='Tap the map for depth';
+function layoutBottom(){
+  var tools=document.getElementById('tools'), mpa=document.getElementById('mpainfo');
+  if(!PHONE.matches){ tools.style.bottom=''; mpa.style.bottom=''; return; }
+  var card=[document.getElementById('measure'),document.getElementById('readout')].filter(function(el){return !el.hidden;})[0];
+  var y=20+(card?card.offsetHeight+10:0);
+  if(!mpa.hidden){ mpa.style.bottom='calc(env(safe-area-inset-bottom,0px) + '+y+'px)'; y+=mpa.offsetHeight+10; }
+  tools.style.bottom='calc(env(safe-area-inset-bottom,0px) + '+y+'px)';
+}
+if(window.ResizeObserver){ var bro=new ResizeObserver(layoutBottom); ['readout','measure','mpainfo'].forEach(function(id){bro.observe(document.getElementById(id));}); }
+new MutationObserver(layoutBottom).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
+(PHONE.addEventListener?PHONE.addEventListener('change',layoutBottom):PHONE.addListener(layoutBottom));
+layoutBottom();
 var tiles=[];
 var shAll=L.imageOverlay('shallow_all.webp',[[26,-140],[48,-105]],{pane:'shallowall',interactive:false});
 var MINZ=10;
@@ -1302,8 +1323,9 @@ map.on('click',function(e){
     if(tapMark) map.removeLayer(tapMark);
     tapMark=L.marker(e.latlng,{icon:L.divIcon({className:'',html:'<div class="tapmark"></div>',iconSize:[0,0]}),
       interactive:false,pane:'tooltipPane'}).addTo(map);
-    if(r.cap){rd.innerHTML='250+<span class="ft"> ft</span>';rl.innerHTML='Deep water · '+e.latlng.lat.toFixed(4)+', '+e.latlng.lng.toFixed(4);return;}
+    if(r.cap){document.getElementById('readout').classList.remove('idle');rd.innerHTML='250+<span class="ft"> ft</span>';rl.innerHTML='Deep water · '+e.latlng.lat.toFixed(4)+', '+e.latlng.lng.toFixed(4);return;}
     var ft=Math.round(r.d);
+    document.getElementById('readout').classList.remove('idle');
     rd.innerHTML=ft+'<span class="ft"> ft</span>';
     rl.innerHTML='≈ '+Math.round(r.d*0.3048*10)/10+' m deep · '+e.latlng.lat.toFixed(4)+', '+e.latlng.lng.toFixed(4);
   });
