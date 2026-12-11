@@ -810,6 +810,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
   #hint{left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 12px);padding:7px 12px;font-size:11.5px;color:var(--ink-soft);white-space:nowrap}
   @media (max-width:430px){#hint{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}}
   #tools .lyr{display:none}
+  button,select{-webkit-tap-highlight-color:transparent}
+  #tools button:focus{outline:none}
+  #tools button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  #tools button:active{transform:scale(.94)}
   /* ---- phones: centered title, dark see-through panels, floating round buttons + one bottom card ---- */
   @media (max-width:640px){
     :root,:root[data-theme="light"]{
