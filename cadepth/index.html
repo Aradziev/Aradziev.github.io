@@ -748,17 +748,27 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .mpalab{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:11px;font-weight:800;letter-spacing:.02em;
     text-shadow:0 0 3px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.8);pointer-events:none}
   .mpalab.nt{color:#ff8a8f} .mpalab.lt{color:#ffd36a} .mpalab.sc{color:#c9b8ff}
-  #measure{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);padding:9px 12px;min-width:230px;text-align:center}
-  #measure .mtot{font-family:var(--tab-font);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.15}
-  #measure .msub{font-size:11px;color:var(--ink-soft);margin-top:2px;font-variant-numeric:tabular-nums}
-  #measure .mbtns{display:flex;gap:6px;justify-content:center;margin-top:8px}
-  #measure button{font-family:var(--body-font);font-size:12px;color:var(--ink);background:rgba(125,145,160,.14);border:1px solid var(--panel-brd);
-    border-radius:8px;padding:7px 12px;min-height:34px;cursor:pointer}
-  #measure button#mDone{background:var(--accent);border-color:var(--accent);color:#fff}
-  .mpt{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #0a7d8c;box-shadow:0 1px 4px rgba(0,0,0,.5);transform:translate(-50%,-50%)}
-  .mlab{position:absolute;transform:translate(10px,-50%);white-space:nowrap;font-size:11px;font-weight:700;color:#fff;
+  #measure{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);padding:10px 14px;width:min(320px,calc(100% - 24px));text-align:center}
+  #measure .mstep{font-size:12.5px;color:var(--ink-soft);line-height:1.3}
+  #measure .mtot{font-family:var(--tab-font);font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1;margin-top:2px}
+  #measure .msub{font-size:12px;color:var(--ink-soft);margin-top:3px;font-variant-numeric:tabular-nums}
+  #measure .mhint{font-size:11px;color:var(--ink-soft);margin-top:6px;line-height:1.3}
+  #measure .mbtns{display:flex;gap:6px;justify-content:center;margin-top:9px}
+  #measure .mbtns button{font-family:var(--body-font);font-size:12.5px;color:var(--ink);background:rgba(125,145,160,.14);border:1px solid var(--panel-brd);
+    border-radius:9px;padding:8px 14px;min-height:36px;cursor:pointer}
+  #measure .mbtns button:disabled{opacity:.4;cursor:default}
+  #measure .mbtns #mDone{background:var(--accent);border-color:var(--accent);color:#fff}
+  #btnMeasure{top:calc(env(safe-area-inset-top,0px) + 112px);left:12px;display:flex;align-items:center;gap:8px;padding:9px 13px;
+    font-family:var(--body-font);font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;min-height:40px}
+  #btnMeasure svg{width:18px;height:18px;flex:none}
+  #btnMeasure:hover{background:var(--panel)}
+  #btnMeasure.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .mpt{border-radius:50%;background:#fff;border:3px solid #0a7d8c;box-shadow:0 1px 4px rgba(0,0,0,.55);transform:translate(-50%,-50%);cursor:grab}
+  .mpt.end{width:16px;height:16px} .mpt.mid{width:11px;height:11px;border-width:2.5px}
+  .mpt.start{width:16px;height:16px;background:#0a7d8c;border-color:#fff}
+  .mlab{position:absolute;transform:translate(12px,-50%);white-space:nowrap;font-size:12px;font-weight:700;color:#fff;
     text-shadow:0 0 3px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.8);pointer-events:none;font-variant-numeric:tabular-nums}
-  .measuring .leaflet-container,.measuring #map{cursor:crosshair}
+  body.measuring .leaflet-container{cursor:crosshair}
   /* place names */
   .place{font-family:var(--body-font);white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%)}
   .place .nm{font-size:11px;font-weight:600;color:#10222e;letter-spacing:.02em;
@@ -820,13 +830,19 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 <div id="tools" class="panel">
   <button id="tgDepth" aria-pressed="true"><span class="sw"></span><span class="txt">Depth colors</span></button>
-  <button id="tgMeasure" aria-pressed="false"><span class="sw"></span><span class="txt">Measure</span></button>
 </div>
 
+<button id="btnMeasure" class="panel" type="button" aria-pressed="false">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg>
+  <span id="btnMeasureTxt">Measure distance</span>
+</button>
+
 <div id="measure" class="panel" hidden>
-  <div class="mtot"><span id="mDist">Tap points on the map</span></div>
-  <div class="msub" id="mSub">Drag a point to move it</div>
-  <div class="mbtns"><button id="mUndo" type="button">Undo</button><button id="mClear" type="button">Clear</button><button id="mDone" type="button">Done</button></div>
+  <div class="mstep" id="mStep">Tap your starting point</div>
+  <div class="mtot" id="mDist" hidden></div>
+  <div class="msub" id="mSub" hidden></div>
+  <div class="mhint" id="mHint" hidden>Tap to add another point · tap the line to add a bend · drag any pin to move it</div>
+  <div class="mbtns"><button id="mUndo" type="button" disabled>Undo</button><button id="mClear" type="button" disabled>Clear</button><button id="mDone" type="button">Done</button></div>
 </div>
 
 <div id="load">
@@ -1125,46 +1141,66 @@ function showMpa(p){ var box=document.getElementById('mpainfo');
   document.getElementById('mn').textContent=p.name; document.getElementById('mr').textContent=p.rule; box.hidden=false; }
 
 // ---- measure distance (like Google Earth's ruler) ----
+// press the button, tap a start and an end point; keep tapping to add more points,
+// tap the line to add a bend in the middle, drag any pin to move it.
 pane('measure',650);
 var measuring=false, mPts=[], mLayer=L.layerGroup().addTo(map);
-function fmtDist(m){
-  var ft=m*3.28084, mi=m/1609.344, nmi=m/1852;
-  var main=ft<1000?Math.round(ft).toLocaleString()+' ft':(mi<10?mi.toFixed(2):mi.toFixed(1))+' mi';
-  var sub=(m<1000?Math.round(m)+' m':(m/1000).toFixed(2)+' km')+' · '+nmi.toFixed(2)+' nmi';
-  return {main:main,sub:sub};
-}
-function drawMeasure(){
-  mLayer.clearLayers();
-  var total=0, ll=mPts.map(function(p){return p.getLatLng();});
-  if(ll.length>1){
-    L.polyline(ll,{pane:'measure',color:'#000',weight:6,opacity:.45,interactive:false}).addTo(mLayer);
-    L.polyline(ll,{pane:'measure',color:'#fff',weight:3,opacity:1,dashArray:'8 6',interactive:false}).addTo(mLayer);
-    for(var i=1;i<ll.length;i++){ total+=map.distance(ll[i-1],ll[i]); }
-    var f=fmtDist(total);
-    L.marker(ll[ll.length-1],{pane:'measure',interactive:false,keyboard:false,
-      icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="mlab">'+f.main+'</div>'})}).addTo(mLayer);
+var mRend=L.svg({pane:'measure',padding:.5});
+function mTotal(){var t=0;for(var i=1;i<mPts.length;i++)t+=map.distance(mPts[i-1].getLatLng(),mPts[i].getLatLng());return t;}
+function fmtMi(m){var mi=m/1609.344;return (mi<0.1?mi.toFixed(3):mi<100?mi.toFixed(2):mi.toFixed(1))+' mi';}
+function pinIcon(i,n){var c=i===0?'start':(i===n-1?'end':'mid');return L.divIcon({className:'',iconSize:[0,0],html:'<div class="mpt '+c+'"></div>'});}
+function insertAt(latlng){ // add a bend on the nearest leg
+  var best=1,bd=Infinity,P=map.latLngToLayerPoint(latlng);
+  for(var i=1;i<mPts.length;i++){
+    var a=map.latLngToLayerPoint(mPts[i-1].getLatLng()),b=map.latLngToLayerPoint(mPts[i].getLatLng());
+    var d=L.LineUtil.pointToSegmentDistance(P,a,b); if(d<bd){bd=d;best=i;}
   }
-  mPts.forEach(function(p){mLayer.addLayer(p);});
-  var f2=fmtDist(total);
-  document.getElementById('mDist').textContent=ll.length<2?(ll.length?'Tap the next point':'Tap points on the map'):f2.main;
-  document.getElementById('mSub').textContent=ll.length<2?'Drag a point to move it':f2.sub+(ll.length>2?' · '+(ll.length-1)+' legs':'');
+  mPts.splice(best,0,makePin(latlng)); drawMeasure();
 }
-function addPoint(latlng){
-  var p=L.marker(latlng,{pane:'measure',draggable:true,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="mpt"></div>'})});
-  p.on('drag',drawMeasure); mPts.push(p); drawMeasure();
+function makePin(latlng){
+  var p=L.marker(latlng,{pane:'measure',draggable:true,keyboard:false,icon:pinIcon(1,3)});
+  p.on('drag',function(){drawMeasure(true);}); p.on('dragend',function(){drawMeasure();});
+  return p;
+}
+var mLine=null,mHit=null,mHalo=null,mLab=null;
+function drawMeasure(dragging){
+  var ll=mPts.map(function(p){return p.getLatLng();}), n=ll.length;
+  if(!dragging){
+    mLayer.clearLayers(); mLine=mHit=mHalo=mLab=null;
+    if(n>1){
+      mHalo=L.polyline(ll,{pane:'measure',renderer:mRend,color:'#000',weight:6,opacity:.45,interactive:false}).addTo(mLayer);
+      mLine=L.polyline(ll,{pane:'measure',renderer:mRend,color:'#fff',weight:3,opacity:1,dashArray:'9 6',interactive:false}).addTo(mLayer);
+      mHit=L.polyline(ll,{pane:'measure',renderer:mRend,color:'#fff',weight:22,opacity:0,interactive:true}).addTo(mLayer);
+      mHit.on('click',function(e){L.DomEvent.stop(e);insertAt(e.latlng);});
+      mLab=L.marker(ll[n-1],{pane:'measure',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="mlab"></div>'})}).addTo(mLayer);
+    }
+    mPts.forEach(function(p,i){p.setIcon(pinIcon(i,n));mLayer.addLayer(p);});
+  } else if(mLine){ mLine.setLatLngs(ll); mHalo.setLatLngs(ll); mHit.setLatLngs(ll); mLab.setLatLng(ll[n-1]); }
+  var m=mTotal(), step=document.getElementById('mStep');
+  step.hidden=n>=2; step.textContent=n===0?'Tap your starting point':'Now tap your end point';
+  document.getElementById('mDist').hidden=n<2; document.getElementById('mSub').hidden=n<2; document.getElementById('mHint').hidden=n<2;
+  if(n>=2){
+    document.getElementById('mDist').textContent=fmtMi(m);
+    document.getElementById('mSub').textContent=(m/1000).toFixed(m<10000?2:1)+' km · '+Math.round(m*3.28084).toLocaleString()+' ft'+(n>2?' · '+(n-1)+' legs':'');
+    var el=mLab&&mLab.getElement(); if(el) el.firstChild.textContent=fmtMi(m);
+  }
+  document.getElementById('mUndo').disabled=n===0; document.getElementById('mClear').disabled=n===0;
 }
 function setMeasuring(on){
-  measuring=on; var b=document.getElementById('tgMeasure'); b.setAttribute('aria-pressed',on);
+  measuring=on; var b=document.getElementById('btnMeasure');
+  b.classList.toggle('on',on); b.setAttribute('aria-pressed',on);
+  document.getElementById('btnMeasureTxt').textContent=on?'Measuring…':'Measure distance';
   document.getElementById('measure').hidden=!on; document.getElementById('readout').hidden=on;
   document.body.classList.toggle('measuring',on);
   if(on){showMpa(null); if(tapMark){map.removeLayer(tapMark);tapMark=null;}}
-  else{mPts=[];drawMeasure();}
+  mPts=[]; drawMeasure();
 }
-document.getElementById('tgMeasure').addEventListener('click',function(){setMeasuring(!measuring);});
+document.getElementById('btnMeasure').addEventListener('click',function(){setMeasuring(!measuring);});
 document.getElementById('mUndo').addEventListener('click',function(){mPts.pop();drawMeasure();});
 document.getElementById('mClear').addEventListener('click',function(){mPts=[];drawMeasure();});
 document.getElementById('mDone').addEventListener('click',function(){setMeasuring(false);});
-['measure'].forEach(function(id){L.DomEvent.disableClickPropagation(document.getElementById(id));});
+['measure','btnMeasure'].forEach(function(id){L.DomEvent.disableClickPropagation(document.getElementById(id));});
+function addPoint(latlng){ mPts.push(makePin(latlng)); drawMeasure(); }
 
 var tapMark=null;
 map.on('click',function(e){
