@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Interactive water-depth chart of the whole California coast, Mexico to Oregon, including the Channel Islands, for freedivers and spearfishers. NOAA bathymetry with zoomable depth contours, foot labels, tap-to-read depth, marine protected areas, and a satellite basemap.">
 <meta name="theme-color" content="#0b1f2e">
-<link rel="icon" href="icon-192.png?v=2" type="image/png" sizes="192x192">
-<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="icon" href="icon-192.png?v=3" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-180.png?v=3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -906,7 +906,7 @@ var AREAS=[
 ];
 
 var map=L.map('map',{preferCanvas:true,zoomControl:true,minZoom:6,maxZoom:17,zoomSnap:0.5,
-  attributionControl:true,maxBounds:CA.pad(0.2)});
+  attributionControl:true,maxBounds:L.latLngBounds([29,-131],[45.5,-111])});
 map.attributionControl.setPrefix('');
 map.setView([32.8585,-117.265],13);
 
@@ -924,7 +924,6 @@ var names=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Refe
 L.layerGroup([sat,roads,names]).addTo(map);
 
 var DEEP='#190a2b';
-var covR=L.svg({pane:'coverage',padding:4});
 
 // contour line styling — same as SD Depth Map
 var lite=false;
@@ -975,7 +974,6 @@ function loadData(t){
 function showImages(t,on){
   if(on&&!t.imgs){
     t.imgs={land:L.imageOverlay('t/'+t.id+'l.png',t.b,{pane:'land',interactive:false}).addTo(map)};
-    if(t.dp) t.imgs.deep=L.imageOverlay('t/'+t.id+'d.png',t.b,{pane:'deepfill',interactive:false}).addTo(map);
     if(t.ov){t.imgs.ov=L.imageOverlay('t/'+t.id+'.png',t.b,{pane:'depth',opacity:0.94,interactive:false});if(!lite)t.imgs.ov.addTo(map);}
   } else if(!on&&t.imgs){
     Object.keys(t.imgs).forEach(function(k){if(map.hasLayer(t.imgs[k]))map.removeLayer(t.imgs[k]);});t.imgs=null;
@@ -1142,15 +1140,16 @@ function setProg(p,msg){document.getElementById('lfill').style.width=Math.round(
 function done(){var el=document.getElementById('load');el.style.transition='opacity .4s';el.style.opacity='0';setTimeout(function(){el.hidden=true;},420);}
 setProg(.2,'Loading coverage…');
 getJSON('coverage.json').then(function(cov){
-  // dim the land outside the covered area, and outline the coverage
-  L.polygon([[[25,-135],[25,-105],[50,-105],[50,-135]]].concat(cov.rings),
-    {renderer:L.svg({pane:'dim',padding:4}),pane:'dim',interactive:false,stroke:false,fillColor:'#0b1218',fillOpacity:.55}).addTo(map);
-  L.polygon(cov.rings,{renderer:covR,pane:'coverage',interactive:false,fill:false,color:'#06141c',weight:5,opacity:.55}).addTo(map);
-  L.polygon(cov.rings,{renderer:covR,pane:'coverage',interactive:false,fill:false,color:'#7fe8e3',weight:2,opacity:.95,dashArray:'8 6'}).addTo(map);
+  // open ocean outside the depth tiles: solid deepest color, same as deep water inside them
+  cov.ocean.forEach(function(rings){
+    L.polygon(rings,{renderer:L.svg({pane:'deepfill',padding:4}),pane:'deepfill',interactive:false,stroke:false,fillColor:DEEP,fillOpacity:1}).addTo(map);
+  });
   setProg(.5,'Loading depth tiles…');
   return getJSON('tiles.json');
 }).then(function(idx){
   tiles=idx.map(function(a){return {la:a[0],lo:a[1],id:a[2],ov:a[3],dp:a[4],b:L.latLngBounds([a[0],a[1]],[a[0]+TS,a[1]+TS])};});
+  // deep water inside each tile is small, so it is always shown: open ocean reads as one color at every zoom
+  tiles.forEach(function(t){ if(t.dp) L.imageOverlay('t/'+t.id+'d.png',t.b,{pane:'deepfill',interactive:false}).addTo(map); });
   sync();
   var t=tileAt(32.8585,-117.265);
   return t?loadData(t):null;
