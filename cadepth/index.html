@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Interactive water-depth chart of the whole California coast, Mexico to Oregon, including the Channel Islands, for freedivers and spearfishers. NOAA bathymetry with zoomable depth contours, foot labels, tap-to-read depth, and a satellite basemap.">
+<meta name="theme-color" content="#0b1f2e">
+<link rel="icon" href="icon-192.png?v=2" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>img{max-width:100%}[hidden]{display:none!important}</style>
+<title>CA Depth Map</title>
+<style>
+  /* Layout: full-bleed Leaflet map with floating glass panels — title, depth legend, tap readout. */
+  :root{
+    --panel:rgba(255,255,255,.92); --panel-brd:rgba(16,38,52,.12);
+    --ink:#0f2230; --ink-soft:#4a6472; --accent:#0a7d8c;
+    --shadow:0 6px 22px rgba(10,30,45,.18);
+    --water-deep:#1b2f3b; --land:#d6cdba;
+    --tab-font:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
+    --body-font:'Inter',ui-sans-serif,system-ui,-apple-system,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+    --panel:rgba(18,26,32,.90); --panel-brd:rgba(255,255,255,.12);
+    --ink:#e8f0f4; --ink-soft:#9fb4c0; --accent:#38c6d6;
+    --shadow:0 6px 24px rgba(0,0,0,.45); color-scheme:dark;
+  }}
+  :root[data-theme="dark"]{
+    --panel:rgba(18,26,32,.90); --panel-brd:rgba(255,255,255,.12);
+    --ink:#e8f0f4; --ink-soft:#9fb4c0; --accent:#38c6d6;
+    --shadow:0 6px 24px rgba(0,0,0,.45); color-scheme:dark;
+  }
+  /* required styles */
+
+.leaflet-pane,
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-tile-container,
+.leaflet-pane > svg,
+.leaflet-pane > canvas,
+.leaflet-zoom-box,
+.leaflet-image-layer,
+.leaflet-layer {
+	position: absolute;
+	left: 0;
+	top: 0;
+	}
+.leaflet-container {
+	overflow: hidden;
+	}
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	-webkit-user-select: none;
+	   -moz-user-select: none;
+	        user-select: none;
+	  -webkit-user-drag: none;
+	}
+/* Prevents IE11 from highlighting tiles in blue */
+.leaflet-tile::selection {
+	background: transparent;
+}
+/* Safari renders non-retina tile on retina better with this, but Chrome is worse */
+.leaflet-safari .leaflet-tile {
+	image-rendering: -webkit-optimize-contrast;
+	}
+/* hack that prevents hw layers "stretching" when loading new tiles */
+.leaflet-safari .leaflet-tile-container {
+	width: 1600px;
+	height: 1600px;
+	-webkit-transform-origin: 0 0;
+	}
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	display: block;
+	}
+/* .leaflet-container svg: reset svg max-width decleration shipped in Joomla! (joomla.org) 3.x */
+/* .leaflet-container img: map is broken in FF if you have max-width: 100% on tiles */
+.leaflet-container .leaflet-overlay-pane svg {
+	max-width: none !important;
+	max-height: none !important;
+	}
+.leaflet-container .leaflet-marker-pane img,
+.leaflet-container .leaflet-shadow-pane img,
+.leaflet-container .leaflet-tile-pane img,
+.leaflet-container img.leaflet-image-layer,
+.leaflet-container .leaflet-tile {
+	max-width: none !important;
+	max-height: none !important;
+	width: auto;
+	padding: 0;
+	}
+
+.leaflet-container img.leaflet-tile {
+	/* See: https://bugs.chromium.org/p/chromium/issues/detail?id=600120 */
+	mix-blend-mode: plus-lighter;
+}
+
+.leaflet-container.leaflet-touch-zoom {
+	-ms-touch-action: pan-x pan-y;
+	touch-action: pan-x pan-y;
+	}
+.leaflet-container.leaflet-touch-drag {
+	-ms-touch-action: pinch-zoom;
+	/* Fallback for FF which doesn't support pinch-zoom */
+	touch-action: none;
+	touch-action: pinch-zoom;
+}
+.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom {
+	-ms-touch-action: none;
+	touch-action: none;
+}
+.leaflet-container {
+	-webkit-tap-highlight-color: transparent;
+}
+.leaflet-container a {
+	-webkit-tap-highlight-color: rgba(51, 181, 229, 0.4);
+}
+.leaflet-tile {
+	filter: inherit;
+	visibility: hidden;
+	}
+.leaflet-tile-loaded {
+	visibility: inherit;
+	}
+.leaflet-zoom-box {
+	width: 0;
+	height: 0;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	z-index: 800;
+	}
+/* workaround for https://bugzilla.mozilla.org/show_bug.cgi?id=888319 */
+.leaflet-overlay-pane svg {
+	-moz-user-select: none;
+	}
+
+.leaflet-pane         { z-index: 400; }
+
+.leaflet-tile-pane    { z-index: 200; }
+.leaflet-overlay-pane { z-index: 400; }
+.leaflet-shadow-pane  { z-index: 500; }
+.leaflet-marker-pane  { z-index: 600; }
+.leaflet-tooltip-pane   { z-index: 650; }
+.leaflet-popup-pane   { z-index: 700; }
+
+.leaflet-map-pane canvas { z-index: 100; }
+.leaflet-map-pane svg    { z-index: 200; }
+
+.leaflet-vml-shape {
+	width: 1px;
+	height: 1px;
+	}
+.lvml {
+	behavior: url(#default#VML);
+	display: inline-block;
+	position: absolute;
+	}
+
+
+/* control positioning */
+
+.leaflet-control {
+	position: relative;
+	z-index: 800;
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+.leaflet-top,
+.leaflet-bottom {
+	position: absolute;
+	z-index: 1000;
+	pointer-events: none;
+	}
+.leaflet-top {
+	top: 0;
+	}
+.leaflet-right {
+	right: 0;
+	}
+.leaflet-bottom {
+	bottom: 0;
+	}
+.leaflet-left {
+	left: 0;
+	}
+.leaflet-control {
+	float: left;
+	clear: both;
+	}
+.leaflet-right .leaflet-control {
+	float: right;
+	}
+.leaflet-top .leaflet-control {
+	margin-top: 10px;
+	}
+.leaflet-bottom .leaflet-control {
+	margin-bottom: 10px;
+	}
+.leaflet-left .leaflet-control {
+	margin-left: 10px;
+	}
+.leaflet-right .leaflet-control {
+	margin-right: 10px;
+	}
+
+
+/* zoom and fade animations */
+
+.leaflet-fade-anim .leaflet-popup {
+	opacity: 0;
+	-webkit-transition: opacity 0.2s linear;
+	   -moz-transition: opacity 0.2s linear;
+	        transition: opacity 0.2s linear;
+	}
+.leaflet-fade-anim .leaflet-map-pane .leaflet-popup {
+	opacity: 1;
+	}
+.leaflet-zoom-animated {
+	-webkit-transform-origin: 0 0;
+	    -ms-transform-origin: 0 0;
+	        transform-origin: 0 0;
+	}
+svg.leaflet-zoom-animated {
+	will-change: transform;
+}
+
+.leaflet-zoom-anim .leaflet-zoom-animated {
+	-webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1);
+	   -moz-transition:    -moz-transform 0.25s cubic-bezier(0,0,0.25,1);
+	        transition:         transform 0.25s cubic-bezier(0,0,0.25,1);
+	}
+.leaflet-zoom-anim .leaflet-tile,
+.leaflet-pan-anim .leaflet-tile {
+	-webkit-transition: none;
+	   -moz-transition: none;
+	        transition: none;
+	}
+
+.leaflet-zoom-anim .leaflet-zoom-hide {
+	visibility: hidden;
+	}
+
+
+/* cursors */
+
+.leaflet-interactive {
+	cursor: pointer;
+	}
+.leaflet-grab {
+	cursor: -webkit-grab;
+	cursor:    -moz-grab;
+	cursor:         grab;
+	}
+.leaflet-crosshair,
+.leaflet-crosshair .leaflet-interactive {
+	cursor: crosshair;
+	}
+.leaflet-popup-pane,
+.leaflet-control {
+	cursor: auto;
+	}
+.leaflet-dragging .leaflet-grab,
+.leaflet-dragging .leaflet-grab .leaflet-interactive,
+.leaflet-dragging .leaflet-marker-draggable {
+	cursor: move;
+	cursor: -webkit-grabbing;
+	cursor:    -moz-grabbing;
+	cursor:         grabbing;
+	}
+
+/* marker & overlays interactivity */
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-image-layer,
+.leaflet-pane > svg path,
+.leaflet-tile-container {
+	pointer-events: none;
+	}
+
+.leaflet-marker-icon.leaflet-interactive,
+.leaflet-image-layer.leaflet-interactive,
+.leaflet-pane > svg path.leaflet-interactive,
+svg.leaflet-image-layer.leaflet-interactive path {
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+
+/* visual tweaks */
+
+.leaflet-container {
+	background: #ddd;
+	outline-offset: 1px;
+	}
+.leaflet-container a {
+	color: #0078A8;
+	}
+.leaflet-zoom-box {
+	border: 2px dotted #38f;
+	background: rgba(255,255,255,0.5);
+	}
+
+
+/* general typography */
+.leaflet-container {
+	font-family: "Helvetica Neue", Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	}
+
+
+/* general toolbar styles */
+
+.leaflet-bar {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+	border-radius: 4px;
+	}
+.leaflet-bar a {
+	background-color: #fff;
+	border-bottom: 1px solid #ccc;
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	display: block;
+	text-align: center;
+	text-decoration: none;
+	color: black;
+	}
+.leaflet-bar a,
+.leaflet-control-layers-toggle {
+	background-position: 50% 50%;
+	background-repeat: no-repeat;
+	display: block;
+	}
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+	background-color: #f4f4f4;
+	}
+.leaflet-bar a:first-child {
+	border-top-left-radius: 4px;
+	border-top-right-radius: 4px;
+	}
+.leaflet-bar a:last-child {
+	border-bottom-left-radius: 4px;
+	border-bottom-right-radius: 4px;
+	border-bottom: none;
+	}
+.leaflet-bar a.leaflet-disabled {
+	cursor: default;
+	background-color: #f4f4f4;
+	color: #bbb;
+	}
+
+.leaflet-touch .leaflet-bar a {
+	width: 30px;
+	height: 30px;
+	line-height: 30px;
+	}
+.leaflet-touch .leaflet-bar a:first-child {
+	border-top-left-radius: 2px;
+	border-top-right-radius: 2px;
+	}
+.leaflet-touch .leaflet-bar a:last-child {
+	border-bottom-left-radius: 2px;
+	border-bottom-right-radius: 2px;
+	}
+
+/* zoom control */
+
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out {
+	font: bold 18px 'Lucida Console', Monaco, monospace;
+	text-indent: 1px;
+	}
+
+.leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out  {
+	font-size: 22px;
+	}
+
+
+/* layers control */
+
+.leaflet-control-layers {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+	background: #fff;
+	border-radius: 5px;
+	}
+.leaflet-control-layers-toggle {
+	background-image: url(images/layers.png);
+	width: 36px;
+	height: 36px;
+	}
+.leaflet-retina .leaflet-control-layers-toggle {
+	background-image: url(images/layers-2x.png);
+	background-size: 26px 26px;
+	}
+.leaflet-touch .leaflet-control-layers-toggle {
+	width: 44px;
+	height: 44px;
+	}
+.leaflet-control-layers .leaflet-control-layers-list,
+.leaflet-control-layers-expanded .leaflet-control-layers-toggle {
+	display: none;
+	}
+.leaflet-control-layers-expanded .leaflet-control-layers-list {
+	display: block;
+	position: relative;
+	}
+.leaflet-control-layers-expanded {
+	padding: 6px 10px 6px 6px;
+	color: #333;
+	background: #fff;
+	}
+.leaflet-control-layers-scrollbar {
+	overflow-y: scroll;
+	overflow-x: hidden;
+	padding-right: 5px;
+	}
+.leaflet-control-layers-selector {
+	margin-top: 2px;
+	position: relative;
+	top: 1px;
+	}
+.leaflet-control-layers label {
+	display: block;
+	font-size: 13px;
+	font-size: 1.08333em;
+	}
+.leaflet-control-layers-separator {
+	height: 0;
+	border-top: 1px solid #ddd;
+	margin: 5px -10px 5px -6px;
+	}
+
+/* Default icon URLs */
+.leaflet-default-icon-path { /* used only in path-guessing heuristic, see L.Icon.Default */
+	background-image: url(images/marker-icon.png);
+	}
+
+
+/* attribution and scale controls */
+
+.leaflet-container .leaflet-control-attribution {
+	background: #fff;
+	background: rgba(255, 255, 255, 0.8);
+	margin: 0;
+	}
+.leaflet-control-attribution,
+.leaflet-control-scale-line {
+	padding: 0 5px;
+	color: #333;
+	line-height: 1.4;
+	}
+.leaflet-control-attribution a {
+	text-decoration: none;
+	}
+.leaflet-control-attribution a:hover,
+.leaflet-control-attribution a:focus {
+	text-decoration: underline;
+	}
+.leaflet-attribution-flag {
+	display: inline !important;
+	vertical-align: baseline !important;
+	width: 1em;
+	height: 0.6669em;
+	}
+.leaflet-left .leaflet-control-scale {
+	margin-left: 5px;
+	}
+.leaflet-bottom .leaflet-control-scale {
+	margin-bottom: 5px;
+	}
+.leaflet-control-scale-line {
+	border: 2px solid #777;
+	border-top: none;
+	line-height: 1.1;
+	padding: 2px 5px 1px;
+	white-space: nowrap;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	background: rgba(255, 255, 255, 0.8);
+	text-shadow: 1px 1px #fff;
+	}
+.leaflet-control-scale-line:not(:first-child) {
+	border-top: 2px solid #777;
+	border-bottom: none;
+	margin-top: -2px;
+	}
+.leaflet-control-scale-line:not(:first-child):not(:last-child) {
+	border-bottom: 2px solid #777;
+	}
+
+.leaflet-touch .leaflet-control-attribution,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	box-shadow: none;
+	}
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	border: 2px solid rgba(0,0,0,0.2);
+	background-clip: padding-box;
+	}
+
+
+/* popup */
+
+.leaflet-popup {
+	position: absolute;
+	text-align: center;
+	margin-bottom: 20px;
+	}
+.leaflet-popup-content-wrapper {
+	padding: 1px;
+	text-align: left;
+	border-radius: 12px;
+	}
+.leaflet-popup-content {
+	margin: 13px 24px 13px 20px;
+	line-height: 1.3;
+	font-size: 13px;
+	font-size: 1.08333em;
+	min-height: 1px;
+	}
+.leaflet-popup-content p {
+	margin: 17px 0;
+	margin: 1.3em 0;
+	}
+.leaflet-popup-tip-container {
+	width: 40px;
+	height: 20px;
+	position: absolute;
+	left: 50%;
+	margin-top: -1px;
+	margin-left: -20px;
+	overflow: hidden;
+	pointer-events: none;
+	}
+.leaflet-popup-tip {
+	width: 17px;
+	height: 17px;
+	padding: 1px;
+
+	margin: -10px auto 0;
+	pointer-events: auto;
+
+	-webkit-transform: rotate(45deg);
+	   -moz-transform: rotate(45deg);
+	    -ms-transform: rotate(45deg);
+	        transform: rotate(45deg);
+	}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+	background: white;
+	color: #333;
+	box-shadow: 0 3px 14px rgba(0,0,0,0.4);
+	}
+.leaflet-container a.leaflet-popup-close-button {
+	position: absolute;
+	top: 0;
+	right: 0;
+	border: none;
+	text-align: center;
+	width: 24px;
+	height: 24px;
+	font: 16px/24px Tahoma, Verdana, sans-serif;
+	color: #757575;
+	text-decoration: none;
+	background: transparent;
+	}
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus {
+	color: #585858;
+	}
+.leaflet-popup-scrolled {
+	overflow: auto;
+	}
+
+.leaflet-oldie .leaflet-popup-content-wrapper {
+	-ms-zoom: 1;
+	}
+.leaflet-oldie .leaflet-popup-tip {
+	width: 24px;
+	margin: 0 auto;
+
+	-ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)";
+	filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678);
+	}
+
+.leaflet-oldie .leaflet-control-zoom,
+.leaflet-oldie .leaflet-control-layers,
+.leaflet-oldie .leaflet-popup-content-wrapper,
+.leaflet-oldie .leaflet-popup-tip {
+	border: 1px solid #999;
+	}
+
+
+/* div icon */
+
+.leaflet-div-icon {
+	background: #fff;
+	border: 1px solid #666;
+	}
+
+
+/* Tooltip */
+/* Base styles for the element that has a tooltip */
+.leaflet-tooltip {
+	position: absolute;
+	padding: 6px;
+	background-color: #fff;
+	border: 1px solid #fff;
+	border-radius: 3px;
+	color: #222;
+	white-space: nowrap;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+	pointer-events: none;
+	box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+	}
+.leaflet-tooltip.leaflet-interactive {
+	cursor: pointer;
+	pointer-events: auto;
+	}
+.leaflet-tooltip-top:before,
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	position: absolute;
+	pointer-events: none;
+	border: 6px solid transparent;
+	background: transparent;
+	content: "";
+	}
+
+/* Directions */
+
+.leaflet-tooltip-bottom {
+	margin-top: 6px;
+}
+.leaflet-tooltip-top {
+	margin-top: -6px;
+}
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-top:before {
+	left: 50%;
+	margin-left: -6px;
+	}
+.leaflet-tooltip-top:before {
+	bottom: 0;
+	margin-bottom: -12px;
+	border-top-color: #fff;
+	}
+.leaflet-tooltip-bottom:before {
+	top: 0;
+	margin-top: -12px;
+	margin-left: -6px;
+	border-bottom-color: #fff;
+	}
+.leaflet-tooltip-left {
+	margin-left: -6px;
+}
+.leaflet-tooltip-right {
+	margin-left: 6px;
+}
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	top: 50%;
+	margin-top: -6px;
+	}
+.leaflet-tooltip-left:before {
+	right: 0;
+	margin-right: -12px;
+	border-left-color: #fff;
+	}
+.leaflet-tooltip-right:before {
+	left: 0;
+	margin-left: -12px;
+	border-right-color: #fff;
+	}
+
+/* Printing */
+
+@media print {
+	/* Prevent printers from removing background-images of controls. */
+	.leaflet-control {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		}
+	}
+
+  html,body{height:100%}
+  body{margin:0;font-family:var(--body-font);background:var(--water-deep)}
+  #map{position:fixed;inset:0;background:var(--water-deep)}
+  .leaflet-container{background:#190a2b;font-family:var(--body-font)}
+  /* floating panels */
+  .panel{position:absolute;z-index:1000;background:var(--panel);color:var(--ink);
+    border:1px solid var(--panel-brd);border-radius:14px;box-shadow:var(--shadow);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  #title{top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;padding:10px 13px;max-width:min(66vw,320px)}
+  #title h1{margin:0;font-family:var(--tab-font);font-size:16px;font-weight:600;letter-spacing:.2px;line-height:1.15}
+  #title p{margin:3px 0 0;font-size:11.5px;color:var(--ink-soft);line-height:1.3}
+  #legend{top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;padding:10px 11px 9px;display:flex;gap:9px}
+  #legend .bar{width:15px;height:188px;border-radius:5px;border:1px solid var(--panel-brd);
+    background:linear-gradient(to bottom,#e0f7e9,#9ee2dc,#63c9d6,#38aacd,#218cc4,#1870b6,#1658a8,#184296,#1c3082,#1e226e,#281c5f,#301852,#281242,#1c0c30)}
+  #legend .ticks{display:flex;flex-direction:column;justify-content:space-between;font-size:10px;
+    color:var(--ink-soft);font-variant-numeric:tabular-nums;line-height:1}
+  #legend .cap{writing-mode:vertical-rl;transform:rotate(180deg);font-size:9.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--ink-soft);align-self:center}
+  #readout{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);
+    padding:9px 15px;display:flex;align-items:center;gap:11px;text-align:center;white-space:nowrap}
+  #readout .d{font-family:var(--tab-font);font-size:21px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1}
+  #readout .lbl{font-size:11px;color:var(--ink-soft);max-width:150px;white-space:normal;text-align:left;line-height:1.25}
+  #readout .ft{font-size:12px;color:var(--ink-soft);font-weight:500}
+  #tools{bottom:calc(env(safe-area-inset-bottom,0px) + 14px);right:12px;padding:5px;display:flex;flex-direction:column;gap:4px}
+  #tools button{font-family:var(--body-font);font-size:11px;color:var(--ink);background:transparent;border:none;
+    border-radius:9px;padding:7px 10px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:7px;min-width:104px}
+  #tools button:hover{background:rgba(125,145,160,.14)}
+  #tools button .sw{width:12px;height:12px;border-radius:3px;border:1px solid var(--panel-brd);flex:none}
+  #tools button[aria-pressed="true"] .sw{background:var(--accent);border-color:var(--accent)}
+  #tools button[aria-pressed="false"] .sw{background:transparent}
+  /* contour depth labels */
+  .clab{font-family:var(--body-font);font-size:10.5px;font-weight:600;color:#0a1b25;
+    font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center;
+    text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;pointer-events:none}
+  .clab.maj{font-size:12px;font-weight:700;color:#06141c}
+  .clab.five{font-size:9.5px;font-weight:500;font-style:italic;color:#2a4553}
+  .covlab{position:absolute;left:4px;top:4px;white-space:nowrap;font-family:var(--body-font);font-size:11px;font-weight:700;
+    letter-spacing:.04em;text-transform:uppercase;color:#7fe8e3;text-shadow:0 0 3px #06141c,0 0 3px #06141c,0 0 5px #06141c;pointer-events:none}
+  #legend.off{display:none}
+  /* light contour labels when depth colors are off */
+  .lite .clab{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000,0 0 4px rgba(0,0,0,.8)}
+  .lite .clab.five{color:#d9f6ff}
+  .leaflet-control-zoom{display:none}
+  /* place names */
+  .place{font-family:var(--body-font);white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%)}
+  .place .nm{font-size:11px;font-weight:600;color:#10222e;letter-spacing:.02em;
+    text-shadow:0 0 2px #fff,0 0 3px #fff,0 0 3px #fff}
+  .place.town .nm{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:#0b1a24}
+  .place .dot{width:5px;height:5px;border-radius:50%;background:#0a7d8c;margin:0 auto 2px;
+    box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+  /* tap marker */
+  .tapmark{width:16px;height:16px;border-radius:50%;border:2.5px solid #fff;background:rgba(10,125,140,.65);
+    box-shadow:0 0 0 1.5px rgba(10,30,45,.5),0 1px 4px rgba(0,0,0,.4);transform:translate(-50%,-50%)}
+  /* loading */
+  #load{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:12px;background:var(--water-deep);color:#cfe3ea;font-family:var(--body-font)}
+  #load h2{font-family:var(--tab-font);font-weight:600;font-size:18px;margin:0;letter-spacing:.3px}
+  #load .track{width:190px;height:4px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
+  #load .fill{height:100%;width:8%;background:linear-gradient(90deg,#38aacd,#63c9d6);transition:width .25s ease}
+  #load p{margin:0;font-size:11.5px;color:#8fb0bd}
+  .leaflet-control-attribution{font-size:10px;background:var(--panel)!important;color:var(--ink-soft)!important}
+  .leaflet-control-attribution a{color:var(--accent)!important}
+  .leaflet-bar a{background:var(--panel);color:var(--ink);border-bottom-color:var(--panel-brd)}
+  .leaflet-bar a:hover{background:rgba(125,145,160,.16)}
+  @media (max-width:430px){
+    #legend .bar{height:150px}
+    #title{max-width:60vw}
+    #tools button{min-width:0}
+    #tools button .txt{font-size:10px}
+  }
+  #jump{display:block;margin-top:7px;width:100%;font-family:var(--body-font);font-size:13px;color:var(--ink);
+    background:transparent;border:1px solid var(--panel-brd);border-radius:8px;padding:6px 8px;min-height:34px}
+  #jump option{color:#0f2230}
+  #hint{left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 12px);padding:7px 12px;font-size:11.5px;color:var(--ink-soft);white-space:nowrap}
+  @media (max-width:430px){#hint{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+
+<div id="map"></div>
+
+<div id="title" class="panel">
+  <h1>CA Depth Map</h1>
+  <select id="jump" aria-label="Jump to area"></select>
+</div>
+
+<div id="hint" class="panel" hidden>Zoom in to see depths</div>
+
+
+<div id="readout" class="panel">
+  <span class="d" id="rd">—</span>
+  <span class="lbl" id="rl">Tap the map<br>to read depth</span>
+</div>
+
+<div id="tools" class="panel">
+  <button id="tgDepth" aria-pressed="true"><span class="sw"></span><span class="txt">Depth colors</span></button>
+</div>
+
+<div id="load">
+  <h2>CA Depth Map</h2>
+  <div class="track"><div class="fill" id="lfill"></div></div>
+  <p id="lmsg">Loading bathymetry…</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+(function(){
+"use strict";
+var TS=0.25, TN=340;
+var CA=L.latLngBounds([32.5,-124.75],[42.0,-117.0]);
+
+var PLACES=[
+ {y:32.5785,x:-117.1300,n:"Imperial Beach",t:1},
+ {y:32.6718,x:-117.2413,n:"Point Loma",t:1},
+ {y:32.6745,x:-117.2452,n:"Pt Loma kelp"},
+ {y:32.7257,x:-117.2564,n:"Sunset Cliffs"},
+ {y:32.7492,x:-117.2525,n:"Ocean Beach",t:1},
+ {y:32.7706,x:-117.2525,n:"Mission Beach"},
+ {y:32.7963,x:-117.2566,n:"Pacific Beach",t:1},
+ {y:32.8152,x:-117.2719,n:"Bird Rock"},
+ {y:32.8330,x:-117.2820,n:"Windansea"},
+ {y:32.8508,x:-117.2713,n:"La Jolla Cove"},
+ {y:32.8572,x:-117.2566,n:"La Jolla Shores"},
+ {y:32.8668,x:-117.2543,n:"Scripps"},
+ {y:32.9200,x:-117.2590,n:"Torrey Pines"},
+ {y:32.9594,x:-117.2670,n:"Del Mar",t:1},
+ {y:32.9912,x:-117.2713,n:"Solana Beach"},
+ {y:33.0170,x:-117.2820,n:"Cardiff"},
+ {y:33.0369,x:-117.2929,n:"Encinitas",t:1},
+ {y:33.0658,x:-117.3045,n:"Leucadia"},
+ {y:33.1581,x:-117.3506,n:"Carlsbad",t:1},
+ {y:33.1959,x:-117.3795,n:"Oceanside",t:1},
+ {y:33.4610,x:-117.7090,n:"Dana Point",t:1},
+ {y:33.5427,x:-117.7854,n:"Laguna Beach",t:1},
+ {y:33.5700,x:-117.8390,n:"Crystal Cove"},
+ {y:33.6189,x:-117.9298,n:"Newport Beach",t:1},
+ {y:33.7490,x:-118.4140,n:"Palos Verdes",t:1},
+ {y:33.7360,x:-118.3950,n:"Point Vicente"},
+ {y:33.8492,x:-118.3884,n:"Redondo Beach",t:1},
+ {y:34.0259,x:-118.7798,n:"Malibu",t:1},
+ {y:34.0013,x:-118.8065,n:"Point Dume"},
+ {y:34.0430,x:-118.9340,n:"Leo Carrillo"},
+ {y:34.2746,x:-119.2290,n:"Ventura",t:1},
+ {y:34.4208,x:-119.6982,n:"Santa Barbara",t:1},
+ {y:34.4620,x:-120.0710,n:"Refugio"},
+ {y:34.4486,x:-120.4716,n:"Point Conception",t:1},
+ {y:35.1428,x:-120.6413,n:"Pismo Beach",t:1},
+ {y:35.1800,x:-120.7350,n:"Avila"},
+ {y:35.3658,x:-120.8499,n:"Morro Bay",t:1},
+ {y:35.5641,x:-121.0807,n:"Cambria",t:1},
+ {y:36.2704,x:-121.8081,n:"Big Sur",t:1},
+ {y:36.5160,x:-121.9500,n:"Point Lobos"},
+ {y:36.5552,x:-121.9233,n:"Carmel",t:1},
+ {y:36.6002,x:-121.8947,n:"Monterey",t:1},
+ {y:36.6177,x:-121.9166,n:"Pacific Grove"},
+ {y:36.9741,x:-122.0308,n:"Santa Cruz",t:1},
+ {y:37.4636,x:-122.4286,n:"Half Moon Bay",t:1},
+ {y:37.7749,x:-122.4194,n:"San Francisco",t:1},
+ {y:37.9960,x:-123.0230,n:"Point Reyes",t:1},
+ {y:38.3332,x:-123.0481,n:"Bodega Bay",t:1},
+ {y:38.5146,x:-123.2436,n:"Fort Ross"},
+ {y:38.5710,x:-123.3300,n:"Salt Point"},
+ {y:38.7000,x:-123.4500,n:"Sea Ranch"},
+ {y:38.9130,x:-123.7110,n:"Point Arena",t:1},
+ {y:39.2700,x:-123.7800,n:"Van Damme"},
+ {y:39.3077,x:-123.7995,n:"Mendocino",t:1},
+ {y:39.4457,x:-123.8053,n:"Fort Bragg",t:1},
+ {y:40.0254,x:-124.0730,n:"Shelter Cove",t:1},
+ {y:40.8021,x:-124.1637,n:"Eureka",t:1},
+ {y:41.0593,x:-124.1431,n:"Trinidad",t:1},
+ {y:41.7558,x:-124.2026,n:"Crescent City",t:1},
+ {y:33.3428,x:-118.3270,n:"Avalon",t:1},
+ {y:33.4470,x:-118.4880,n:"Two Harbors"},
+ {y:32.9000,x:-118.4900,n:"San Clemente Is.",t:1},
+ {y:33.4800,x:-119.0350,n:"Santa Barbara Is.",t:1},
+ {y:34.0150,x:-119.4000,n:"Anacapa",t:1},
+ {y:34.0000,x:-119.7500,n:"Santa Cruz Is.",t:1},
+ {y:33.9600,x:-120.1000,n:"Santa Rosa Is.",t:1},
+ {y:34.0400,x:-120.4000,n:"San Miguel Is.",t:1},
+ {y:37.6990,x:-123.0000,n:"Farallones",t:1}
+];
+var AREAS=[
+ ["La Jolla / San Diego",32.8585,-117.265,13],["Point Loma",32.68,-117.245,13],["Oceanside / Carlsbad",33.16,-117.36,12],
+ ["Laguna / Dana Point",33.51,-117.76,12],["Palos Verdes",33.76,-118.41,12],["Catalina",33.39,-118.43,11],
+ ["Malibu / Point Dume",34.01,-118.8,12],["Anacapa / Santa Cruz Is.",34.02,-119.7,11],["Santa Barbara",34.42,-119.75,11],
+ ["Point Conception",34.46,-120.4,11],["Morro Bay / Cambria",35.48,-120.98,11],["Big Sur",36.15,-121.68,11],
+ ["Monterey / Carmel",36.57,-121.93,12],["Santa Cruz",36.95,-122.03,12],["San Francisco",37.78,-122.55,11],
+ ["Point Reyes / Bodega",38.15,-123.0,10],["Sonoma coast",38.53,-123.28,11],["Mendocino",39.3,-123.81,11],
+ ["Shelter Cove",40.03,-124.07,12],["Trinidad / Humboldt",41.06,-124.16,11],["Crescent City",41.75,-124.22,12],
+ ["Whole coast",37.2,-120.9,6]
+];
+
+var map=L.map('map',{preferCanvas:true,zoomControl:true,minZoom:6,maxZoom:17,zoomSnap:0.5,
+  attributionControl:true,maxBounds:CA.pad(0.2)});
+map.attributionControl.setPrefix('');
+map.setView([32.8585,-117.265],13);
+
+// panes (bottom -> top)
+function pane(name,z){var p=map.createPane(name);p.style.zIndex=z;p.style.pointerEvents='none';return p;}
+pane('land',240); pane('streets',260); pane('dim',270); pane('deepfill',280); pane('depth',300); pane('coverage',320); pane('names',700);
+
+var sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  {maxZoom:19,maxNativeZoom:19,pane:'streets',
+   attribution:'Bathymetry: NOAA NCEI · Imagery © Esri, Maxar, Earthstar Geographics'});
+var roads=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+  {maxZoom:19,maxNativeZoom:19,pane:'streets',opacity:.85});
+var names=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+  {maxZoom:19,maxNativeZoom:19,pane:'names'});
+L.layerGroup([sat,roads,names]).addTo(map);
+
+var DEEP='#190a2b';
+var covR=L.svg({pane:'coverage',padding:4});
+
+// contour line styling — same as SD Depth Map
+var lite=false;
+function lineStyle(f){
+  var d=f.properties.d;
+  if(lite){
+    if(d===0) return {color:'#ffffff',weight:1.6,opacity:.8,interactive:false};
+    if(d%50===0) return {color:'#ffffff',weight:2.6,opacity:1,interactive:false};
+    if(d%10===0) return {color:'#ffffff',weight:1.5,opacity:.92,interactive:false};
+    return {color:'#bfefff',weight:1.1,opacity:.85,dashArray:'4 4',interactive:false};
+  }
+  if(d===0) return {color:'#09303a',weight:1.9,opacity:.9,interactive:false};
+  if(d%50===0) return {color:'#06141c',weight:2.4,opacity:.85,interactive:false};
+  if(d%10===0) return {color:'#0a1b25',weight:1.35,opacity:.72,interactive:false};
+  return {color:'#0f2632',weight:.9,opacity:.5,dashArray:'4 4',interactive:false};
+}
+function haloStyle(f){var d=f.properties.d;
+  return {color:'#000',opacity:.55,interactive:false,
+    weight:(d%50===0?5:(d%10===0?3.6:3)),dashArray:(d%10===0?null:'4 4')};}
+var cRenderer=L.canvas({pane:'overlayPane',padding:.5});
+function buildTiers(features){
+  var tiers={11:[],12:[],13:[],14:[]},out={line:{},halo:{}};
+  features.forEach(function(f){(tiers[f.properties.lz]||tiers[14]).push(f);});
+  Object.keys(tiers).forEach(function(lz){
+    out.halo[lz]=L.geoJSON({type:'FeatureCollection',features:tiers[lz]},{style:haloStyle,renderer:cRenderer,interactive:false});
+    out.line[lz]=L.geoJSON({type:'FeatureCollection',features:tiers[lz]},{style:lineStyle,renderer:cRenderer,interactive:false});
+  });
+  return out;
+}
+
+// ---- tiles: loaded as you pan, dropped when far away ----
+var tiles=[];
+var MINZ=10;
+var contoursOn=true;
+function getJSON(url){return fetch(url).then(function(r){if(!r.ok)throw new Error(url);return r.json();});}
+function decodeGrid(b64){return new Promise(function(res){var im=new Image();im.onload=function(){var c=document.createElement('canvas');c.width=im.width;c.height=im.height;
+  var x=c.getContext('2d');x.drawImage(im,0,0);var d=x.getImageData(0,0,im.width,im.height).data;var g=new Uint8Array(im.width*im.height);
+  for(var i=0;i<g.length;i++)g[i]=d[i*4];res(g);};im.onerror=function(){res(null);};im.src='data:image/png;base64,'+b64;});}
+function loadData(t){
+  if(t.ready) return Promise.resolve();
+  if(!t.loading) t.loading=getJSON('t/'+t.id+'.json').then(function(j){
+    t.tiers=buildTiers(j.c);
+    t.labels=j.l.map(function(a){return {x:a[0],y:a[1],d:a[2],tz:a[3],maj:a[4]};});
+    return decodeGrid(j.g);
+  }).then(function(g){t.grid=g;t.ready=true;sync();}).catch(function(){t.loading=null;});
+  return t.loading;
+}
+function showImages(t,on){
+  if(on&&!t.imgs){
+    t.imgs={land:L.imageOverlay('t/'+t.id+'l.png',t.b,{pane:'land',interactive:false}).addTo(map)};
+    if(t.dp) t.imgs.deep=L.imageOverlay('t/'+t.id+'d.png',t.b,{pane:'deepfill',interactive:false}).addTo(map);
+    if(t.ov){t.imgs.ov=L.imageOverlay('t/'+t.id+'.png',t.b,{pane:'depth',opacity:0.94,interactive:false});if(!lite)t.imgs.ov.addTo(map);}
+  } else if(!on&&t.imgs){
+    Object.keys(t.imgs).forEach(function(k){if(map.hasLayer(t.imgs[k]))map.removeLayer(t.imgs[k]);});t.imgs=null;
+  }
+}
+function syncTileContours(t,vis){
+  if(!t.tiers) return;
+  var z=map.getZoom();
+  Object.keys(t.tiers.line).forEach(function(lz){
+    var show=vis&&contoursOn&&z>=(+lz);
+    var lyr=t.tiers.line[lz],hl=t.tiers.halo[lz],showH=show&&lite;
+    if(map.hasLayer(lyr)&&(!show||(showH&&!map.hasLayer(hl)))) map.removeLayer(lyr);
+    if(showH&&!map.hasLayer(hl)) hl.addTo(map); else if(!showH&&map.hasLayer(hl)) map.removeLayer(hl);
+    if(show&&!map.hasLayer(lyr)) lyr.addTo(map);
+  });
+}
+function sync(){
+  var z=map.getZoom(), near=map.getBounds().pad(0.3), keep=map.getBounds().pad(1.2);
+  tiles.forEach(function(t){
+    var vis=z>=MINZ&&near.intersects(t.b);
+    if(vis){showImages(t,true);loadData(t);}
+    else if(t.imgs&&(z<MINZ-1||!keep.intersects(t.b))) showImages(t,false);
+    syncTileContours(t,vis);
+  });
+  document.getElementById('hint').hidden=z>=MINZ;
+  renderLabels();renderPlaces();
+}
+
+// contour number labels (managed: densify with zoom, de-overlapped)
+var labelPane=L.layerGroup().addTo(map);
+function renderLabels(){
+  labelPane.clearLayers();
+  if(!contoursOn) return;
+  var z=map.getZoom(); if(z<MINZ) return;
+  var b=map.getBounds().pad(0.08);
+  var cand=[];
+  tiles.forEach(function(t){ if(!t.labels||!b.intersects(t.b)) return;
+    for(var i=0;i<t.labels.length;i++){var L0=t.labels[i];
+      if(L0.tz>z) continue;
+      if(L0.y<b.getSouth()||L0.y>b.getNorth()||L0.x<b.getWest()||L0.x>b.getEast()) continue;
+      cand.push(L0);}
+  });
+  cand.sort(function(a,b){return a.tz-b.tz || a.maj-b.maj;});
+  var placed=[]; var minGap=28; var cap=320;
+  for(var j=0;j<cand.length && placed.length<cap;j++){
+    var c=cand[j]; var p=map.latLngToLayerPoint([c.y,c.x]); var ok=true;
+    for(var k=0;k<placed.length;k++){var q=placed[k];
+      if(Math.abs(p.x-q.px)<minGap && Math.abs(p.y-q.py)<15){ok=false;break;}}
+    if(!ok) continue;
+    placed.push({px:p.x,py:p.y});
+    var cls='clab'+(c.maj===0?' maj':(c.maj===2?' five':''));
+    var ic=L.divIcon({className:'',html:'<div class="'+cls+'">'+c.d+'</div>',iconSize:[0,0]});
+    L.marker([c.y,c.x],{icon:ic,interactive:false,keyboard:false,pane:'markerPane'}).addTo(labelPane);
+  }
+}
+
+// place names
+var placePane=L.layerGroup().addTo(map);
+function renderPlaces(){
+  placePane.clearLayers();
+  var z=map.getZoom(), b=map.getBounds().pad(0.1), placed=[];
+  PLACES.forEach(function(pl){
+    if(!pl.t && z<12) return;
+    if(pl.t && z<8) return;
+    if(!b.contains([pl.y,pl.x])) return;
+    var p=map.latLngToLayerPoint([pl.y,pl.x]);
+    for(var k=0;k<placed.length;k++){if(Math.abs(p.x-placed[k].x)<90&&Math.abs(p.y-placed[k].y)<22)return;}
+    placed.push(p);
+    var cls='place'+(pl.t?' town':'');
+    var html='<div class="'+cls+'"><div class="dot"></div><div class="nm">'+pl.n+'</div></div>';
+    var ic=L.divIcon({className:'',html:html,iconSize:[0,0]});
+    L.marker([pl.y,pl.x],{icon:ic,interactive:false,keyboard:false,pane:'tooltipPane'}).addTo(placePane);
+  });
+}
+
+// depth grid sampling (tap to read)
+function tileAt(lat,lng){for(var i=0;i<tiles.length;i++)if(tiles[i].b.contains([lat,lng]))return tiles[i];return null;}
+function depthAt(t,lat,lng){
+  if(!t||!t.grid) return null;
+  var col=(lng-t.lo)/TS*TN-0.5, row=(t.la+TS-lat)/TS*TN-0.5;
+  var c0=Math.max(0,Math.min(TN-2,Math.floor(col))), r0=Math.max(0,Math.min(TN-2,Math.floor(row)));
+  var fx=Math.max(0,Math.min(1,col-c0)), fy=Math.max(0,Math.min(1,row-r0));
+  function g(r,c){var v=t.grid[r*TN+c];return v===255?null:v;}
+  var vs=[g(r0,c0),g(r0,c0+1),g(r0+1,c0),g(r0+1,c0+1)];
+  var ok=vs.filter(function(v){return v!==null;});
+  if(ok.length===0) return null;
+  if(ok.length<4) return {d:ok.reduce(function(a,b){return a+b;},0)/ok.length,cap:false};
+  var top=vs[0]*(1-fx)+vs[1]*fx, bot=vs[2]*(1-fx)+vs[3]*fx, d=top*(1-fy)+bot*fy;
+  return {d:d,cap:Math.max.apply(null,vs)>=254};
+}
+var tapMark=null;
+map.on('click',function(e){
+  var t=tileAt(e.latlng.lat,e.latlng.lng); if(!t) return;
+  loadData(t).then(function(){
+    var r=depthAt(t,e.latlng.lat,e.latlng.lng);
+    if(r===null) return;   // land / no data: ignore the tap
+    var rd=document.getElementById('rd'), rl=document.getElementById('rl');
+    if(tapMark) map.removeLayer(tapMark);
+    tapMark=L.marker(e.latlng,{icon:L.divIcon({className:'',html:'<div class="tapmark"></div>',iconSize:[0,0]}),
+      interactive:false,pane:'tooltipPane'}).addTo(map);
+    if(r.cap){rd.innerHTML='250+<span class="ft"> ft</span>';rl.innerHTML='Deep water<br>'+e.latlng.lat.toFixed(4)+', '+e.latlng.lng.toFixed(4);return;}
+    var ft=Math.round(r.d);
+    rd.innerHTML=ft+'<span class="ft"> ft</span>';
+    rl.innerHTML='≈ '+Math.round(r.d*0.3048*10)/10+' m deep<br>'+e.latlng.lat.toFixed(4)+', '+e.latlng.lng.toFixed(4);
+  });
+});
+
+// toggles
+var tgD=document.getElementById('tgDepth');
+tgD.addEventListener('click',function(){
+  var on=tgD.getAttribute('aria-pressed')!=='true';
+  tgD.setAttribute('aria-pressed',on);
+  lite=!on;
+  tiles.forEach(function(t){
+    if(t.imgs&&t.imgs.ov){ if(on) t.imgs.ov.addTo(map); else map.removeLayer(t.imgs.ov); }
+    if(t.tiers) Object.keys(t.tiers.line).forEach(function(lz){t.tiers.line[lz].setStyle(lineStyle);});
+  });
+  document.getElementById('map').classList.toggle('lite',lite);
+  sync();
+});
+var sel=document.getElementById('jump');
+sel.innerHTML='<option value="">Jump to…</option>'+AREAS.map(function(a,i){return '<option value="'+i+'">'+a[0]+'</option>';}).join('');
+sel.addEventListener('change',function(){var a=AREAS[+sel.value];if(a)map.setView([a[1],a[2]],a[3]);sel.value='';});
+
+map.on('zoomend',sync);
+map.on('moveend',sync);
+
+// ---- load with progress ----
+function setProg(p,msg){document.getElementById('lfill').style.width=Math.round(p*100)+'%';
+  if(msg)document.getElementById('lmsg').textContent=msg;}
+function done(){var el=document.getElementById('load');el.style.transition='opacity .4s';el.style.opacity='0';setTimeout(function(){el.hidden=true;},420);}
+setProg(.2,'Loading coverage…');
+getJSON('coverage.json').then(function(cov){
+  // dim the land outside the covered area, and outline the coverage
+  L.polygon([[[25,-135],[25,-105],[50,-105],[50,-135]]].concat(cov.rings),
+    {renderer:L.svg({pane:'dim',padding:4}),pane:'dim',interactive:false,stroke:false,fillColor:'#0b1218',fillOpacity:.55}).addTo(map);
+  L.polygon(cov.rings,{renderer:covR,pane:'coverage',interactive:false,fill:false,color:'#06141c',weight:5,opacity:.55}).addTo(map);
+  L.polygon(cov.rings,{renderer:covR,pane:'coverage',interactive:false,fill:false,color:'#7fe8e3',weight:2,opacity:.95,dashArray:'8 6'}).addTo(map);
+  setProg(.5,'Loading depth tiles…');
+  return getJSON('tiles.json');
+}).then(function(idx){
+  tiles=idx.map(function(a){return {la:a[0],lo:a[1],id:a[2],ov:a[3],dp:a[4],b:L.latLngBounds([a[0],a[1]],[a[0]+TS,a[1]+TS])};});
+  sync();
+  var t=tileAt(32.8585,-117.265);
+  return t?loadData(t):null;
+}).then(function(){setProg(1,'Ready');done();})
+ .catch(function(){done();document.getElementById('rl').innerHTML='Some map data didn’t load';});
+})();
+</script>
+
+</body>
+</html>
