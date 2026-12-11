@@ -763,9 +763,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
   #btnMeasure svg{width:18px;height:18px;flex:none}
   #btnMeasure:hover{background:var(--panel)}
   #btnMeasure.on{background:var(--accent);border-color:var(--accent);color:#fff}
-  .mpt{border-radius:50%;background:#fff;border:3px solid #0a7d8c;box-shadow:0 1px 4px rgba(0,0,0,.55);transform:translate(-50%,-50%);cursor:grab}
-  .mpt.end{width:16px;height:16px} .mpt.mid{width:11px;height:11px;border-width:2.5px}
-  .mpt.start{width:16px;height:16px;background:#0a7d8c;border-color:#fff}
+  .mpt{box-sizing:border-box;border-radius:50%;background:#fff;border:2px solid #0a7d8c;box-shadow:0 0 0 1.5px rgba(0,0,0,.7),0 1px 3px rgba(0,0,0,.5);
+    transform:translate(-50%,-50%);cursor:grab;position:relative}
+  .mpt::after{content:'';position:absolute;inset:-12px;border-radius:50%}
+  .mpt.end,.mpt.start{width:11px;height:11px} .mpt.mid{width:8px;height:8px;border-width:1.5px}
+  .mpt.start{background:#0a7d8c;border-color:#fff}
   .mlab{position:absolute;transform:translate(12px,-50%);white-space:nowrap;font-size:12px;font-weight:700;color:#fff;
     text-shadow:0 0 3px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.8);pointer-events:none;font-variant-numeric:tabular-nums}
   body.measuring .leaflet-container{cursor:crosshair}
@@ -1148,6 +1150,8 @@ var measuring=false, mPts=[], mLayer=L.layerGroup().addTo(map);
 var mRend=L.svg({pane:'measure',padding:.5});
 function mTotal(){var t=0;for(var i=1;i<mPts.length;i++)t+=map.distance(mPts[i-1].getLatLng(),mPts[i].getLatLng());return t;}
 function fmtMi(m){var mi=m/1609.344;return (mi<0.1?mi.toFixed(3):mi<100?mi.toFixed(2):mi.toFixed(1))+' mi';}
+function fmtFt(m){return Math.round(m*3.28084).toLocaleString()+' ft';}
+function fmtKm(m){var km=m/1000;return (km<10?km.toFixed(2):km.toFixed(1))+' km';}
 function pinIcon(i,n){var c=i===0?'start':(i===n-1?'end':'mid');return L.divIcon({className:'',iconSize:[0,0],html:'<div class="mpt '+c+'"></div>'});}
 function insertAt(latlng){ // add a bend on the nearest leg
   var best=1,bd=Infinity,P=map.latLngToLayerPoint(latlng);
@@ -1166,7 +1170,7 @@ var mLine=null,mHit=null,mHalo=null,mLab=null;
 function drawMeasure(dragging){
   var ll=mPts.map(function(p){return p.getLatLng();}), n=ll.length;
   if(!dragging){
-    mLayer.clearLayers(); mLine=mHit=mHalo=mLab=null;
+    mLayer.clearLayers(); mLine=mHit=mHalo=mLab=mGhost=null;
     if(n>1){
       mHalo=L.polyline(ll,{pane:'measure',renderer:mRend,color:'#000',weight:6,opacity:.45,interactive:false}).addTo(mLayer);
       mLine=L.polyline(ll,{pane:'measure',renderer:mRend,color:'#fff',weight:3,opacity:1,dashArray:'9 6',interactive:false}).addTo(mLayer);
@@ -1180,12 +1184,28 @@ function drawMeasure(dragging){
   step.hidden=n>=2; step.textContent=n===0?'Tap your starting point':'Now tap your end point';
   document.getElementById('mDist').hidden=n<2; document.getElementById('mSub').hidden=n<2; document.getElementById('mHint').hidden=n<2;
   if(n>=2){
-    document.getElementById('mDist').textContent=fmtMi(m);
-    document.getElementById('mSub').textContent=(m/1000).toFixed(m<10000?2:1)+' km · '+Math.round(m*3.28084).toLocaleString()+' ft'+(n>2?' · '+(n-1)+' legs':'');
-    var el=mLab&&mLab.getElement(); if(el) el.firstChild.textContent=fmtMi(m);
+    showTotals(m,n-1);
+    var el=mLab&&mLab.getElement(); if(el) el.firstChild.textContent=fmtFt(m);
   }
+  if(dragging||n===0) clearGhost();
   document.getElementById('mUndo').disabled=n===0; document.getElementById('mClear').disabled=n===0;
 }
+function showTotals(m,legs){
+  var d=document.getElementById('mDist'),s=document.getElementById('mSub');
+  d.hidden=false; s.hidden=false; document.getElementById('mStep').hidden=true;
+  d.textContent=fmtFt(m); s.textContent=fmtMi(m)+'  ·  '+fmtKm(m)+(legs>1?'  ·  '+legs+' legs':'');
+}
+// line that follows the cursor from the last pin until the next one is placed
+var mGhost=null;
+function clearGhost(){ if(mGhost){mLayer.removeLayer(mGhost);mGhost=null;} }
+map.on('mousemove',function(e){
+  if(!measuring||!mPts.length) return;
+  var last=mPts[mPts.length-1].getLatLng(), ll=[last,e.latlng];
+  if(!mGhost) mGhost=L.polyline(ll,{pane:'measure',renderer:mRend,color:'#fff',weight:2,opacity:.8,dashArray:'4 6',interactive:false}).addTo(mLayer);
+  else mGhost.setLatLngs(ll);
+  showTotals(mTotal()+map.distance(last,e.latlng),mPts.length);
+});
+map.on('mouseout',function(){ if(!measuring) return; clearGhost(); drawMeasure(); });
 function setMeasuring(on){
   measuring=on; var b=document.getElementById('btnMeasure');
   b.classList.toggle('on',on); b.setAttribute('aria-pressed',on);
