@@ -747,7 +747,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   #mpainfo .badge.nt{background:#d9363e} #mpainfo .badge.lt{background:#c98a00} #mpainfo .badge.sc{background:#7b5cd6}
   #mpainfo .mf{margin-top:5px;font-size:10.5px;opacity:.7} #mpainfo .mf a{color:inherit}
   .mpalab{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:11px;font-weight:800;letter-spacing:.02em;
-    text-shadow:0 0 3px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.8);pointer-events:none}
+    background:rgba(8,18,26,.82);border-radius:6px;padding:2px 7px;border:1px solid currentColor;pointer-events:none}
   .mpalab.nt{color:#ff8a8f} .mpalab.lt{color:#ffd36a} .mpalab.sc{color:#c9b8ff}
   #measure{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);padding:10px 14px;width:min(320px,calc(100% - 24px));text-align:center}
   #measure .mstep{font-size:12.5px;color:var(--ink-soft);line-height:1.3}
@@ -1119,7 +1119,7 @@ function depthAt(t,lat,lng){
   return {d:d,cap:false};
 }
 // ---- Marine Protected Areas (CDFW ds582) ----
-pane('mpa',310);
+pane('mpa',310); pane('mpalab',640);
 var mpaData=null, mpaLabels=L.layerGroup();
 function inRing(x,y,r){var c=false;for(var i=0,j=r.length-1;i<r.length;j=i++){var xi=r[i][0],yi=r[i][1],xj=r[j][0],yj=r[j][1];
   if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;}
@@ -1139,7 +1139,7 @@ fetch('mpa.json').then(function(r){return r.json();}).then(function(g){
     var b=L.geoJSON(f).getBounds(), p=f.properties;
     var short=p.name.replace(' (No-Take)','').trim();
     var el=document.createElement('div');el.className='mpalab '+mpaCls(p);el.textContent=short;
-    L.marker(b.getCenter(),{interactive:false,keyboard:false,pane:'mpa',
+    L.marker(b.getCenter(),{interactive:false,keyboard:false,pane:'mpalab',
       icon:L.divIcon({className:'',iconSize:[0,0],html:el.outerHTML})}).addTo(mpaLabels);
   });
   function syncMpaLabels(){ if(map.getZoom()>=13) mpaLabels.addTo(map); else map.removeLayer(mpaLabels); }
