@@ -697,8 +697,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   html,body{height:100%}
   body{margin:0;font-family:var(--body-font);background:var(--water-deep)}
-  #map{position:fixed;inset:0;background:var(--water-deep)}
-  .leaflet-container{background:#190a2b;font-family:var(--body-font)}
+  #map{position:fixed;inset:0;background:#0f071b}
+  .leaflet-container{background:#0f071b;font-family:var(--body-font)}
   /* floating panels */
   .panel{position:absolute;z-index:1000;background:var(--panel);color:var(--ink);
     border:1px solid var(--panel-brd);border-radius:14px;box-shadow:var(--shadow);
@@ -906,13 +906,13 @@ var AREAS=[
 ];
 
 var map=L.map('map',{preferCanvas:true,zoomControl:true,minZoom:6,maxZoom:17,zoomSnap:0.5,
-  attributionControl:true,maxBounds:L.latLngBounds([29,-131],[45.5,-111])});
+  attributionControl:true,maxBounds:L.latLngBounds([31.2,-127.8],[43.3,-112.2])});
 map.attributionControl.setPrefix('');
 map.setView([32.8585,-117.265],13);
 
 // panes (bottom -> top)
 function pane(name,z){var p=map.createPane(name);p.style.zIndex=z;p.style.pointerEvents='none';return p;}
-pane('land',240); pane('streets',260); pane('dim',270); pane('deepfill',280); pane('depth',300); pane('coverage',320); pane('names',700);
+pane('land',240); pane('streets',260); pane('dim',270); pane('deepall',275); pane('deepfill',280); pane('depth',300); pane('coverage',320); pane('names',700);
 
 var sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
   {maxZoom:19,maxNativeZoom:19,pane:'streets',
@@ -923,7 +923,6 @@ var names=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Refe
   {maxZoom:19,maxNativeZoom:19,pane:'names'});
 L.layerGroup([sat,roads,names]).addTo(map);
 
-var DEEP='#190a2b';
 
 // contour line styling — same as SD Depth Map
 var lite=false;
@@ -960,8 +959,8 @@ var MINZ=10;
 var contoursOn=true;
 function getJSON(url){return fetch(url).then(function(r){if(!r.ok)throw new Error(url);return r.json();});}
 function decodeGrid(b64){return new Promise(function(res){var im=new Image();im.onload=function(){var c=document.createElement('canvas');c.width=im.width;c.height=im.height;
-  var x=c.getContext('2d');x.drawImage(im,0,0);var d=x.getImageData(0,0,im.width,im.height).data;var g=new Uint8Array(im.width*im.height);
-  for(var i=0;i<g.length;i++)g[i]=d[i*4];res(g);};im.onerror=function(){res(null);};im.src='data:image/png;base64,'+b64;});}
+  var x=c.getContext('2d');x.drawImage(im,0,0);var d=x.getImageData(0,0,im.width,im.height).data;var g=new Uint16Array(im.width*im.height);
+  for(var i=0;i<g.length;i++)g[i]=d[i*4]*256+d[i*4+1];res(g);};im.onerror=function(){res(null);};im.src='data:image/png;base64,'+b64;});}
 function loadData(t){
   if(t.ready) return Promise.resolve();
   if(!t.loading) t.loading=getJSON('t/'+t.id+'.json').then(function(j){
@@ -1056,13 +1055,13 @@ function depthAt(t,lat,lng){
   var col=(lng-t.lo)/TS*TN-0.5, row=(t.la+TS-lat)/TS*TN-0.5;
   var c0=Math.max(0,Math.min(TN-2,Math.floor(col))), r0=Math.max(0,Math.min(TN-2,Math.floor(row)));
   var fx=Math.max(0,Math.min(1,col-c0)), fy=Math.max(0,Math.min(1,row-r0));
-  function g(r,c){var v=t.grid[r*TN+c];return v===255?null:v;}
+  function g(r,c){var v=t.grid[r*TN+c];return v===65535?null:v;}
   var vs=[g(r0,c0),g(r0,c0+1),g(r0+1,c0),g(r0+1,c0+1)];
   var ok=vs.filter(function(v){return v!==null;});
   if(ok.length===0) return null;
   if(ok.length<4) return {d:ok.reduce(function(a,b){return a+b;},0)/ok.length,cap:false};
   var top=vs[0]*(1-fx)+vs[1]*fx, bot=vs[2]*(1-fx)+vs[3]*fx, d=top*(1-fy)+bot*fy;
-  return {d:d,cap:Math.max.apply(null,vs)>=254};
+  return {d:d,cap:false};
 }
 // ---- Marine Protected Areas (CDFW ds582) ----
 pane('mpa',310);
@@ -1138,12 +1137,10 @@ map.on('moveend',sync);
 function setProg(p,msg){document.getElementById('lfill').style.width=Math.round(p*100)+'%';
   if(msg)document.getElementById('lmsg').textContent=msg;}
 function done(){var el=document.getElementById('load');el.style.transition='opacity .4s';el.style.opacity='0';setTimeout(function(){el.hidden=true;},420);}
-setProg(.2,'Loading coverage…');
-getJSON('coverage.json').then(function(cov){
-  // open ocean outside the depth tiles: solid deepest color, same as deep water inside them
-  cov.ocean.forEach(function(rings){
-    L.polygon(rings,{renderer:L.svg({pane:'deepfill',padding:4}),pane:'deepfill',interactive:false,stroke:false,fillColor:DEEP,fillOpacity:1}).addTo(map);
-  });
+setProg(.2,'Loading seafloor…');
+Promise.resolve().then(function(){
+  // the whole seafloor beyond 130 ft, colored by depth (NOAA, coarse); the detailed tiles sit on top of it
+  L.imageOverlay('deep_all.webp',[[31,-128],[43.5,-112]],{pane:'deepall',interactive:false}).addTo(map);
   setProg(.5,'Loading depth tiles…');
   return getJSON('tiles.json');
 }).then(function(idx){
