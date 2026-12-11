@@ -748,6 +748,17 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .mpalab{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:11px;font-weight:800;letter-spacing:.02em;
     text-shadow:0 0 3px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.8);pointer-events:none}
   .mpalab.nt{color:#ff8a8f} .mpalab.lt{color:#ffd36a} .mpalab.sc{color:#c9b8ff}
+  #measure{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);padding:9px 12px;min-width:230px;text-align:center}
+  #measure .mtot{font-family:var(--tab-font);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.15}
+  #measure .msub{font-size:11px;color:var(--ink-soft);margin-top:2px;font-variant-numeric:tabular-nums}
+  #measure .mbtns{display:flex;gap:6px;justify-content:center;margin-top:8px}
+  #measure button{font-family:var(--body-font);font-size:12px;color:var(--ink);background:rgba(125,145,160,.14);border:1px solid var(--panel-brd);
+    border-radius:8px;padding:7px 12px;min-height:34px;cursor:pointer}
+  #measure button#mDone{background:var(--accent);border-color:var(--accent);color:#fff}
+  .mpt{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #0a7d8c;box-shadow:0 1px 4px rgba(0,0,0,.5);transform:translate(-50%,-50%)}
+  .mlab{position:absolute;transform:translate(10px,-50%);white-space:nowrap;font-size:11px;font-weight:700;color:#fff;
+    text-shadow:0 0 3px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.8);pointer-events:none;font-variant-numeric:tabular-nums}
+  .measuring .leaflet-container,.measuring #map{cursor:crosshair}
   /* place names */
   .place{font-family:var(--body-font);white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%)}
   .place .nm{font-size:11px;font-weight:600;color:#10222e;letter-spacing:.02em;
@@ -809,6 +820,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 <div id="tools" class="panel">
   <button id="tgDepth" aria-pressed="true"><span class="sw"></span><span class="txt">Depth colors</span></button>
+  <button id="tgMeasure" aria-pressed="false"><span class="sw"></span><span class="txt">Measure</span></button>
+</div>
+
+<div id="measure" class="panel" hidden>
+  <div class="mtot"><span id="mDist">Tap points on the map</span></div>
+  <div class="msub" id="mSub">Drag a point to move it</div>
+  <div class="mbtns"><button id="mUndo" type="button">Undo</button><button id="mClear" type="button">Clear</button><button id="mDone" type="button">Done</button></div>
 </div>
 
 <div id="load">
@@ -1007,6 +1025,7 @@ function sync(){
     if(lov) showLo(t,true); else if(t.sLo&&(z<LOZ||!keep.intersects(t.b))) showLo(t,false);
     syncTileContours(t,vis);
   });
+  var wantSh=!lite&&z<LOZ; if(wantSh&&!map.hasLayer(shAll)) shAll.addTo(map); else if(!wantSh&&map.hasLayer(shAll)) map.removeLayer(shAll);
   document.getElementById('hint').hidden=z>=MINZ;
   renderLabels();renderPlaces();
 }
@@ -1105,8 +1124,51 @@ function showMpa(p){ var box=document.getElementById('mpainfo');
   var c=mpaCls(p),b=document.getElementById('mb'); b.className='badge '+c; b.textContent=c==='sc'?'SPECIAL CLOSURE':(c==='nt'?'NO TAKE':'LIMITED TAKE');
   document.getElementById('mn').textContent=p.name; document.getElementById('mr').textContent=p.rule; box.hidden=false; }
 
+// ---- measure distance (like Google Earth's ruler) ----
+pane('measure',650);
+var measuring=false, mPts=[], mLayer=L.layerGroup().addTo(map);
+function fmtDist(m){
+  var ft=m*3.28084, mi=m/1609.344, nmi=m/1852;
+  var main=ft<1000?Math.round(ft).toLocaleString()+' ft':(mi<10?mi.toFixed(2):mi.toFixed(1))+' mi';
+  var sub=(m<1000?Math.round(m)+' m':(m/1000).toFixed(2)+' km')+' · '+nmi.toFixed(2)+' nmi';
+  return {main:main,sub:sub};
+}
+function drawMeasure(){
+  mLayer.clearLayers();
+  var total=0, ll=mPts.map(function(p){return p.getLatLng();});
+  if(ll.length>1){
+    L.polyline(ll,{pane:'measure',color:'#000',weight:6,opacity:.45,interactive:false}).addTo(mLayer);
+    L.polyline(ll,{pane:'measure',color:'#fff',weight:3,opacity:1,dashArray:'8 6',interactive:false}).addTo(mLayer);
+    for(var i=1;i<ll.length;i++){ total+=map.distance(ll[i-1],ll[i]); }
+    var f=fmtDist(total);
+    L.marker(ll[ll.length-1],{pane:'measure',interactive:false,keyboard:false,
+      icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="mlab">'+f.main+'</div>'})}).addTo(mLayer);
+  }
+  mPts.forEach(function(p){mLayer.addLayer(p);});
+  var f2=fmtDist(total);
+  document.getElementById('mDist').textContent=ll.length<2?(ll.length?'Tap the next point':'Tap points on the map'):f2.main;
+  document.getElementById('mSub').textContent=ll.length<2?'Drag a point to move it':f2.sub+(ll.length>2?' · '+(ll.length-1)+' legs':'');
+}
+function addPoint(latlng){
+  var p=L.marker(latlng,{pane:'measure',draggable:true,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="mpt"></div>'})});
+  p.on('drag',drawMeasure); mPts.push(p); drawMeasure();
+}
+function setMeasuring(on){
+  measuring=on; var b=document.getElementById('tgMeasure'); b.setAttribute('aria-pressed',on);
+  document.getElementById('measure').hidden=!on; document.getElementById('readout').hidden=on;
+  document.body.classList.toggle('measuring',on);
+  if(on){showMpa(null); if(tapMark){map.removeLayer(tapMark);tapMark=null;}}
+  else{mPts=[];drawMeasure();}
+}
+document.getElementById('tgMeasure').addEventListener('click',function(){setMeasuring(!measuring);});
+document.getElementById('mUndo').addEventListener('click',function(){mPts.pop();drawMeasure();});
+document.getElementById('mClear').addEventListener('click',function(){mPts=[];drawMeasure();});
+document.getElementById('mDone').addEventListener('click',function(){setMeasuring(false);});
+['measure'].forEach(function(id){L.DomEvent.disableClickPropagation(document.getElementById(id));});
+
 var tapMark=null;
 map.on('click',function(e){
+  if(measuring){addPoint(e.latlng);return;}
   showMpa(mpaAt(e.latlng.lat,e.latlng.lng));
   var t=tileAt(e.latlng.lat,e.latlng.lng); if(!t) return;
   loadData(t).then(function(){
@@ -1134,7 +1196,6 @@ tgD.addEventListener('click',function(){
     if(t.sLo){ if(on) t.sLo.addTo(map); else map.removeLayer(t.sLo); }
     if(t.tiers) Object.keys(t.tiers.line).forEach(function(lz){t.tiers.line[lz].setStyle(lineStyle);});
   });
-  if(on) shAll.addTo(map); else map.removeLayer(shAll);
   document.getElementById('map').classList.toggle('lite',lite);
   sync();
 });
@@ -1153,7 +1214,6 @@ setProg(.2,'Loading seafloor…');
 Promise.resolve().then(function(){
   // the whole seafloor beyond 130 ft, colored by depth (NOAA, coarse); the detailed tiles sit on top of it
   L.imageOverlay('deep_all.webp?v=2',[[26,-140],[48,-105]],{pane:'deepall',interactive:false}).addTo(map);
-  if(!lite) shAll.addTo(map);
   setProg(.5,'Loading depth tiles…');
   return getJSON('tiles.json');
 }).then(function(idx){
