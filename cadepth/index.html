@@ -1068,20 +1068,89 @@ function loadData(t){
   }).then(function(g){t.grid=g;t.ready=true;sync();}).catch(function(){t.loading=null;});
   return t.loading;
 }
+// ---- Mosaic: draws all loaded tile images into ONE canvas that moves/scales as a single piece.
+// (Hundreds of separate <img> overlays each get their own rounded transform while zooming,
+// so their edges and the layers under them drift against each other = jitter.)
+var Mosaic=L.Layer.extend({
+  initialize:function(pane,layers){this._paneName=pane;this._layers={};this._order=[];
+    var s=this;layers.forEach(function(l){s._layers[l.name]={alpha:l.alpha,hidden:false,items:{}};s._order.push(l.name);});},
+  onAdd:function(map){
+    var c=this._c=L.DomUtil.create('canvas','leaflet-zoom-animated');
+    c.style.pointerEvents='none';map.getPane(this._paneName).appendChild(c);
+    this._ctx=c.getContext('2d');this._update();
+  },
+  onRemove:function(){L.DomUtil.remove(this._c);this._c=null;},
+  getEvents:function(){return {viewreset:this._update,moveend:this._update,resize:this._update,
+    zoom:this._onZoom,zoomanim:this._onAnimZoom};},
+  _onZoom:function(){this._updateTransform(this._map.getCenter(),this._map.getZoom());},
+  _onAnimZoom:function(e){this._updateTransform(e.center,e.zoom);},
+  _updateTransform:function(center,zoom){
+    if(!this._c||this._zoom==null) return;
+    var m=this._map,scale=m.getZoomScale(zoom,this._zoom),
+      off=this._min.add(this._po).multiplyBy(scale).subtract(m._getNewPixelOrigin(center,zoom));
+    L.DomUtil.setTransform(this._c,off,scale);
+  },
+  _update:function(){
+    if(!this._map||!this._c) return;
+    var m=this._map,P=0.25,size=m.getSize(),
+      min=m.containerPointToLayerPoint(size.multiplyBy(-P)).round(),
+      w=Math.round(size.x*(1+2*P)),h=Math.round(size.y*(1+2*P)),
+      r=this._r=Math.min(window.devicePixelRatio||1,2);
+    this._min=min;this._center=m.getCenter();this._zoom=m.getZoom();this._po=m.getPixelOrigin();
+    var c=this._c;L.DomUtil.setPosition(c,min);
+    c.style.width=w+'px';c.style.height=h+'px';
+    var cw=Math.round(w*r),ch=Math.round(h*r);
+    if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch;}
+    this._draw();
+  },
+  _draw:function(){
+    this._raf=null;
+    if(!this._c) return;
+    var ctx=this._ctx,c=this._c,m=this._map,r=this._r,z=this._zoom,po=this._po,mn=this._min,s=this;
+    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    this._order.forEach(function(n){
+      var L_=s._layers[n];if(L_.hidden) return;ctx.globalAlpha=L_.alpha;
+      Object.keys(L_.items).forEach(function(k){
+        var it=L_.items[k];if(!it.ok) return;
+        var a=m.project(it.b.getNorthWest(),z).subtract(po).subtract(mn).multiplyBy(r),
+            b=m.project(it.b.getSouthEast(),z).subtract(po).subtract(mn).multiplyBy(r);
+        // clip to the canvas so huge zoomed-in tiles only sample what is visible
+        var x0=Math.max(a.x,0),y0=Math.max(a.y,0),x1=Math.min(b.x,c.width),y1=Math.min(b.y,c.height);
+        if(x1<=x0||y1<=y0) return;
+        var iw=it.img.naturalWidth,ih=it.img.naturalHeight,sx=iw/(b.x-a.x),sy=ih/(b.y-a.y);
+        ctx.drawImage(it.img,(x0-a.x)*sx,(y0-a.y)*sy,(x1-x0)*sx,(y1-y0)*sy,x0,y0,x1-x0,y1-y0);
+      });
+    });
+    ctx.globalAlpha=1;
+  },
+  _later:function(){if(!this._raf&&this._c){var s=this;this._raf=requestAnimationFrame(function(){s._draw();});}},
+  put:function(layer,key,url,bounds){
+    var items=this._layers[layer].items;if(items[key]) return;
+    var it=items[key]={b:bounds,img:new Image(),ok:false},s=this;
+    it.img.onload=function(){if(items[key]===it){it.ok=true;s._later();}};
+    it.img.src=url;
+  },
+  drop:function(layer,key){var items=this._layers[layer].items;if(items[key]){items[key].img.onload=null;delete items[key];this._later();}},
+  setHidden:function(layer,h){this._layers[layer].hidden=h;this._later();}
+});
+var landMosaic=new Mosaic('land',[{name:'land',alpha:1}]).addTo(map);
+var depthMosaic=new Mosaic('depth',[{name:'deep',alpha:1},{name:'lo',alpha:0.94},{name:'ov',alpha:0.94}]).addTo(map);
 function showImages(t,on){
   if(on&&!t.imgs){
-    t.imgs={land:L.imageOverlay('t/'+t.id+'l.png',t.b,{pane:'land',interactive:false}).addTo(map)};
-    if(t.dp) t.imgs.deep=L.imageOverlay('t/'+t.id+'d.png',t.b,{pane:'deepfill',interactive:false}).addTo(map);
-    if(t.ov){t.imgs.ov=L.imageOverlay('t/'+t.id+'.png',t.b,{pane:'depth',opacity:0.94,interactive:false});if(!lite)t.imgs.ov.addTo(map);}
+    t.imgs=true;
+    landMosaic.put('land',t.id,'t/'+t.id+'l.png',t.b);
+    if(t.dp) depthMosaic.put('deep',t.id,'t/'+t.id+'d.png',t.b);
+    if(t.ov) depthMosaic.put('ov',t.id,'t/'+t.id+'.png',t.b);
   } else if(!on&&t.imgs){
-    Object.keys(t.imgs).forEach(function(k){if(map.hasLayer(t.imgs[k]))map.removeLayer(t.imgs[k]);});t.imgs=null;
+    landMosaic.drop('land',t.id);depthMosaic.drop('deep',t.id);depthMosaic.drop('ov',t.id);t.imgs=null;
   }
 }
 // lighter version of the 0-130 ft colors, shown from zoom 8 so the shallows look the same everywhere
 var LOZ=8;
 function showLo(t,on){
-  if(on&&!t.sLo&&t.ov){t.sLo=L.imageOverlay('t/'+t.id+'s.png',t.b,{pane:'depthlo',opacity:0.94,interactive:false});if(!lite)t.sLo.addTo(map);}
-  else if(!on&&t.sLo){if(map.hasLayer(t.sLo))map.removeLayer(t.sLo);t.sLo=null;}
+  if(on&&!t.sLo&&t.ov){t.sLo=true;depthMosaic.put('lo',t.id,'t/'+t.id+'s.png',t.b);}
+  else if(!on&&t.sLo){depthMosaic.drop('lo',t.id);t.sLo=null;}
 }
 function syncTileContours(t,vis){
   if(!t.tiers) return;
@@ -1341,9 +1410,8 @@ tgD.addEventListener('click',function(){
   var on=tgD.getAttribute('aria-pressed')!=='true';
   tgD.setAttribute('aria-pressed',on);
   lite=!on;
+  depthMosaic.setHidden('ov',lite);depthMosaic.setHidden('lo',lite);
   tiles.forEach(function(t){
-    if(t.imgs&&t.imgs.ov){ if(on) t.imgs.ov.addTo(map); else map.removeLayer(t.imgs.ov); }
-    if(t.sLo){ if(on) t.sLo.addTo(map); else map.removeLayer(t.sLo); }
     if(t.tiers) Object.keys(t.tiers.line).forEach(function(lz){t.tiers.line[lz].setStyle(lineStyle);});
   });
   document.getElementById('map').classList.toggle('lite',lite);
