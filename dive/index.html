@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script>if(/[?&]bg=full\b/.test(location.search))document.documentElement.classList.add('bg-full')</script>
+<script>if(/[?&]bg=dark\b/.test(location.search))document.documentElement.classList.add('bg-dark')</script>
 <style>
 /* Dive Forecast — phone app for the daily San Diego shore-dive visibility forecast.
    "Color block" on midnight navy: the best dive gets a solid card in its rating colour
@@ -136,18 +136,24 @@ table.trend td,table.trend th{padding:8px 8px;vertical-align:middle;line-height:
 .foot{margin-top:28px;font-size:14px;color:var(--mute)}
 .load{padding:60px 0;text-align:center;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
-/* Abalone background. Default: shell across the top, fading into navy before the cards.
-   ?bg=full: a dark, blurred version fixed behind the whole page. */
-body::before{content:"";position:absolute;top:0;left:0;right:0;height:calc(210px + env(safe-area-inset-top));z-index:0;pointer-events:none;
-background:url(img/abalone-top.webp) center 40%/cover;
--webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
+/* Abalone background: full-strength shell fixed behind the whole page (stays put while scrolling).
+   ?bg=dark swaps in a dimmed, softened version. Text that sits straight on the shell gets a shadow;
+   tables and the day grid sit on dark glass panels so they stay readable. */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:0;pointer-events:none;
+background:#0b1b2b url(img/abalone-top.webp) center/cover}
+.bg-dark body::before{background-image:url(img/abalone-full.webp)}
 .wrap{position:relative;z-index:1}
-.top h1,#upd{text-shadow:0 1px 3px rgba(0,8,16,.85),0 0 14px rgba(0,8,16,.6)}
+.top h1,#upd,h2,.mute,.small,.trs,.foot,.camnow,.camkey,.hist figcaption,.grid .h,.grid .sp{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(0,8,16,.7)}
 #upd{color:#d6e1ec}
-.camlink{background:rgba(11,27,43,.55);border-color:rgba(238,243,248,.45)}
-.bg-full body::before{position:fixed;inset:0;height:auto;background:url(img/abalone-full.webp) center/cover;-webkit-mask-image:none;mask-image:none}
-.bg-full .tabs{background:rgba(11,27,43,.9)}
-.bg-full .hero,.bg-full .day,.bg-full details.all,.bg-full .al{box-shadow:0 2px 14px rgba(0,8,16,.35)}
+.camlink,.sort button:not([aria-pressed=true]),.more{background:rgba(11,27,43,.6);border-color:rgba(238,243,248,.4)}
+.tabs{background:rgba(11,27,43,.88);margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
+.tabs button:not([aria-selected=true]){background:rgba(11,27,43,.5)}
+.grid.areas,.scroll,.src,.wrap>#app>p.mute.small{background:rgba(8,20,32,.72);border-radius:14px}
+.grid.areas{padding:10px 8px}
+.scroll{padding:2px 6px}
+.src{padding:10px 12px 10px 30px}
+.wrap>#app>p.mute.small{padding:8px 12px}
+.hero,.day,details.all,.al,.wip{box-shadow:0 2px 16px rgba(0,8,16,.45)}
 </style>
 </head>
 <body>
