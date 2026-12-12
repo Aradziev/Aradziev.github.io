@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script>if(/[?&]bg=dark\b/.test(location.search))document.documentElement.classList.add('bg-dark')</script>
 <style>
 /* Dive Forecast — phone app for the daily San Diego shore-dive visibility forecast.
    "Color block" on midnight navy: the best dive gets a solid card in its rating colour
@@ -135,6 +136,25 @@ table.trend td,table.trend th{padding:8px 8px;vertical-align:middle;line-height:
 .foot{margin-top:28px;font-size:14px;color:var(--mute)}
 .load{padding:60px 0;text-align:center;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+/* Abalone background: full-strength shell fixed behind the whole page (stays put while scrolling).
+   ?bg=dark swaps in a dimmed, softened version. Text that sits straight on the shell gets a shadow;
+   tables and the day grid sit on dark glass panels so they stay readable. */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:0;pointer-events:none;
+background:#0b1b2b url(img/abalone-top.webp) center/cover}
+.bg-dark body::before{background-image:url(img/abalone-full.webp)}
+.wrap{position:relative;z-index:1}
+.top h1,#upd,h2,.mute,.small,.trs,.foot,.camnow,.camkey,.hist figcaption,.grid .h,.grid .sp{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(0,8,16,.7)}
+#upd{color:#d6e1ec}
+.camlink,.sort button:not([aria-pressed=true]),.more{background:rgba(11,27,43,.6);border-color:rgba(238,243,248,.4)}
+.tabs{background:rgba(11,27,43,.88);margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
+.tabs button:not([aria-selected=true]){background:rgba(11,27,43,.5)}
+.grid.areas,.scroll,.src,.wrap>#app>p.mute.small{background:rgba(8,20,32,.8);border-radius:14px}
+.grid.areas{padding:10px 8px}
+.scroll{padding:2px 6px}
+.src{padding:10px 12px 10px 30px}
+.wrap>#app>p.mute.small{padding:8px 12px}
+.hero.block{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.hero,.day,details.all,.al,.wip{box-shadow:0 2px 16px rgba(0,8,16,.45)}
 </style>
 </head>
 <body>
@@ -180,7 +200,7 @@ function render(){
     const v=snap(best.score),full=Math.floor(v);
     const pills=[0,1,2,3,4].map(i=>`<i class="${i<full?'on':(i===full&&v%1?'hf':'')}"></i>`).join('');
     const t=(best.best_time||'').match(/^(.*?)\s*(AM|PM)$/);
-    h=`<section class="hero block" style="background:${col(v)};--fg:${ink(v)}" aria-label="Best dive: ${esc(best.day)} at ${esc(best.spot)}, rated ${esc(fmtNum(best.score))} out of 5, ${esc(word(v))}">
+    h=`<section class="hero block" style="background:color-mix(in srgb,${col(v)} 75%,transparent);--fg:${ink(v)}" aria-label="Best dive: ${esc(best.day)} at ${esc(best.spot)}, rated ${esc(fmtNum(best.score))} out of 5, ${esc(word(v))}">
       <div class="lbl">Best dive this week</div>
       <div class="big"><div class="num${v%1?' half':''}">${esc(fmtNum(best.score))}</div><div style="padding-bottom:10px"><div class="word">${esc(word(v))}</div><div class="of">out of 5</div><div class="pills" aria-hidden="true">${pills}</div></div></div>
       <div class="where">${esc(best.day)} · ${esc(best.spot)}</div>
