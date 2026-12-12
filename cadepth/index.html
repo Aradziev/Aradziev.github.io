@@ -1059,11 +1059,20 @@ function getJSON(url){return fetch(url).then(function(r){if(!r.ok)throw new Erro
 function decodeGrid(b64){return new Promise(function(res){var im=new Image();im.onload=function(){var c=document.createElement('canvas');c.width=im.width;c.height=im.height;
   var x=c.getContext('2d');x.drawImage(im,0,0);var d=x.getImageData(0,0,im.width,im.height).data;var g=new Uint16Array(im.width*im.height);
   for(var i=0;i<g.length;i++)g[i]=d[i*4]*256+d[i*4+1];res(g);};im.onerror=function(){res(null);};im.src='data:image/png;base64,'+b64;});}
+// contour lines are stored compactly: [depth, lz, tz, maj, x0, y0, dx, dy, ...] in 1/100000 degree steps
+function unpackLines(k){
+  return k.map(function(r){
+    var c=[],x=0,y=0;
+    for(var i=4;i<r.length;i+=2){x+=r[i];y+=r[i+1];c.push([x/1e5,y/1e5]);}
+    return {type:'Feature',properties:{d:r[0],lz:r[1],tz:r[2],maj:r[3]},geometry:{type:'LineString',coordinates:c}};
+  });
+}
 function loadData(t){
   if(t.ready) return Promise.resolve();
-  if(!t.loading) t.loading=getJSON('t/'+t.id+'.json').then(function(j){
-    t.tiers=buildTiers(j.c);
-    t.labels=j.l.map(function(a){return {x:a[0],y:a[1],d:a[2],tz:a[3],maj:a[4]};});
+  if(!t.loading) t.loading=getJSON('t/'+t.id+'.json?v=2').then(function(j){
+    t.tiers=buildTiers(j.k?unpackLines(j.k):j.c);
+    var s=j.k?1e-5:1;
+    t.labels=j.l.map(function(a){return {x:a[0]*s,y:a[1]*s,d:a[2],tz:a[3],maj:a[4]};});
     return decodeGrid(j.g);
   }).then(function(g){t.grid=g;t.ready=true;sync();}).catch(function(){t.loading=null;});
   return t.loading;
@@ -1125,23 +1134,44 @@ var Mosaic=L.Layer.extend({
     ctx.globalAlpha=1;
   },
   _later:function(){if(!this._raf&&this._c){var s=this;this._raf=requestAnimationFrame(function(){s._draw();});}},
+  // put(): add an image, or swap it for another resolution. The old picture stays on screen until the new one
+  // is decoded, so changing resolution while zooming never flashes empty water.
   put:function(layer,key,url,bounds){
-    var items=this._layers[layer].items;if(items[key]) return;
-    var it=items[key]={b:bounds,img:new Image(),ok:false},s=this;
-    it.img.onload=function(){if(items[key]===it){it.ok=true;s._later();}};
-    it.img.src=url;
+    var items=this._layers[layer].items,cur=items[key],s=this;
+    if(cur&&(cur.url===url||(cur.next&&cur.next.url===url))) return;
+    var nx={b:bounds,url:url,img:new Image(),ok:false};
+    nx.img.decoding='async';
+    var ready=function(){
+      var c=items[key];if(!c) return;
+      if(c===nx){nx.ok=true;}
+      else if(c.next===nx){nx.ok=true;items[key]=nx;}
+      else return;
+      s._later();
+    };
+    nx.img.onload=function(){ // decode off the main thread first so drawing the big tile doesn't freeze a pan
+      if(nx.img.decode) nx.img.decode().then(ready,ready); else ready();
+    };
+    if(cur&&cur.ok){cur.next=nx;} else {items[key]=nx;}
+    nx.img.src=url;
   },
-  drop:function(layer,key){var items=this._layers[layer].items;if(items[key]){items[key].img.onload=null;delete items[key];this._later();}},
+  drop:function(layer,key){var items=this._layers[layer].items,it=items[key];if(it){it.img.onload=null;if(it.next)it.next.img.onload=null;delete items[key];this._later();}},
   setHidden:function(layer,h){this._layers[layer].hidden=h;this._later();}
 });
 var landMosaic=new Mosaic('land',[{name:'land',alpha:1}]).addTo(map);
 var depthMosaic=new Mosaic('depth',[{name:'deep',alpha:1},{name:'lo',alpha:0.94},{name:'ov',alpha:0.94}]).addTo(map);
+// the 0-130 ft color tiles come in three sizes (2250, 1125, 562 px); use the smallest that is still sharp on this screen
+function ovSuffix(){
+  var need=256*Math.pow(2,map.getZoom())*TS/360*Math.min(window.devicePixelRatio||1,2);
+  return need<=562*1.15?'_4':(need<=1125*1.15?'_2':'');
+}
 function showImages(t,on){
-  if(on&&!t.imgs){
-    t.imgs=true;
-    landMosaic.put('land',t.id,'t/'+t.id+'l.png',t.b);
-    if(t.dp) depthMosaic.put('deep',t.id,'t/'+t.id+'d.png',t.b);
-    if(t.ov) depthMosaic.put('ov',t.id,'t/'+t.id+'.png',t.b);
+  if(on){
+    if(!t.imgs){
+      t.imgs=true;
+      landMosaic.put('land',t.id,'t/'+t.id+'l.png',t.b);
+      if(t.dp) depthMosaic.put('deep',t.id,'t/'+t.id+'d.webp',t.b);
+    }
+    if(t.ov) depthMosaic.put('ov',t.id,'t/'+t.id+ovSuffix()+'.webp',t.b);
   } else if(!on&&t.imgs){
     landMosaic.drop('land',t.id);depthMosaic.drop('deep',t.id);depthMosaic.drop('ov',t.id);t.imgs=null;
   }
@@ -1149,7 +1179,7 @@ function showImages(t,on){
 // lighter version of the 0-130 ft colors, shown from zoom 8 so the shallows look the same everywhere
 var LOZ=8;
 function showLo(t,on){
-  if(on&&!t.sLo&&t.ov){t.sLo=true;depthMosaic.put('lo',t.id,'t/'+t.id+'s.png',t.b);}
+  if(on&&!t.sLo&&t.ov){t.sLo=true;depthMosaic.put('lo',t.id,'t/'+t.id+'s.webp',t.b);}
   else if(!on&&t.sLo){depthMosaic.drop('lo',t.id);t.sLo=null;}
 }
 function syncTileContours(t,vis){
@@ -1421,8 +1451,7 @@ var sel=document.getElementById('jump');
 sel.innerHTML='<option value="">Jump to…</option>'+AREAS.map(function(a,i){return '<option value="'+i+'">'+a[0]+'</option>';}).join('');
 sel.addEventListener('change',function(){var a=AREAS[+sel.value];if(a)map.setView([a[1],a[2]],a[3]);sel.value='';});
 
-map.on('zoomend',sync);
-map.on('moveend',sync);
+map.on('moveend',sync);   // also fires after every zoom, so one listener is enough (was running twice per zoom)
 
 // ---- load with progress ----
 function setProg(p,msg){document.getElementById('lfill').style.width=Math.round(p*100)+'%';
