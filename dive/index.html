@@ -73,7 +73,7 @@ details.all .tag{margin-left:6px;margin-top:0}
 .tabs button{flex:1;min-height:48px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:700 15px Manrope,sans-serif;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 button:focus-visible{outline:3px solid var(--link);outline-offset:2px}
-.sort{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.sort{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:12px 0 12px;scrollbar-width:none}
 .sort::-webkit-scrollbar{display:none}
 .sort>span{flex:none;margin-right:2px}
 .sort button{flex:none;min-height:36px;padding:0 13px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:600 14px Manrope,sans-serif;cursor:pointer;white-space:nowrap}
@@ -264,7 +264,7 @@ ${sum?`<p class="trs">${sum}</p>`:''}
   if(!SORTS[sortBy])sortBy='best';
   const full=sortBy!=='best';
   const list=full?ranks.slice().sort(SORTS[sortBy].f):ranks.slice(0,3);
-  if(ranks.length>1)h+=`<div class="sort" role="group" aria-label="Sort beaches"><span class="mute small">Sort</span>${Object.entries(SORTS).map(([k,o])=>`<button data-sort="${k}" aria-pressed="${k===sortBy}">${esc(o.label)}</button>`).join('')}</div>`;
+  if(ranks.length>1)h+=`<div class="sort" role="group" aria-label="Sort beaches">${Object.entries(SORTS).map(([k,o])=>`<button data-sort="${k}" aria-pressed="${k===sortBy}">${esc(o.label)}</button>`).join('')}</div>`;
   h+=`<div class="days">${list.length?list.map(r=>`<article class="day">
     <div class="dh"><div class="badge" style="background:${col(r.score)};color:${ink(r.score)}">${esc(fmtNum(r.score))}<small>/5</small></div>
     <div class="t"><div class="d">${rankOf.has(r)?`<span class="rk">#${rankOf.get(r)}</span> `:''}${esc(name(r))}</div>${full&&r.area?`<div class="mute small">${esc(r.area)}</div>`:''}<div class="v">${esc(r.vis_ft)} ft visibility<span class="pill ${esc(r.surge)}">${esc(r.surge)} surge</span></div>${tag(r)}</div></div>
