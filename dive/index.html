@@ -153,6 +153,7 @@ background:#0b1b2b url(img/abalone-top.webp) center/cover}
 .scroll{padding:2px 6px}
 .src{padding:10px 12px 10px 30px}
 .wrap>#app>p.mute.small{padding:8px 12px}
+.hero.block{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 .hero,.day,details.all,.al,.wip{box-shadow:0 2px 16px rgba(0,8,16,.45)}
 </style>
 </head>
@@ -199,7 +200,7 @@ function render(){
     const v=snap(best.score),full=Math.floor(v);
     const pills=[0,1,2,3,4].map(i=>`<i class="${i<full?'on':(i===full&&v%1?'hf':'')}"></i>`).join('');
     const t=(best.best_time||'').match(/^(.*?)\s*(AM|PM)$/);
-    h=`<section class="hero block" style="background:${col(v)};--fg:${ink(v)}" aria-label="Best dive: ${esc(best.day)} at ${esc(best.spot)}, rated ${esc(fmtNum(best.score))} out of 5, ${esc(word(v))}">
+    h=`<section class="hero block" style="background:color-mix(in srgb,${col(v)} 75%,transparent);--fg:${ink(v)}" aria-label="Best dive: ${esc(best.day)} at ${esc(best.spot)}, rated ${esc(fmtNum(best.score))} out of 5, ${esc(word(v))}">
       <div class="lbl">Best dive this week</div>
       <div class="big"><div class="num${v%1?' half':''}">${esc(fmtNum(best.score))}</div><div style="padding-bottom:10px"><div class="word">${esc(word(v))}</div><div class="of">out of 5</div><div class="pills" aria-hidden="true">${pills}</div></div></div>
       <div class="where">${esc(best.day)} · ${esc(best.spot)}</div>
