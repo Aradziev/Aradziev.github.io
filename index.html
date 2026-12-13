@@ -38,6 +38,18 @@ a.app p{margin:4px 0 0;color:var(--mute);font-size:16px}
 #keyMsg{flex-basis:100%;margin:0;font-size:14px}
 @media(max-width:420px){a.app{grid-template-columns:56px 1fr;gap:12px;padding:14px}a.app img{width:56px;height:56px;border-radius:13px}}
 @media (prefers-reduced-motion:reduce){a.app{transition:none}}
+/* La Jolla dusk background, fixed behind the page (like Dive Forecast's abalone).
+   Tall image on phones, 21:9 image on wide screens. Extra space at the bottom lets
+   the cards scroll away so the whole photo can be seen clearly. */
+:root{color-scheme:dark;--card:rgba(8,20,32,.72);--line:rgba(234,243,249,.16)}
+body{background:#0b1b2b}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:0;pointer-events:none;background:#0b1b2b url(img/home-tall.webp) center/cover}
+@media (min-aspect-ratio:1/1){body::before{background-image:url(img/home-wide.webp)}}
+main{position:relative;z-index:1;padding-bottom:100svh}
+a.app{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 2px 16px rgba(0,8,16,.45)}
+h1,.lede,.how,.key{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(0,8,16,.7)}
+.lede,.how{color:#d6e1ec}
+.how{border-top-color:rgba(234,243,249,.25)}
 </style>
 </head>
 <body>
