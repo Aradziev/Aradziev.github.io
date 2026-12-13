@@ -81,6 +81,19 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--rest);outline-o
 .note{font-size:13px;color:var(--muted);line-height:1.5;border-left:3px solid var(--hold);padding-left:12px}
 .note b{color:var(--fg)}
 @media (prefers-reduced-motion:reduce){#arc{transition:none}}
+/* Underwater background, fixed behind the page: tall image on phones, 21:9 on wide screens.
+   Always dark so text reads on the water; panels are frosted dark glass. */
+:root,:root[data-theme]{--bg:#071419;--panel:rgba(6,20,28,.72);--fg:#e4eef1;--muted:#a9c0c9;--line:rgba(228,238,241,.16);
+  --rest:#4fb3bf;--hold:#ff7a4d;--done:#5d7a85;color-scheme:dark}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:0;pointer-events:none;background:#071419 url(img/bg-tall.webp) center/cover}
+@media (min-aspect-ratio:1/1){body::before{background-image:url(img/bg-wide.webp)}}
+.wrap{position:relative;z-index:1}
+.maxbox,.tabs,.ladder,.controls button:not(#go),.pill{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.maxbox,.tabs,.ladder{box-shadow:0 2px 16px rgba(0,8,16,.45)}
+.stepper button,.stepper input{background:rgba(7,20,25,.6)}
+.dial{background:radial-gradient(closest-side,rgba(4,14,20,.62),rgba(4,14,20,.45) 88%,transparent 100%);border-radius:50%}
+h1,.wake,.total,.note,.lock{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(0,8,16,.7)}
+.note{background:rgba(6,20,28,.6);padding:10px 12px;border-radius:0 10px 10px 0}
 </style>
 </head>
 <body>
