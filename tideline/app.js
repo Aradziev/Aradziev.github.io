@@ -273,13 +273,33 @@ function skyAt(t) {
   const out = {};
   for (const k of ["top", "mid", "bot"]) { const c = mix(mix(SKY.night[k], SKY.day[k], day), SKY.dusk[k], dusk * (k === "bot" ? 0.85 : 0.6)); out[k] = css(c); out[k + "A"] = cssA(c, 0.5); out[k + "B"] = cssA(c, 0.2); }
   out.dim = css(mix(hex("#8aa6b1"), hex("#e3f0f6"), day * 0.8));
+  out.day = day; out.dusk = dusk;
   return out;
 }
 let lastSky = "";
 const appEl = document.querySelector(".app"), themeMeta = document.querySelector('meta[name="theme-color"]');
+// Photo sky: night underneath, day faded in by daylight, sunrise/sunset faded in around the sun's crossing
+const SKY_IMG = { night: "img/sky-night.webp", day: "img/sky-day.webp", dusk: "img/sky-dusk.webp" };
+for (const k in SKY_IMG) { const im = new Image(); im.onload = () => { lastSky = ""; draw(); }; im.src = SKY_IMG[k]; SKY_IMG[k] = im; }
+const skyc = document.getElementById("skyc"), sctx = skyc.getContext("2d");
+function cover(c, im, w, h, a) {
+  if (!a || !im.complete || !im.naturalWidth) return;
+  const sc = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * sc, dh = im.naturalHeight * sc;
+  c.globalAlpha = Math.min(a, 1); c.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh); c.globalAlpha = 1;
+}
+function paintSky(sky) {
+  const r = Math.min(window.devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
+  if (skyc.width !== Math.round(w * r) || skyc.height !== Math.round(h * r)) { skyc.width = Math.round(w * r); skyc.height = Math.round(h * r); }
+  sctx.setTransform(r, 0, 0, r, 0, 0);
+  sctx.fillStyle = sky.top; sctx.fillRect(0, 0, w, h);
+  cover(sctx, SKY_IMG.night, w, h, 1);
+  cover(sctx, SKY_IMG.day, w, h, sky.day);
+  cover(sctx, SKY_IMG.dusk, w, h, sky.dusk * 0.95);
+}
+addEventListener("resize", () => { lastSky = ""; });
 function paintPage(sky) {
-  const key = sky.top + sky.mid; if (key === lastSky) return; lastSky = key;
-  appEl.style.background = `linear-gradient(to bottom, ${sky.topA}, ${sky.midA})`; // see-through tint over the tidepool photo
+  const key = sky.top + sky.mid + innerWidth + "x" + innerHeight; if (key === lastSky) return; lastSky = key;
+  paintSky(sky);
   document.documentElement.style.setProperty("--ink-dim", sky.dim);
   document.body.style.background = sky.top;
   if (themeMeta) themeMeta.setAttribute("content", sky.top);
@@ -326,8 +346,6 @@ function draw(forceReadout) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
   const t0 = center - (W / 2) / pxPerMs, t1 = center + (W / 2) / pxPerMs, ds = days(t0, t1);
   const sky = skyAt(center);
-  const sg = ctx.createLinearGradient(0, 0, 0, H); sg.addColorStop(0, sky.midB); sg.addColorStop(1, sky.botB);
-  ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
   paintPage(sky);
   if (yRange) { ctx.strokeStyle = "rgba(231,241,244,0.10)"; ctx.setLineDash([2, 5]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, yOf(0)); ctx.lineTo(W, yOf(0)); ctx.stroke(); ctx.setLineDash([]); }
 
@@ -357,6 +375,7 @@ function draw(forceReadout) {
   ctx.setLineDash([]); ctx.restore();
   ctx.save(); ctx.shadowColor = "rgba(2,10,16,0.6)"; ctx.shadowBlur = 6; ctx.strokeStyle = "rgba(215,245,255,0.95)"; ctx.lineWidth = 2.5; ctx.stroke(crest); ctx.restore();
 
+  ctx.save(); ctx.shadowColor = "rgba(2,10,16,0.85)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 1; // labels stay readable over clouds and stars
   ctx.font = "500 12px " + MONO; ctx.fillStyle = "rgba(231,241,244,0.85)"; ctx.textAlign = "left";
   for (const d of ds) ctx.fillText(fmtDay.format(d + 12 * HOUR).toUpperCase(), xOf(d) + 8, H - 14);
   for (const d of ds) { const s = sunTimes(d); if (s.polar) continue; for (const [t, up] of [[s.rise, true], [s.set, false]]) { const x = xOf(t), h = heightAt(t); if (x > -20 && x < W + 20 && !Number.isNaN(h)) sunGlyph(x, yOf(h) - 2, up); } }
@@ -370,6 +389,7 @@ function draw(forceReadout) {
     else { ctx.fillStyle = e.h < 0 ? "#ffc861" : "#e7f1f4"; ctx.font = "500 14px " + MONO; ctx.fillText(ft, x, y + 26); ctx.fillStyle = "rgba(231,241,244,0.7)"; ctx.font = "400 12px " + MONO; ctx.fillText(tm, x, y + 42); }
     ctx.globalAlpha = 1;
   }
+  ctx.restore();
 
   const cx = W / 2, ch = heightAt(center);
   ctx.strokeStyle = "rgba(255,200,97,0.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
