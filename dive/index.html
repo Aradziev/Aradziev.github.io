@@ -230,7 +230,7 @@ function render(){
   const T=D.trend;
   if(T&&(T.days||[]).length){
     const tdays=T.days.filter(x=>x.date>=today);
-    const OV=T.basis==='overall',same1=(a,b)=>Math.round((a-b)*10)===0;
+    const OV=T.basis==='overall';
     const lbl=r=>r?new Date(r+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'numeric',day:'numeric'}):'';
     const dayBefore=r=>{const d=new Date(r+'T12:00:00');d.setDate(d.getDate()-1);return d.toISOString().slice(0,10)};
     const prevName=T.prev_run===dayBefore(T.latest_run)?'yesterday':lbl(T.prev_run);
@@ -241,17 +241,8 @@ function render(){
       if(d===0)return '<span class="chg eq">Same</span>';
       return `<span class="chg ${d>0?'up':'dn'}">${d>0?'▲ ':'▼ '}${esc(OV?fmt1(Math.abs(d)):fmtNum(Math.abs(d)))}</span>`;
     };
-    const ups=tdays.filter(x=>x.prev!=null&&!same1(x.now,x.prev)&&x.now>x.prev),dns=tdays.filter(x=>x.prev!=null&&!same1(x.now,x.prev)&&x.now<x.prev),same=tdays.filter(x=>x.prev!=null&&same1(x.now,x.prev));
-    const list=a=>a.map(short).join(', ');
-    const parts=[];
-    if(ups.length)parts.push(`better ${list(ups)}`);
-    if(dns.length)parts.push(`worse ${list(dns)}`);
-    if(!parts.length&&same.length)parts.push('no change');
-    const sum=parts.length?`Since ${prevName}: ${parts.join(' · ')}`:'';
     if(tdays.length)h+=`<h2>Is the outlook improving?</h2>
-<p class="mute small" style="margin:-6px 0 8px">${OV?'Overall rating (all beaches averaged)':'Top beach rating'} vs earlier forecasts for the same day.</p>
-${sum?`<p class="trs">${sum}</p>`:''}
-<div class="scroll"><table class="trend"><thead><tr><th>Day</th><th>${OV?'Overall':'Now'}</th><th>vs ${esc(prevName)}</th>${T.older_run?`<th>vs ${esc(lbl(T.older_run).replace(/^\w+,?\s*/,''))}</th>`:''}</tr></thead><tbody>${tdays.map(x=>`<tr><td><b>${esc(x.day)}</b></td><td><span class="tchip" style="background:${col(x.now)};color:${ink(x.now)}">${esc(OV?fmt1(x.now):fmtNum(x.now))}</span>${OV?'':`<br><span class="tspot">${esc(x.short||x.spot||'')}</span>`}</td><td>${cmp(x.now,x.prev)}</td>${T.older_run?`<td>${cmp(x.now,x.older)}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
+<div class="scroll"><table class="trend"><thead><tr><th>Day</th><th>${OV?'Overall':'Now'}</th><th>vs ${esc(prevName)}</th></tr></thead><tbody>${tdays.map(x=>`<tr><td><b>${esc(x.day)}</b></td><td><span class="tchip" style="background:${col(x.now)};color:${ink(x.now)}">${esc(OV?fmt1(x.now):fmtNum(x.now))}</span>${OV?'':`<br><span class="tspot">${esc(x.short||x.spot||'')}</span>`}</td><td>${cmp(x.now,x.prev)}</td></tr>`).join('')}</tbody></table></div>`;
   }
   h+=`<div class="tabs" role="tablist">${days.map(d=>`<button role="tab" data-day="${esc(d)}" aria-selected="${d===selDate}"><span>${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}</span><small>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</small></button>`).join('')}</div>`;
   const ranks=selDate?ranked(selDate):[];
