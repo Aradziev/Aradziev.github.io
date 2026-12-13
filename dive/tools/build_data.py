@@ -88,9 +88,14 @@ if new_files:
         print("could not git-add the new cam frames:", e)
 print(f"pier cam: {len(new_files)} new frame(s) saved and staged in dive/cam (commit them with forecast.json)")
 
-# Forecast trend: for each upcoming day, the best beach rating in this run vs what the previous run
-# and a run about 3 days earlier forecast for that same day (best over all beaches, so it still
-# compares across the Dec 6 switch from zones to beaches).
+# Forecast trend: for each upcoming day, the overall coast rating in this run (the average of every
+# beach we check, to one decimal) vs what the previous run and a run about 3 days earlier forecast
+# for that same day. The day's top beach is kept too, for context.
+def overall(rows):
+    by_spot = {r.get("spot_id") or r.get("spot"): r for r in rows}  # one score per beach (a rerun replaces it)
+    sc = [float(r["score"]) for r in by_spot.values() if isinstance(r.get("score"), (int, float))]
+    return round(sum(sc) / len(sc), 1) if sc else None
+
 def trend_block():
     outlook_rows = load("outlook.json", [])
     runs = sorted({r.get("run_date") for r in flog if r.get("run_date")})
@@ -100,6 +105,8 @@ def trend_block():
     prev = runs[-2]
     ld = dt.date.fromisoformat(latest)
     older = next((r for r in reversed(runs[:-1]) if (ld - dt.date.fromisoformat(r)).days >= 3), None)
+    def avg(run, date):
+        return overall([r for r in flog if r.get("run_date") == run and r.get("date") == date]) if run else None
     def best(run, date):
         rows = [r for r in flog if r.get("run_date") == run and r.get("date") == date and isinstance(r.get("score"), (int, float))]
         if not rows:
@@ -108,15 +115,16 @@ def trend_block():
         return b["score"], b.get("spot")
     days = []
     for date in sorted({r["date"] for r in flog if r.get("run_date") == latest and r.get("date", "") >= latest}):
-        now, spot = best(latest, date)
+        now = avg(latest, date)
+        top, spot = best(latest, date)
         if now is None:
             continue
-        p, _ = best(prev, date)
-        o, _ = best(older, date) if older else (None, None)
+        p = avg(prev, date)
+        o = avg(older, date)
         day = next((r.get("day") for r in flog if r.get("run_date") == latest and r.get("date") == date), date)
         short = next((r.get("short") for r in outlook_rows if r.get("date") == date and r.get("spot") == spot), None)
-        days.append({"date": date, "day": day, "now": now, "spot": spot, "short": short, "prev": p, "older": o})
-    return {"latest_run": latest, "prev_run": prev, "older_run": older, "days": days}
+        days.append({"date": date, "day": day, "now": now, "top": top, "spot": spot, "short": short, "prev": p, "older": o})
+    return {"basis": "overall", "latest_run": latest, "prev_run": prev, "older_run": older, "days": days}
 
 data = {
     "generated_at": summary.get("generated_at") or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
