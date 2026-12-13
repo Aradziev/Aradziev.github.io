@@ -87,6 +87,18 @@ input.tdisp{-webkit-background-clip:border-box;background:transparent;color:var(
 .fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .fig text{font:400 12px var(--sans);fill:var(--mute)}
 .legend{font-size:13px;color:var(--mute);margin-top:8px}
+.cbar{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;margin-bottom:10px}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;background:rgba(0,0,0,.2)}
+.seg button{min-height:36px;padding:0 13px;border:0;background:transparent;color:var(--mute);font-size:14px}
+.seg button[aria-pressed=true]{background:linear-gradient(180deg,#e2c27e,#c49c52);color:#1a1408;font-weight:600}
+.pan{display:flex;align-items:center;gap:2px;color:var(--ink);font-size:14px;white-space:nowrap}
+.pan button{min-height:36px;width:36px;padding:0;font-size:22px;line-height:1;color:var(--goldhi)}
+.pan button:disabled{opacity:.25}
+.fig>svg{touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.fig .ax{font-size:11px}
+.tip{position:absolute;top:6px;pointer-events:none;background:rgba(14,11,7,.94);border:1px solid var(--gold-dk);border-radius:10px;padding:7px 10px;font-size:13px;line-height:1.35;color:var(--mute);white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.tip b{display:block;font:400 22px/1.1 var(--serif);color:var(--goldhi)}
+.legend .up{color:var(--goldhi)}
 .tools{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px}
 .tools input{flex:1 1 220px}.tools select{flex:0 1 140px}
 .log{display:grid;gap:0}
@@ -167,8 +179,14 @@ input.tdisp{-webkit-background-clip:border-box;background:transparent;color:var(
 <div class="band">
   <h2>Progress</h2>
   <div class="stats" id="stats"></div>
-  <div class="card"><div class="fig" id="fig"><svg id="chart" role="img" aria-label="Estimated one-rep max by workout"></svg></div>
-  <div class="legend">Line: estimated 1-rep max from each day's best bench set (Epley formula). Dots: heaviest weight you moved that day.</div></div>
+  <div class="card">
+    <div class="cbar">
+      <div class="seg" id="rng" role="group" aria-label="Time range"><button type="button" data-m="1">1M</button><button type="button" data-m="3">3M</button><button type="button" data-m="6">6M</button><button type="button" data-m="12">1Y</button><button type="button" data-m="0">All</button></div>
+      <div class="pan"><button type="button" class="ghost" id="prev" aria-label="Earlier">‹</button><span id="span"></span><button type="button" class="ghost" id="next" aria-label="Later">›</button></div>
+    </div>
+    <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Estimated one-rep max over time"></svg><div class="tip" id="tip" hidden></div></div>
+    <div class="legend" id="legend"></div>
+  </div>
 </div>
 
 <div class="band">
@@ -344,22 +362,112 @@ function renderStats(){
   const cell=(n,t)=>`<div class="card stat"><div class="num">${n}</div><small>${t}</small></div>`;
   $('stats').innerHTML=cell(Math.round(best.b)+' lb','Best estimated 1RM · '+esc(fmtDate(best.w.date)))+cell(esc(heavy.top)+' lb','Heaviest bench · '+esc(fmtDate(heavy.w.date)))+cell(workouts.length,'Workouts logged since '+esc(fmtDate(workouts[workouts.length-1].date)))+cell(daysAgo===0?'Today':daysAgo+'d','Since last workout');
 }
-const svg=$('chart');
+/* Progress chart: shows one time window at a time (1M/3M/6M/1Y/All), drag or use ‹ › to move through history,
+   tap or hover for a point's numbers. Long windows plot the best of each week/month so the line stays readable. */
+const svg=$('chart'),DAY=864e5;
+const MS=d=>new Date(d+'T12:00:00').getTime();
+const addMonths=(t,n)=>{const d=new Date(t);d.setMonth(d.getMonth()+n);return d.getTime()};
+const mFmt=(t,o)=>new Date(t).toLocaleDateString(undefined,o);
+let rng=store.get('bench-range',3), winEnd=null, vis=[], geo=null, hold=null;
+function allPts(){return workouts.map(w=>({d:MS(w.date),date:w.date,...dayBest(w)})).filter(p=>p.b).reverse()}
+function bucket(pts,mode){ // best estimated 1RM per week (Mon start) or per month
+  const out=new Map();
+  for(const p of pts){const d=new Date(p.d);let k;
+    if(mode==='w'){d.setDate(d.getDate()-((d.getDay()+6)%7));d.setHours(12,0,0,0);k=d.getTime()}else k=new Date(d.getFullYear(),d.getMonth(),15,12).getTime();
+    const o=out.get(k);if(!o)out.set(k,{d:k,b:p.b,top:p.top,n:1,date:p.date,start:mode==='w'?k:new Date(d.getFullYear(),d.getMonth(),1).getTime()});else{o.n++;if(p.b>o.b){o.b=p.b;o.date=p.date}o.top=Math.max(o.top,p.top)}}
+  return [...out.values()].sort((a,b)=>a.d-b.d);
+}
+function bounds(pts){
+  const first=pts[0].d,last=Math.max(pts[pts.length-1].d,MS(today()));
+  if(!rng)return{x0:first-DAY,x1:last+DAY,first,last};
+  let x1=winEnd??last; x1=Math.min(x1,last); let x0=addMonths(x1,-rng);
+  if(x0<first-DAY*3){x0=first-DAY*3;x1=Math.min(addMonths(x0,rng),last)}
+  winEnd=x1===last?null:x1; return{x0,x1,first,last};
+}
+function ticks(x0,x1,px){
+  const out=[],span=x1-x0;
+  if(span<=50*DAY){const d=new Date(x0);d.setDate(d.getDate()+((8-d.getDay())%7));d.setHours(12,0,0,0);
+    const step=px/(span/(7*DAY))<56?14:7;
+    for(let t=d.getTime();t<=x1;t+=step*DAY)out.push({t,lbl:mFmt(t,{month:'short',day:'numeric'})});return out}
+  const months=span/(30.4*DAY),each=[1,2,3,6,12].find(k=>px/(months/k)>=52)||12;
+  const s=new Date(x0);s.setDate(1);s.setHours(0,0,0,0);
+  for(let d=s;d.getTime()<=x1;d=new Date(d.getFullYear(),d.getMonth()+1,1)){
+    const t=d.getTime();if(t<x0||d.getMonth()%each)continue;
+    out.push({t,yr:d.getMonth()===0,lbl:d.getMonth()===0?String(d.getFullYear()):mFmt(t,{month:'short'})})}
+  return out;
+}
 function drawChart(){
   const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
-  const pts=workouts.map(w=>({d:new Date(w.date+'T12:00:00').getTime(),date:w.date,...dayBest(w)})).filter(p=>p.b).reverse();
-  if(pts.length<2){svg.innerHTML='';return}
-  const m={l:44,r:12,t:12,b:28},x0=pts[0].d,x1=pts[pts.length-1].d;
-  const lo=Math.floor((Math.min(...pts.map(p=>Math.min(p.b,p.top)))-10)/20)*20,hi=Math.ceil((Math.max(...pts.map(p=>p.b))+5)/20)*20;
-  const X=t=>m.l+(t-x0)/(x1-x0||1)*(W-m.l-m.r),Y=v=>m.t+(1-(v-lo)/(hi-lo))*(H-m.t-m.b);
-  let g='';for(let v=lo;v<=hi;v+=20)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
-  const y0=new Date(x0).getFullYear(),y1=new Date(x1).getFullYear();
-  for(let y=y0;y<=y1+1;y++)for(const mo of (W<520?[0]:[0,6])){const t=new Date(y,mo,1).getTime();if(t<x0||t>x1)continue;g+=`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line)" stroke-dasharray="${mo?'2 4':''}"/><text x="${X(t)+4}" y="${H-8}">${mo?'Jul':y}</text>`}
-  const line=pts.map((p,i)=>(i?'L':'M')+X(p.d).toFixed(1)+','+Y(p.b).toFixed(1)).join('');
-  const dots=pts.map(p=>`<circle cx="${X(p.d).toFixed(1)}" cy="${Y(p.top).toFixed(1)}" r="2.6" fill="var(--steel)" opacity=".45"><title>${esc(p.date)}: heaviest ${p.top} lb</title></circle>`).join('');
-  const hits=pts.map(p=>`<circle cx="${X(p.d).toFixed(1)}" cy="${Y(p.b).toFixed(1)}" r="3.2" fill="var(--red)"><title>${esc(p.date)}: est. 1RM ${Math.round(p.b)} lb</title></circle>`).join('');
-  svg.innerHTML=g+dots+`<path d="${line}" fill="none" stroke="var(--red)" stroke-width="2" stroke-linejoin="round"/>`+hits;
+  document.querySelectorAll('#rng button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===rng));
+  const raw=allPts();
+  if(raw.length<2){svg.innerHTML='';$('span').textContent='';$('legend').textContent='Log a couple of workouts to see your progress here.';$('prev').disabled=$('next').disabled=true;return}
+  const {x0,x1,first,last}=bounds(raw);
+  const mode=!rng?(x1-x0>500*DAY?'m':'w'):rng>=12?'w':'d';
+  const series=mode==='d'?raw:bucket(raw,mode);
+  const inWin=p=>p.d>=x0&&p.d<=x1;
+  vis=series.filter(inWin);const rawVis=raw.filter(inWin);
+  // keep one point beyond each edge so the line runs off the chart instead of stopping short
+  const iA=series.findIndex(inWin),iB=series.length-1-[...series].reverse().findIndex(inWin);
+  const lineP=iA<0?[]:series.slice(Math.max(0,iA-1),iB+2);
+  const showTop=mode==='d';
+  const vals=(vis.length?vis:lineP).flatMap(p=>showTop?[p.b,p.top]:[p.b]).concat(mode==='d'?[]:rawVis.map(p=>p.b));
+  let lo=Math.min(...vals),hi=Math.max(...vals);if(!isFinite(lo)){lo=100;hi=300}
+  const gs=hi-lo<=50?5:hi-lo<=120?10:hi-lo<=300?20:50;
+  lo=Math.floor((lo-gs*.6)/gs)*gs;hi=Math.ceil((hi+gs*.6)/gs)*gs;
+  const m={l:40,r:10,t:14,b:26},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  const X=t=>m.l+(t-x0)/(x1-x0)*pw,Y=v=>m.t+(1-(v-lo)/(hi-lo))*ph;
+  geo={X,Y,m,W,H,x0,x1,pw,mode};
+  let g='';
+  const yStep=gs*Math.max(1,Math.ceil(26/(ph/((hi-lo)/gs))));
+  for(let v=lo;v<=hi;v+=gs){const lab=(v-lo)%yStep===0;g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line${lab?'':'2'})"/>`+(lab?`<text class="ax" x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`:'')}
+  for(const k of ticks(x0,x1,pw)){const x=X(k.t);g+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line${k.yr?'':'2'})"/><text class="ax" x="${x}" y="${H-8}" text-anchor="middle"${k.yr?' style="fill:var(--ink)"':''}>${esc(k.lbl)}</text>`}
+  const clip=`<clipPath id="pc"><rect x="${m.l}" y="0" width="${pw}" height="${H}"/></clipPath>`;
+  const line=lineP.map((p,i)=>(i?'L':'M')+X(p.d).toFixed(1)+','+Y(p.b).toFixed(1)).join('');
+  const r=Math.max(2.5,Math.min(4.5,pw/Math.max(1,vis.length)/3));
+  let marks='';
+  if(showTop)marks+=vis.map(p=>`<circle cx="${X(p.d).toFixed(1)}" cy="${Y(p.top).toFixed(1)}" r="${(r*.8).toFixed(1)}" fill="var(--steel)" opacity=".5"/>`).join('');
+  else marks+=rawVis.map(p=>`<circle cx="${X(p.d).toFixed(1)}" cy="${Y(p.b).toFixed(1)}" r="2" fill="var(--steel)" opacity=".28"/>`).join('');
+  marks+=`<path d="${line}" fill="none" stroke="var(--gold)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  marks+=vis.map(p=>`<circle cx="${X(p.d).toFixed(1)}" cy="${Y(p.b).toFixed(1)}" r="${r.toFixed(1)}" fill="var(--gold)" stroke="#16120c" stroke-width="1.2"/>`).join('');
+  svg.innerHTML=`<defs>${clip}</defs>${g}<g clip-path="url(#pc)">${marks}</g><g id="hl"></g>`;
+  // header + legend
+  const sameYr=new Date(x0).getFullYear()===new Date(x1).getFullYear();
+  const f=t=>mFmt(t,{month:'short',day:'numeric',...(sameYr?{}:{year:'numeric'})});
+  $('span').textContent=f(Math.max(x0,first))+' – '+f(winEnd?x1:Math.min(x1,MS(today())))+(sameYr?', '+new Date(x1).getFullYear():'');
+  $('prev').disabled=!rng||x0<=first-DAY*2;$('next').disabled=!rng||!winEnd;
+  const what=mode==='d'?"Line: estimated 1-rep max from each day's best bench set (Epley). Faint dots: heaviest weight that day.":`Line: best estimated 1-rep max each ${mode==='w'?'week':'month'}. Faint dots: individual workouts.`;
+  let ch='';if(vis.length>1){const dlt=Math.round(vis[vis.length-1].b-vis[0].b);ch=` <span class="${dlt>0?'up':''}">${dlt>0?'+':''}${dlt} lb</span> over this view.`}
+  $('legend').innerHTML=esc(what)+ch+(rng?' Drag the chart or use ‹ › to look back.':'');
+  if(hold)showTip(hold,true);else $('tip').hidden=true;
 }
+function showTip(p,keep){
+  if(!geo||!vis.includes(p)){$('tip').hidden=true;$('hl').innerHTML='';hold=null;return}
+  const {X,Y,m,H,W,mode}=geo,x=X(p.d);
+  $('hl').innerHTML=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H-m.b}" stroke="var(--gold)" stroke-opacity=".5" stroke-dasharray="3 3"/><circle cx="${x}" cy="${Y(p.b)}" r="6.5" fill="none" stroke="var(--goldhi)" stroke-width="2"/>`;
+  const when=mode==='d'?fmtDate(p.date)+' · '+dow(p.date):mode==='w'?'Week of '+mFmt(p.start,{month:'short',day:'numeric',year:'numeric'}):mFmt(p.start,{month:'long',year:'numeric'});
+  const t=$('tip');t.innerHTML=`<b>${Math.round(p.b)} lb</b>est. 1RM${mode==='d'?'':' (best)'}<br>Heaviest ${esc(p.top)} lb${mode==='d'?'':' · '+p.n+' workout'+(p.n>1?'s':'')}<br>${esc(when)}`;
+  t.hidden=false;const tw=t.offsetWidth;t.style.left=Math.max(0,Math.min(W-tw,x+(x>W/2?-tw-12:12)))+'px';
+  if(keep)hold=p;
+}
+function nearest(cx){if(!geo||!vis.length)return null;let best=null,bd=1e9;for(const p of vis){const d=Math.abs(geo.X(p.d)-cx);if(d<bd){bd=d;best=p}}return bd<60?best:null}
+let drag=null;
+svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,end:bounds(allPts()).x1,moved:false,id:e.pointerId}});
+svg.addEventListener('pointermove',e=>{
+  const rx=e.clientX-svg.getBoundingClientRect().left;
+  if(drag&&rng&&geo){const dx=e.clientX-drag.x;
+    if(!drag.moved&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(e.clientY-drag.y)){drag.moved=true;try{svg.setPointerCapture(drag.id)}catch{};hold=null}
+    if(drag.moved){winEnd=drag.end-dx/geo.pw*(geo.x1-geo.x0);drawChart();return}}
+  if(e.pointerType==='mouse'&&!drag){const p=nearest(rx);if(p)showTip(p);else if(!hold){$('tip').hidden=true;$('hl').innerHTML=''}}
+});
+svg.addEventListener('pointerup',e=>{
+  if(drag&&!drag.moved){const p=nearest(e.clientX-svg.getBoundingClientRect().left);if(p&&p!==hold)showTip(p,true);else showTip(null)}
+  drag=null;
+});
+svg.addEventListener('pointercancel',()=>{drag=null});
+svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!hold){$('tip').hidden=true;$('hl').innerHTML=''}});
+$('rng').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;rng=+b.dataset.m;store.set('bench-range',rng);winEnd=null;hold=null;drawChart()};
+const step=dir=>{const {x0,x1}=bounds(allPts());winEnd=dir<0?x0+(x1-x0)*.15:addMonths(x1,rng*.85|0||1);hold=null;drawChart()};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 const ro=new ResizeObserver(drawChart);ro.observe(svg);
 
 /* ---------- log ---------- */
