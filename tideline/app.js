@@ -369,7 +369,6 @@ function draw(forceReadout) {
     const g = ctx.createLinearGradient(0, 60, 0, H); g.addColorStop(0, "#34aad7"); g.addColorStop(0.45, "#166e98"); g.addColorStop(1, "#07283c");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
-  for (const d of ds) { const s = sunTimes(d), p = sunTimes(localMidnight(d - 2 * HOUR)); ctx.fillStyle = "rgba(2,10,18,0.5)"; ctx.fillRect(xOf(p.set), 0, xOf(s.rise) - xOf(p.set), H); }
   ctx.strokeStyle = "rgba(231,241,244,0.35)"; ctx.setLineDash([2, 4]);
   for (const d of ds) { const h = heightAt(d); const x = xOf(d); ctx.beginPath(); ctx.moveTo(x, Number.isNaN(h) ? 0 : yOf(h) + 4); ctx.lineTo(x, H); ctx.stroke(); }
   ctx.setLineDash([]); ctx.restore();
