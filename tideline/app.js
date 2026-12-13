@@ -255,6 +255,7 @@ function updateWeather(t) {
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
 const css = c => `rgb(${c.map(v => Math.round(v)).join(",")})`;
+const cssA = (c, a) => `rgba(${c.map(v => Math.round(v)).join(",")},${a})`;
 const SKY = {
   night: { top: hex("#061219"), mid: hex("#08192a"), bot: hex("#0d2436") },
   day:   { top: hex("#2f6f9c"), mid: hex("#5a9cc6"), bot: hex("#a7d0e4") },
@@ -270,7 +271,7 @@ function skyAt(t) {
     dusk = Math.max(Math.exp(-(((t - s.rise) / (38 * MIN)) ** 2)), Math.exp(-(((t - s.set) / (38 * MIN)) ** 2)));
   }
   const out = {};
-  for (const k of ["top", "mid", "bot"]) out[k] = css(mix(mix(SKY.night[k], SKY.day[k], day), SKY.dusk[k], dusk * (k === "bot" ? 0.85 : 0.6)));
+  for (const k of ["top", "mid", "bot"]) { const c = mix(mix(SKY.night[k], SKY.day[k], day), SKY.dusk[k], dusk * (k === "bot" ? 0.85 : 0.6)); out[k] = css(c); out[k + "A"] = cssA(c, 0.5); out[k + "B"] = cssA(c, 0.2); }
   out.dim = css(mix(hex("#8aa6b1"), hex("#e3f0f6"), day * 0.8));
   return out;
 }
@@ -278,7 +279,7 @@ let lastSky = "";
 const appEl = document.querySelector(".app"), themeMeta = document.querySelector('meta[name="theme-color"]');
 function paintPage(sky) {
   const key = sky.top + sky.mid; if (key === lastSky) return; lastSky = key;
-  appEl.style.background = `linear-gradient(to bottom, ${sky.top}, ${sky.mid})`;
+  appEl.style.background = `linear-gradient(to bottom, ${sky.topA}, ${sky.midA})`; // see-through tint over the tidepool photo
   document.documentElement.style.setProperty("--ink-dim", sky.dim);
   document.body.style.background = sky.top;
   if (themeMeta) themeMeta.setAttribute("content", sky.top);
@@ -324,7 +325,7 @@ function draw(forceReadout) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
   const t0 = center - (W / 2) / pxPerMs, t1 = center + (W / 2) / pxPerMs, ds = days(t0, t1);
   const sky = skyAt(center);
-  const sg = ctx.createLinearGradient(0, 0, 0, H); sg.addColorStop(0, sky.mid); sg.addColorStop(1, sky.bot);
+  const sg = ctx.createLinearGradient(0, 0, 0, H); sg.addColorStop(0, sky.midB); sg.addColorStop(1, sky.botB);
   ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
   paintPage(sky);
   if (yRange) { ctx.strokeStyle = "rgba(231,241,244,0.10)"; ctx.setLineDash([2, 5]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, yOf(0)); ctx.lineTo(W, yOf(0)); ctx.stroke(); ctx.setLineDash([]); }
@@ -339,7 +340,7 @@ function draw(forceReadout) {
     lastX = x;
   }
   if (run) { water.lineTo(lastX, H); water.closePath(); }
-  const g = ctx.createLinearGradient(0, 60, 0, H); g.addColorStop(0, "#3fb4dc"); g.addColorStop(0.45, "#1d7fa8"); g.addColorStop(1, "#0a3247");
+  const g = ctx.createLinearGradient(0, 60, 0, H); g.addColorStop(0, "rgba(63,180,220,0.55)"); g.addColorStop(0.45, "rgba(29,127,168,0.5)"); g.addColorStop(1, "rgba(10,50,71,0.6)");
   ctx.fillStyle = g; ctx.fill(water);
   ctx.save(); ctx.clip(water);
   for (const d of ds) { const s = sunTimes(d), p = sunTimes(localMidnight(d - 2 * HOUR)); ctx.fillStyle = "rgba(2,14,22,0.42)"; ctx.fillRect(xOf(p.set), 0, xOf(s.rise) - xOf(p.set), H); }
