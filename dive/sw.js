@@ -1,5 +1,5 @@
 // Dive Forecast service worker: app works offline. Bump CACHE when files change.
-const CACHE = 'dive-v35';
+const CACHE = 'dive-v36';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'img/abalone-top.webp'];
 
 self.addEventListener('install', e => {
