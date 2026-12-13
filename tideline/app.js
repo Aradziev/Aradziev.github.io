@@ -369,7 +369,15 @@ function draw(forceReadout) {
     const g = ctx.createLinearGradient(0, 60, 0, H); g.addColorStop(0, "#34aad7"); g.addColorStop(0.45, "#166e98"); g.addColorStop(1, "#07283c");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
-  for (const d of ds) { const s = sunTimes(d), p = sunTimes(localMidnight(d - 2 * HOUR)); ctx.fillStyle = "rgba(2,10,18,0.5)"; ctx.fillRect(xOf(p.set), 0, xOf(s.rise) - xOf(p.set), H); }
+  // Night shading on the water: soft fades through dusk and dawn instead of hard edges
+  for (const d of ds) {
+    const s = sunTimes(d), p = sunTimes(localMidnight(d - 2 * HOUR)); if (s.polar || p.polar) continue;
+    const F = 75 * MIN, a = xOf(p.set - F), b = xOf(s.rise + F); if (b < 0 || a > W) continue;
+    const ng = ctx.createLinearGradient(a, 0, b, 0), span = b - a, k = x => Math.min(Math.max((x - a) / span, 0), 1);
+    ng.addColorStop(0, "rgba(2,10,18,0)"); ng.addColorStop(k(xOf(p.set + F)), "rgba(2,10,18,0.38)");
+    ng.addColorStop(k(xOf(s.rise - F)), "rgba(2,10,18,0.38)"); ng.addColorStop(1, "rgba(2,10,18,0)");
+    ctx.fillStyle = ng; ctx.fillRect(a, 0, span, H);
+  }
   ctx.strokeStyle = "rgba(231,241,244,0.35)"; ctx.setLineDash([2, 4]);
   for (const d of ds) { const h = heightAt(d); const x = xOf(d); ctx.beginPath(); ctx.moveTo(x, Number.isNaN(h) ? 0 : yOf(h) + 4); ctx.lineTo(x, H); ctx.stroke(); }
   ctx.setLineDash([]); ctx.restore();
