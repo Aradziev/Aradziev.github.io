@@ -1169,7 +1169,7 @@ function showImages(t,on){
     if(!t.imgs){
       t.imgs=true;
       landMosaic.put('land',t.id,'t/'+t.id+'l.png',t.b);
-      if(t.dp) depthMosaic.put('deep',t.id,'t/'+t.id+'d.webp',t.b);
+      if(t.dp) depthMosaic.put('deep',t.id,'t/'+t.id+'d.webp?v=3',t.b);
     }
     if(t.ov) depthMosaic.put('ov',t.id,'t/'+t.id+ovSuffix()+'.webp',t.b);
   } else if(!on&&t.imgs){
