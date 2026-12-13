@@ -340,14 +340,14 @@ function draw(forceReadout) {
     lastX = x;
   }
   if (run) { water.lineTo(lastX, H); water.closePath(); }
-  const g = ctx.createLinearGradient(0, 60, 0, H); g.addColorStop(0, "rgba(63,180,220,0.55)"); g.addColorStop(0.45, "rgba(29,127,168,0.5)"); g.addColorStop(1, "rgba(10,50,71,0.6)");
+  const g = ctx.createLinearGradient(0, 60, 0, H); g.addColorStop(0, "rgba(52,170,215,0.82)"); g.addColorStop(0.45, "rgba(22,110,152,0.84)"); g.addColorStop(1, "rgba(7,40,60,0.9)");
   ctx.fillStyle = g; ctx.fill(water);
   ctx.save(); ctx.clip(water);
   for (const d of ds) { const s = sunTimes(d), p = sunTimes(localMidnight(d - 2 * HOUR)); ctx.fillStyle = "rgba(2,14,22,0.42)"; ctx.fillRect(xOf(p.set), 0, xOf(s.rise) - xOf(p.set), H); }
   ctx.strokeStyle = "rgba(231,241,244,0.35)"; ctx.setLineDash([2, 4]);
   for (const d of ds) { const h = heightAt(d); const x = xOf(d); ctx.beginPath(); ctx.moveTo(x, Number.isNaN(h) ? 0 : yOf(h) + 4); ctx.lineTo(x, H); ctx.stroke(); }
   ctx.setLineDash([]); ctx.restore();
-  ctx.strokeStyle = "rgba(200,240,255,0.55)"; ctx.lineWidth = 1.5; ctx.stroke(crest);
+  ctx.save(); ctx.shadowColor = "rgba(2,10,16,0.6)"; ctx.shadowBlur = 6; ctx.strokeStyle = "rgba(215,245,255,0.95)"; ctx.lineWidth = 2.5; ctx.stroke(crest); ctx.restore();
 
   ctx.font = "500 12px " + MONO; ctx.fillStyle = "rgba(231,241,244,0.85)"; ctx.textAlign = "left";
   for (const d of ds) ctx.fillText(fmtDay.format(d + 12 * HOUR).toUpperCase(), xOf(d) + 8, H - 14);
