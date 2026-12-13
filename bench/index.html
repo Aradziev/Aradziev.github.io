@@ -16,18 +16,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Workout App — "Iron & brass": bronze plate photo behind frosted dark panels, warm brass accent. Data lives on this device (localStorage) with file backup/import. */
-:root{color-scheme:dark;--bg:#0d0b08;--glass:rgba(16,13,9,.8);--card:rgba(255,236,200,.06);--ink:#f3ecdc;--mute:#b3a68c;--line:rgba(212,176,106,.24);--line2:rgba(212,176,106,.13);--gold:#d6b26c;--goldhi:#e6c987;--gold-dk:#8a6f3a;--G:#d6b26c;--red:#d6b26c;--red2:#16120c;--steel:#c8bba0;--serif:"Instrument Serif",Georgia,serif;--sans:Inter,system-ui,sans-serif}
+:root{color-scheme:dark;--bg:#0d0b08;--glass:rgba(14,11,7,.6);--card:rgba(255,236,200,.06);--ink:#f3ecdc;--mute:#b3a68c;--line:rgba(212,176,106,.24);--line2:rgba(212,176,106,.13);--gold:#d6b26c;--goldhi:#e6c987;--gold-dk:#8a6f3a;--G:#d6b26c;--red:#d6b26c;--red2:#16120c;--steel:#c8bba0;--serif:"Instrument Serif",Georgia,serif;--sans:Inter,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);min-height:100vh;color:var(--ink);font:400 16px/1.5 var(--sans);overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:-2;pointer-events:none;background:#0d0b08 url(img/plates.webp) center/cover}
-body::after{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(8,6,4,.35) 0,rgba(8,6,4,.55) 220px,rgba(8,6,4,.7) 100%)}
+body::after{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(8,6,4,.1) 0,rgba(8,6,4,.25) 220px,rgba(8,6,4,.4) 100%)}
 .metal{background:var(--G);-webkit-background-clip:text;background-clip:text;color:transparent}
 h1,h2{font-family:var(--serif);font-weight:400;margin:0;background:var(--G);-webkit-background-clip:text;background-clip:text;color:transparent;width:fit-content}
 h1{font-size:40px;line-height:1.05;font-style:italic;padding:0 .08em .18em 0}
 h2{font-size:28px;margin:0 0 14px}
 .num{font-family:var(--serif);font-weight:400}
-.band{padding:clamp(20px,3.5vw,40px) clamp(18px,4vw,40px);max-width:1100px;margin:0 auto 14px;width:calc(100% - 24px);background:var(--glass);-webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-filter:blur(10px) saturate(1.1);border:1px solid var(--line2);border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+.band{padding:clamp(20px,3.5vw,40px) clamp(18px,4vw,40px);max-width:1100px;margin:0 auto 28px;width:calc(100% - 24px);background:var(--glass);-webkit-backdrop-filter:blur(5px) saturate(1.1);backdrop-filter:blur(5px) saturate(1.1);border:1px solid var(--line2);border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
 .hero{max-width:1100px;margin:0 auto;padding:clamp(40px,12vw,96px) clamp(20px,5vw,40px) 20px}
 .hero h1{font-size:clamp(46px,13vw,72px);text-shadow:none;filter:drop-shadow(0 2px 10px rgba(0,0,0,.8))}
 .hero .status{color:#e4d9c0;text-shadow:0 1px 6px rgba(0,0,0,.9)}
