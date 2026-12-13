@@ -66,8 +66,9 @@ input.tdisp{-webkit-background-clip:border-box;background:transparent;color:var(
 .bar{height:2px;background:var(--line2);overflow:hidden;border-radius:2px}
 .bar i{display:block;height:100%;width:100%;background:var(--G);transition:width .25s linear}
 .tgo{min-height:52px;font-size:16px}
+.presets{display:flex;gap:10px}.presets button{flex:1;min-height:44px;font-size:15px}.presets button[aria-pressed=true]{border-color:var(--gold);color:var(--goldhi);background:rgba(226,194,126,.12)}
 .tgo:not(.pri){border-color:var(--gold-dk);color:var(--goldhi)}
-.done{background:linear-gradient(180deg,#e2c27e,#c49c52)}.done .tdisp{font-size:clamp(56px,17vw,76px)}.done .tdisp,.done .sub,.done .rlbl{-webkit-background-clip:border-box;background:none;color:#17120a}.done .chk{color:#2a2410}.done .tline>button:not(.tdisp),.done .tgo:not(.pri){border-color:#17120a;color:#17120a;background:transparent}.done .bar{background:rgba(23,18,10,.2)}
+.done{background:linear-gradient(180deg,#e2c27e,#c49c52)}.done .tdisp{font-size:clamp(56px,17vw,76px)}.done .tdisp,.done .sub,.done .rlbl{-webkit-background-clip:border-box;background:none;color:#17120a}.done .chk{color:#2a2410}.done .tline>button:not(.tdisp),.done .presets button,.done .tgo:not(.pri){border-color:#17120a;color:#17120a;background:transparent}.done .bar{background:rgba(23,18,10,.2)}
 
 .chk{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);margin:0;text-transform:none;letter-spacing:0;font-weight:400}
 .chk input{width:20px;min-height:20px;accent-color:var(--gold)}
@@ -159,6 +160,7 @@ input.tdisp{-webkit-background-clip:border-box;background:transparent;color:var(
           <button type="button" id="tplus" aria-label="Plus 15 seconds">+15s</button>
         </div>
         <div class="bar" aria-hidden="true"><i id="tbar"></i></div>
+        <div class="presets"><button type="button" data-preset="90" aria-label="Set rest to 1 minute 30 seconds">1:30</button><button type="button" data-preset="180" aria-label="Set rest to 3 minutes">3:00</button></div>
         <button type="button" class="pri tgo" id="tgo">Start</button>
         <label class="chk"><input type="checkbox" id="auto" checked> Start rest automatically when I add a set</label>
         <label class="chk" id="wakeRow" hidden><input type="checkbox" id="wake"> Keep screen on while the app is open</label>
@@ -239,6 +241,17 @@ function renderDraft(){
   $('editing').hidden=!draft.edit; if(draft.edit)$('editing').textContent='Editing the workout from '+fmtDate(draft.date)+'. Changes save automatically. Tap New workout when you\'re done.';
   store.set('bench-draft',draft); tickElapsed();
 }
+/* Tapping weight or reps selects the whole number; the first digit typed replaces it. */
+function selectOnTap(el){
+  let fresh=false;const sel=()=>{try{el.select()}catch{}};
+  el.addEventListener('focus',()=>{fresh=true;setTimeout(sel,0)});
+  el.addEventListener('pointerup',e=>{if(fresh){e.preventDefault();sel()}});
+  el.addEventListener('beforeinput',e=>{
+    if(fresh&&e.inputType==='insertText'&&e.data){e.preventDefault();el.value=e.data;el.dispatchEvent(new Event('input',{bubbles:true}))}
+    fresh=false});
+  el.addEventListener('blur',()=>{fresh=false});
+}
+selectOnTap($('w'));selectOnTap($('r'));
 document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{$('w').value=Math.max(0,(+$('w').value||0)+ +b.dataset.w)});
 document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{$('r').value=Math.max(0,(+$('r').value||0)+ +b.dataset.r)});
 $('add').onclick=()=>{
@@ -285,7 +298,9 @@ let lastSavedT='';
 function saveTimer(){const s=JSON.stringify({endAt});if(s!==lastSavedT){lastSavedT=s;store.set('bench-timer',{endAt})}}
 function fmt(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function beep(){try{navigator.vibrate?.([300,120,300,120,300]);if(!ac)return;[0,.35,.7].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.setValueAtTime(.3,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+.25);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.3)})}catch{}}
+const OVER_MAX=600; // forgotten timer stops itself 10 minutes after rest is over
 function drawTimer(){
+  if(endAt&&Date.now()-endAt>=OVER_MAX*1000)endAt=null;
   saveTimer();
   const rem=endAt?(endAt-Date.now())/1000:dur;
   $('tdisp').textContent=rem<0?'+'+fmt(-rem):fmt(rem);
@@ -295,11 +310,14 @@ function drawTimer(){
   $('tgo').textContent=endAt?'Reset':'Start';
   $('tgo').classList.toggle('pri',!endAt);
   if(endAt&&rem<=0&&!beeped){beeped=true;beep()}
+  document.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.preset===dur)));
 }
 function setDur(sec){dur=Math.max(5,Math.min(3600,Math.round(sec)));store.set('bench-rest',dur)}
 function startTimer(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch{} endAt=Date.now()+dur*1000; beeped=false; drawTimer()}
 $('tgo').onclick=()=>{if(endAt){endAt=null;drawTimer()}else startTimer()};
-const bump=d=>{if(endAt){endAt+=d*1000;beeped=(endAt-Date.now())<=0}else setDur(dur+d);drawTimer()};
+/* Whatever length the last rest ended up (after any ±15s) becomes the default next time. */
+const bump=d=>{const old=dur;setDur(dur+d);if(endAt){endAt+=(dur-old)*1000;beeped=(endAt-Date.now())<=0}drawTimer()};
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{setDur(+b.dataset.preset);if(endAt){endAt=Date.now()+dur*1000;beeped=false}drawTimer()});
 $('tplus').onclick=()=>bump(15);$('tminus').onclick=()=>bump(-15);
 /* Tap the time to type a new one: "2:30", or digits like a microwave (230 = 2:30, 90 = 1:30). */
 function parseTime(v){
