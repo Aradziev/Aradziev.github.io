@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Tideline">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -74,7 +74,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--display); ov
 #now.off { opacity: 0; pointer-events: none; }
 #dateInput { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
 /* Station picker */
-.sheet { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
+.sheet { position: fixed; inset: 0; z-index: 20; background: rgba(4,13,18,.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
 .sheet-head { display: flex; gap: 8px; align-items: center; padding-block: 14px 10px; }
 .sheet input[type=search] { flex: 1; min-width: 0; font: 400 16px var(--display); color: var(--ink); background: #0c1f29; border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; }
 .sheet .close { font: 500 14px var(--mono); color: var(--ink-dim); background: none; border: 0; padding: 10px 6px; cursor: pointer; }
@@ -157,6 +157,6 @@ body { background: var(--bg); color: var(--ink); font-family: var(--display); ov
   <div class="foot gutter">Tide predictions: NOAA CO-OPS (MLLW, feet). Wind, swell and temperature: Open-Meteo. Place search: Photon (OpenStreetMap data). Not for navigation.</div>
 </div>
 <script src="fallback.js?v=12"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

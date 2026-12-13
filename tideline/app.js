@@ -255,7 +255,6 @@ function updateWeather(t) {
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
 const css = c => `rgb(${c.map(v => Math.round(v)).join(",")})`;
-const cssA = (c, a) => `rgba(${c.map(v => Math.round(v)).join(",")},${a})`;
 const SKY = {
   night: { top: hex("#061219"), mid: hex("#08192a"), bot: hex("#0d2436") },
   day:   { top: hex("#2f6f9c"), mid: hex("#5a9cc6"), bot: hex("#a7d0e4") },
@@ -271,7 +270,7 @@ function skyAt(t) {
     dusk = Math.max(Math.exp(-(((t - s.rise) / (38 * MIN)) ** 2)), Math.exp(-(((t - s.set) / (38 * MIN)) ** 2)));
   }
   const out = {};
-  for (const k of ["top", "mid", "bot"]) { const c = mix(mix(SKY.night[k], SKY.day[k], day), SKY.dusk[k], dusk * (k === "bot" ? 0.85 : 0.6)); out[k] = css(c); out[k + "A"] = cssA(c, 0.5); out[k + "B"] = cssA(c, 0.2); }
+  for (const k of ["top", "mid", "bot"]) { const c = mix(mix(SKY.night[k], SKY.day[k], day), SKY.dusk[k], dusk * (k === "bot" ? 0.85 : 0.6)); out[k] = css(c); }
   out.dim = css(mix(hex("#8aa6b1"), hex("#e3f0f6"), day * 0.8));
   out.day = day; out.dusk = dusk;
   return out;
@@ -330,15 +329,6 @@ const xOf = t => W / 2 + (t - center) * pxPerMs;
 const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
 const WATER_IMG = new Image(); WATER_IMG.onload = () => draw(); WATER_IMG.src = "img/water-surface.webp";
 
-function sunGlyph(x, y, rising) {
-  ctx.save(); ctx.translate(x, y); ctx.fillStyle = ctx.strokeStyle = "#ffc861"; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.arc(0, -2, 6, Math.PI, 0); ctx.fill();
-  for (let i = 0; i < 5; i++) { const a = Math.PI + (i + 0.5) * Math.PI / 5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 9, -2 + Math.sin(a) * 9); ctx.lineTo(Math.cos(a) * 12, -2 + Math.sin(a) * 12); ctx.stroke(); }
-  ctx.beginPath(); ctx.moveTo(-12, -2); ctx.lineTo(12, -2); ctx.stroke();
-  const tip = rising ? -22 : -14, tail = rising ? -14 : -22;
-  ctx.beginPath(); ctx.moveTo(0, tail); ctx.lineTo(0, tip); ctx.moveTo(-3, tip + (rising ? 3 : -3)); ctx.lineTo(0, tip); ctx.lineTo(3, tip + (rising ? 3 : -3)); ctx.stroke();
-  ctx.restore();
-}
 function days(t0, t1) { const out = []; for (let d = localMidnight(t0 - DAY); d <= t1 + DAY; d = nextMidnight(d)) out.push(d); return out; }
 
 function draw(forceReadout) {
@@ -386,14 +376,13 @@ function draw(forceReadout) {
   ctx.save(); ctx.shadowColor = "rgba(2,10,16,0.85)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 1; // labels stay readable over clouds and stars
   ctx.font = "500 12px " + MONO; ctx.fillStyle = "rgba(231,241,244,0.85)"; ctx.textAlign = "left";
   for (const d of ds) ctx.fillText(fmtDay.format(d + 12 * HOUR).toUpperCase(), xOf(d) + 8, H - 14);
-  for (const d of ds) { const s = sunTimes(d); if (s.polar) continue; for (const [t, up] of [[s.rise, true], [s.set, false]]) { const x = xOf(t), h = heightAt(t); if (x > -20 && x < W + 20 && !Number.isNaN(h)) sunGlyph(x, yOf(h) - 2, up); } }
 
   ctx.textAlign = "center";
   for (const e of EX) {
     const x = xOf(e.t); if (x < -60 || x > W + 60) continue;
     const y = yOf(e.h); ctx.globalAlpha = Math.abs(x - W / 2) < 46 ? 0.25 : 1;
     const ft = e.h.toFixed(2) + " ft", tm = fmtTime.format(e.t);
-    if (e.hi) { ctx.fillStyle = "#e7f1f4"; ctx.font = "500 14px " + MONO; ctx.fillText(ft, x, y - 44); ctx.fillStyle = "#8aa6b1"; ctx.font = "400 12px " + MONO; ctx.fillText(tm, x, y - 28); }
+    if (e.hi) { ctx.fillStyle = "#e7f1f4"; ctx.font = "500 14px " + MONO; ctx.fillText(ft, x, y - 44); ctx.fillStyle = "rgba(231,241,244,0.78)"; ctx.font = "400 12px " + MONO; ctx.fillText(tm, x, y - 28); }
     else { ctx.fillStyle = e.h < 0 ? "#ffc861" : "#e7f1f4"; ctx.font = "500 14px " + MONO; ctx.fillText(ft, x, y + 26); ctx.fillStyle = "rgba(231,241,244,0.7)"; ctx.font = "400 12px " + MONO; ctx.fillText(tm, x, y + 42); }
     ctx.globalAlpha = 1;
   }
