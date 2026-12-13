@@ -328,7 +328,7 @@ function setZoom(z, anchorX) {
 const yOf = h => { const r = yRange || { min: -2, max: 7 }, top = 78, bot = H - 64; return top + (r.max - h) / (r.max - r.min) * (bot - top); };
 const xOf = t => W / 2 + (t - center) * pxPerMs;
 const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
-const WATER_IMG = new Image(); WATER_IMG.onload = () => draw(); WATER_IMG.src = "img/water.webp";
+const WATER_IMG = new Image(); WATER_IMG.onload = () => draw(); WATER_IMG.src = "img/water-surface.webp";
 
 function sunGlyph(x, y, rising) {
   ctx.save(); ctx.translate(x, y); ctx.fillStyle = ctx.strokeStyle = "#ffc861"; ctx.lineWidth = 1.5;
