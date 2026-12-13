@@ -278,8 +278,18 @@ function skyAt(t) {
 let lastSky = "";
 const appEl = document.querySelector(".app"), themeMeta = document.querySelector('meta[name="theme-color"]');
 // Photo sky: night underneath, day faded in by daylight, sunrise/sunset faded in around the sun's crossing
-const SKY_IMG = { night: "img/sky-night.webp", day: "img/sky-day.webp", dusk: "img/sky-dusk.webp" };
-for (const k in SKY_IMG) { const im = new Image(); im.onload = () => { lastSky = ""; draw(); }; im.src = SKY_IMG[k]; SKY_IMG[k] = im; }
+// Each photo has a tall (phone) and a 21:9 (desktop) version; the one matching the screen's shape loads, so wide monitors stay sharp
+const pickVer = (wide, tall) => (innerWidth >= innerHeight ? wide : tall);
+const SKY_SRC = { night: "sky-night", day: "sky-day", dusk: "sky-dusk" }, SKY_IMG = {};
+function loadSkies() {
+  for (const k in SKY_SRC) {
+    const src = "img/" + SKY_SRC[k] + pickVer("-wide", "-tall") + ".webp?v=3";
+    if (SKY_IMG[k] && SKY_IMG[k].src.endsWith(src.slice(4))) continue;
+    const im = new Image(); im.onload = () => { SKY_IMG[k] = im; lastSky = ""; draw(); }; im.src = src;
+    if (!SKY_IMG[k]) SKY_IMG[k] = im;
+  }
+}
+loadSkies();
 const skyc = document.getElementById("skyc"), sctx = skyc.getContext("2d");
 function cover(c, im, w, h, a) {
   if (!a || !im.complete || !im.naturalWidth) return;
@@ -295,7 +305,7 @@ function paintSky(sky) {
   cover(sctx, SKY_IMG.day, w, h, sky.day);
   cover(sctx, SKY_IMG.dusk, w, h, sky.dusk * 0.95);
 }
-addEventListener("resize", () => { lastSky = ""; });
+addEventListener("resize", () => { lastSky = ""; loadSkies(); loadWater(); });
 function paintPage(sky) {
   const key = sky.top + sky.mid + innerWidth + "x" + innerHeight; if (key === lastSky) return; lastSky = key;
   paintSky(sky);
@@ -327,7 +337,14 @@ function setZoom(z, anchorX) {
 const yOf = h => { const r = yRange || { min: -2, max: 7 }, top = 78, bot = H - 64; return top + (r.max - h) / (r.max - r.min) * (bot - top); };
 const xOf = t => W / 2 + (t - center) * pxPerMs;
 const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
-const WATER_IMG = new Image(); WATER_IMG.onload = () => draw(); WATER_IMG.src = "img/water-surface.webp";
+let WATER_IMG = new Image();
+function loadWater() {
+  const src = "img/water-surface" + pickVer("-wide", "-tall") + ".webp?v=3";
+  if (WATER_IMG.src.endsWith(src.slice(4))) return;
+  const im = new Image(); im.onload = () => { WATER_IMG = im; draw(); }; im.src = src;
+  if (!WATER_IMG.src) WATER_IMG = im;
+}
+loadWater();
 
 function days(t0, t1) { const out = []; for (let d = localMidnight(t0 - DAY); d <= t1 + DAY; d = nextMidnight(d)) out.push(d); return out; }
 
