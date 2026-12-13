@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>aradziev · AI creations</title>
-<meta name="description" content="Small apps I built with AI: a San Diego dive forecast, a tide chart, a bench press log, a spearfishing field guide, a breath-hold table timer and a coast depth chart.">
+<meta name="description" content="Small apps I built with AI: a San Diego dive forecast, a tide chart, a bench press log, a spearfishing field guide, a breath-hold table timer, coast depth charts and a tip calculator.">
 <meta name="theme-color" content="#0b1f2e">
 <link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="icon-192.png?v=2" type="image/png" sizes="192x192">
@@ -50,6 +50,11 @@ a.app{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 2
 h1,.lede,.how,.key{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(0,8,16,.7)}
 .lede,.how{color:#d6e1ec}
 .how{border-top-color:rgba(234,243,249,.25)}
+.priv{margin-top:34px}
+.priv h3{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding-top:18px;border-top:1px solid rgba(234,243,249,.25);font-size:22px;font-weight:600;text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(0,8,16,.7)}
+.priv h3::before{content:"";width:12px;height:14px;align-self:center;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M3 6V4a3 3 0 0 1 6 0v2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm1.5 0h3V4a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M3 6V4a3 3 0 0 1 6 0v2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm1.5 0h3V4a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E") center/contain no-repeat}
+.priv h3 small{font-size:14px;font-weight:400;color:#d6e1ec}
+.priv a.app{border-color:rgba(242,193,78,.45)}
 </style>
 </head>
 <body>
@@ -93,7 +98,17 @@ h1,.lede,.how,.key{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(0,8,16,.7
       <div><h2>Apnea Tables <span>Open →</span></h2>
       <p>A timer for dry freediving breath-hold training. Enter your max hold and it builds O2 and CO2 tables to match, then talks you through each round with low beeps and a calm voice.</p></div>
     </a>
+    <a class="app" href="tip/">
+      <img src="tip/icon-192.png" alt="">
+      <div><h2>Tip Calculator <span>Open →</span></h2>
+      <p>End-of-shift tip-out calculator for servers: enter card and cash tips plus food, bar and net sales, and it works out the bar, food and net-sales tip-outs and what you take home, with a history of past shifts.</p></div>
+    </a>
   </div>
+
+  <section class="priv" id="priv" hidden>
+    <h3>Private <small>Only visible with your code</small></h3>
+    <div class="apps" id="privApps"></div>
+  </section>
 
   <div class="how">
     <p>Each one is a free web app. On a phone, open it and choose <b>Install app</b> or <b>Add to Home Screen</b> to keep it like a regular app.</p>
@@ -131,8 +146,9 @@ function show(list){
     if(document.getElementById('pApp'+n))return;
     const el=document.createElement('a');el.className='app';el.id='pApp'+n;el.href=a.href;
     el.innerHTML=`<img src="${esc(a.icon)}" alt=""><div><h2>${esc(a.name)} <span>Open →</span></h2><p>${esc(a.desc)}</p></div>`;
-    document.querySelector('.apps').appendChild(el);
+    $('privApps').appendChild(el);
   });
+  $('priv').hidden=false;
   $('keyBtn').hidden=true;$('keyF').hidden=true;
 }
 $('keyBtn').onclick=()=>{const f=$('keyF');f.hidden=!f.hidden;$('keyBtn').setAttribute('aria-expanded',String(!f.hidden));if(!f.hidden)$('keyIn').focus()};

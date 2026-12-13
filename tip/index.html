@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tip Calculator</title>
+    <meta name="theme-color" content="#2a1a10">
+    <link rel="icon" href="icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="icon-180.png">
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'DM Mono', monospace;
+            background: #F5F5DC;
+            color: #1A1A1A;
+            line-height: 1.6;
+        }
+
+        .container {
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .max-w-container {
+            max-width: 56rem;
+            margin: 0 auto;
+        }
+
+        /* Typography */
+        .bebas {
+            font-family: 'Bebas Neue', sans-serif;
+            letter-spacing: 0.05em;
+        }
+
+        .title-main {
+            font-size: 3rem;
+            text-align: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .title-section {
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 0.875rem;
+            opacity: 0.7;
+        }
+
+        /* Layout */
+        .header {
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: white;
+            border: 4px solid #1A1A1A;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 8px 8px 0 0 #1A1A1A;
+        }
+
+        .card-sm-shadow {
+            box-shadow: 4px 4px 0 0 #1A1A1A;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 3px solid #1A1A1A;
+            font-size: 1.125rem;
+            font-family: 'DM Mono', monospace;
+            background: white;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+        .form-input::placeholder {
+            color: #9CA3AF;
+        }
+
+        .helper-text {
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+            opacity: 0.6;
+        }
+
+        .required {
+            color: #dc2626;
+        }
+
+        /* Buttons */
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .button {
+            flex: 1;
+            padding: 1rem;
+            font-size: 1.125rem;
+            font-weight: 500;
+            border: 3px solid #1A1A1A;
+            cursor: pointer;
+            font-family: 'DM Mono', monospace;
+            transition: all 0.2s;
+            box-shadow: 4px 4px 0 0 #1A1A1A;
+        }
+
+        .button:active {
+            transform: translate(1px, 1px);
+            box-shadow: none;
+        }
+
+        .button-primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .button-primary:hover {
+            background: #1d4ed8;
+        }
+
+        .button-secondary {
+            background: white;
+            color: #1A1A1A;
+        }
+
+        .button-secondary:hover {
+            background: #f3f4f6;
+        }
+
+        .button-delete {
+            background: #dc2626;
+            color: white;
+            padding: 0.25rem 0.75rem;
+            font-size: 0.875rem;
+            border: 2px solid #1A1A1A;
+            flex: none;
+            margin-left: 1rem;
+        }
+
+        .button-delete:hover {
+            background: #b91c1c;
+        }
+
+        /* Results */
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .result-row-thick {
+            border-bottom: 2px solid #9ca3af;
+        }
+
+        .result-label {
+            font-weight: 500;
+        }
+
+        .result-value {
+            font-family: 'DM Mono', monospace;
+        }
+
+        .result-highlight {
+            background: #2563eb;
+            color: white;
+            padding: 1rem;
+            margin: 1rem -2rem 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .result-highlight-label {
+            font-size: 1.5rem;
+        }
+
+        .result-highlight-value {
+            font-size: 1.5rem;
+        }
+
+        /* History */
+        .history-item {
+            border: 2px solid #1A1A1A;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .history-content {
+            flex: 1;
+        }
+
+        .history-date {
+            font-weight: bold;
+            margin-bottom: 0.25rem;
+        }
+
+        .history-stats {
+            font-size: 0.875rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            opacity: 0.6;
+            padding: 2rem 0;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 2rem;
+            opacity: 0.6;
+            font-size: 0.875rem;
+        }
+
+        /* Animations */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        /* Remove number input spinners */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 12px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #F5F5DC;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #1A1A1A;
+            border: 2px solid #F5F5DC;
+        }
+
+        /* Responsive */
+        @media (min-width: 768px) {
+            .container {
+                padding: 2rem;
+            }
+
+            .header {
+                margin-bottom: 3rem;
+            }
+
+            .title-main {
+                font-size: 4.5rem;
+            }
+
+            .title-section {
+                font-size: 2.5rem;
+            }
+
+            .subtitle {
+                font-size: 1rem;
+            }
+
+            .result-highlight {
+                margin: 1rem -2rem 0;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .button-group {
+                flex-direction: column;
+            }
+
+            .title-main {
+                font-size: 2.5rem;
+            }
+        }
+
+        /* Walnut bar-top photo fixed behind the calculator: tall on phones, 21:9 on wide screens */
+        body{background:#2a1a10}
+        body::before{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:0;pointer-events:none;background:#2a1a10 url(bg/walnut-tall.webp) center/cover}
+        @media (min-aspect-ratio:1/1){body::before{background-image:url(bg/walnut-wide.webp)}}
+        #root{position:relative;z-index:1}
+        .header,.footer{color:#f5e8cd;text-shadow:0 2px 4px rgba(0,0,0,.8),0 0 16px rgba(0,0,0,.6)}
+        .subtitle,.footer{opacity:.85}
+        .card{box-shadow:8px 8px 0 0 #1A1A1A,0 10px 30px rgba(0,0,0,.45)}
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        function TipCalculator() {
+            // Input state
+            const [ccTips, setCcTips] = useState('');
+            const [cashTips, setCashTips] = useState('');
+            const [foodSales, setFoodSales] = useState('');
+            const [netSales, setNetSales] = useState('');
+            const [barSales, setBarSales] = useState('');
+
+            // UI state
+            const [showResults, setShowResults] = useState(false);
+            const [results, setResults] = useState(null);
+            const [history, setHistory] = useState([]);
+
+            const resultsRef = useRef(null);
+
+            // Load history from localStorage on mount
+            useEffect(() => {
+                const savedHistory = localStorage.getItem('tipHistory');
+                if (savedHistory) {
+                    try {
+                        setHistory(JSON.parse(savedHistory));
+                    } catch (e) {
+                        console.error('Error loading history:', e);
+                    }
+                }
+            }, []);
+
+            // Parse individual bar sales (comma-separated)
+            const parseBarSales = (input) => {
+                if (!input || input.trim() === '') return 0;
+                
+                // Check if there are commas
+                if (input.includes(',')) {
+                    const values = input.split(',')
+                        .map(v => parseFloat(v.trim()))
+                        .filter(v => !isNaN(v) && v >= 0);
+                    return values.reduce((sum, val) => sum + val, 0);
+                }
+                
+                // Single value
+                const value = parseFloat(input.trim());
+                return isNaN(value) ? 0 : Math.max(0, value);
+            };
+
+            // Safe number parsing
+            const parseValue = (value) => {
+                const num = parseFloat(value);
+                return isNaN(num) ? 0 : Math.max(0, num);
+            };
+
+            // Format currency
+            const formatCurrency = (value, decimals = 2) => {
+                return value.toFixed(decimals);
+            };
+
+            // Format percentage
+            const formatPercent = (value) => {
+                return Math.round(value);
+            };
+
+            // Calculate tips
+            const handleCalculate = () => {
+                const netSalesValue = parseValue(netSales);
+
+                // Validation: Net Sales required and must be > 0
+                if (netSalesValue <= 0) {
+                    alert('Net Sales is required and must be greater than 0');
+                    return;
+                }
+
+                const ccTipsValue = parseValue(ccTips);
+                const cashTipsValue = parseValue(cashTips);
+                const foodSalesValue = parseValue(foodSales);
+                const barSalesValue = parseBarSales(barSales);
+
+                // Total Tips
+                const totalTips = ccTipsValue + cashTipsValue;
+
+                // Tipout calculations
+                const barTipout = barSalesValue * 0.05;
+                const foodTipout = foodSalesValue * 0.02;
+                const netTipout = netSalesValue * 0.03;
+
+                // Percentages (handle division by zero)
+                const barPercent = totalTips > 0 ? (barTipout / totalTips) * 100 : 0;
+                const foodPercent = totalTips > 0 ? (foodTipout / totalTips) * 100 : 0;
+                const netPercent = totalTips > 0 ? (netTipout / totalTips) * 100 : 0;
+
+                // Total tipped out
+                const totalTippedOut = barTipout + foodTipout + netTipout;
+                const totalTippedOutPercent = totalTips > 0 ? (totalTippedOut / totalTips) * 100 : 0;
+
+                // Take home tips
+                const takeHomeTips = totalTips - totalTippedOut;
+
+                // Tip percentage for history
+                const tipPercent = (totalTips / netSalesValue) * 100;
+
+                const calculatedResults = {
+                    netSales: netSalesValue,
+                    foodSales: foodSalesValue,
+                    barSales: barSalesValue,
+                    ccTips: ccTipsValue,
+                    cashTips: cashTipsValue,
+                    barTipout,
+                    barPercent,
+                    foodTipout,
+                    foodPercent,
+                    netTipout,
+                    netPercent,
+                    totalTippedOut,
+                    totalTippedOutPercent,
+                    takeHomeTips,
+                    tipPercent
+                };
+
+                setResults(calculatedResults);
+                setShowResults(true);
+
+                // Save to history
+                saveToHistory(tipPercent, takeHomeTips);
+
+                // Scroll to results on mobile
+                setTimeout(() => {
+                    if (resultsRef.current && window.innerWidth < 768) {
+                        resultsRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                }, 100);
+            };
+
+            // Save calculation to history
+            const saveToHistory = (tipPercent, takeHomeTips) => {
+                const entry = {
+                    id: Date.now(),
+                    date: new Date().toLocaleDateString('en-US', { 
+                        month: 'short', 
+                        day: 'numeric', 
+                        year: 'numeric' 
+                    }),
+                    tipPercent: tipPercent.toFixed(1),
+                    takeHomeTips: takeHomeTips.toFixed(2)
+                };
+
+                const newHistory = [entry, ...history].slice(0, 50);
+                setHistory(newHistory);
+                localStorage.setItem('tipHistory', JSON.stringify(newHistory));
+            };
+
+            // Delete history entry
+            const deleteHistoryEntry = (id) => {
+                const newHistory = history.filter(entry => entry.id !== id);
+                setHistory(newHistory);
+                localStorage.setItem('tipHistory', JSON.stringify(newHistory));
+            };
+
+            // Clear form
+            const handleClear = () => {
+                setCcTips('');
+                setCashTips('');
+                setFoodSales('');
+                setNetSales('');
+                setBarSales('');
+                setShowResults(false);
+                setResults(null);
+            };
+
+            return (
+                <div className="container">
+                    <div className="max-w-container">
+                        {/* Header */}
+                        <header className="header">
+                            <h1 className="bebas title-main">
+                                TIP CALCULATOR PRO
+                            </h1>
+                            <p className="subtitle">
+                                Calculate your take-home tips with precision
+                            </p>
+                        </header>
+
+                        {/* Main Calculator Card */}
+                        <div className="card">
+                            <h2 className="bebas title-section" style={{marginBottom: '1.5rem'}}>
+                                ENTER YOUR DATA
+                            </h2>
+
+                            {/* CC Tips */}
+                            <div className="form-group">
+                                <label className="form-label">
+                                    CC Tips ($)
+                                </label>
+                                <input
+                                    type="number"
+                                    inputMode="decimal"
+                                    value={ccTips}
+                                    onChange={(e) => setCcTips(e.target.value)}
+                                    placeholder="0.00"
+                                    className="form-input"
+                                />
+                            </div>
+
+                            {/* Cash Tips */}
+                            <div className="form-group">
+                                <label className="form-label">
+                                    Cash Tips ($)
+                                </label>
+                                <input
+                                    type="number"
+                                    inputMode="decimal"
+                                    value={cashTips}
+                                    onChange={(e) => setCashTips(e.target.value)}
+                                    placeholder="0.00"
+                                    className="form-input"
+                                />
+                            </div>
+
+                            {/* Food Sales */}
+                            <div className="form-group">
+                                <label className="form-label">
+                                    Food Sales ($)
+                                </label>
+                                <input
+                                    type="number"
+                                    inputMode="decimal"
+                                    value={foodSales}
+                                    onChange={(e) => setFoodSales(e.target.value)}
+                                    placeholder="0.00"
+                                    className="form-input"
+                                />
+                            </div>
+
+                            {/* Net Sales - Required */}
+                            <div className="form-group">
+                                <label className="form-label">
+                                    Net Sales ($) <span className="required">*</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    inputMode="decimal"
+                                    value={netSales}
+                                    onChange={(e) => setNetSales(e.target.value)}
+                                    placeholder="0.00"
+                                    className="form-input"
+                                    required
+                                />
+                            </div>
+
+                            {/* Individual Bar Sales */}
+                            <div className="form-group">
+                                <label className="form-label">
+                                    Individual Bar Sales ($)
+                                </label>
+                                <input
+                                    type="text"
+                                    inputMode="decimal"
+                                    value={barSales}
+                                    onChange={(e) => setBarSales(e.target.value)}
+                                    placeholder="150, 200, 175"
+                                    className="form-input"
+                                />
+                                <p className="helper-text">
+                                    Separate multiple bar sales with commas
+                                </p>
+                            </div>
+
+                            {/* Action Buttons */}
+                            <div className="button-group">
+                                <button
+                                    onClick={handleCalculate}
+                                    className="button button-primary"
+                                >
+                                    CALCULATE
+                                </button>
+                                <button
+                                    onClick={handleClear}
+                                    className="button button-secondary"
+                                >
+                                    CLEAR
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Results Section */}
+                        {showResults && results && (
+                            <div ref={resultsRef} className="card slide-in">
+                                <h2 className="bebas title-section" style={{marginBottom: '1.5rem'}}>
+                                    RESULTS
+                                </h2>
+
+                                {/* Net Sales */}
+                                <div className="result-row">
+                                    <span className="result-label">Net Sales</span>
+                                    <span className="result-value">${Math.round(results.netSales)}</span>
+                                </div>
+
+                                {/* Food Sales */}
+                                <div className="result-row">
+                                    <span className="result-label">Food Sales</span>
+                                    <span className="result-value">${Math.round(results.foodSales)}</span>
+                                </div>
+
+                                {/* Bar Sales */}
+                                <div className="result-row">
+                                    <span className="result-label">Bar Sales</span>
+                                    <span className="result-value">${Math.round(results.barSales)}</span>
+                                </div>
+
+                                {/* CC Tips */}
+                                <div className="result-row">
+                                    <span className="result-label">CC Tips</span>
+                                    <span className="result-value">${Math.round(results.ccTips)}</span>
+                                </div>
+
+                                {/* Cash Tips */}
+                                <div className="result-row">
+                                    <span className="result-label">Cash Tips</span>
+                                    <span className="result-value">${Math.round(results.cashTips)}</span>
+                                </div>
+
+                                {/* 5% Bar Sales */}
+                                <div className="result-row">
+                                    <span className="result-label">5% Bar Sales</span>
+                                    <span className="result-value">
+                                        ${formatCurrency(results.barTipout)} ({formatPercent(results.barPercent)}%)
+                                    </span>
+                                </div>
+
+                                {/* 2% Food Sales */}
+                                <div className="result-row">
+                                    <span className="result-label">2% Food Sales</span>
+                                    <span className="result-value">
+                                        ${Math.round(results.foodTipout)} ({formatPercent(results.foodPercent)}%)
+                                    </span>
+                                </div>
+
+                                {/* 3% Net Sales */}
+                                <div className="result-row">
+                                    <span className="result-label">3% Net Sales</span>
+                                    <span className="result-value">
+                                        ${Math.round(results.netTipout)} ({formatPercent(results.netPercent)}%)
+                                    </span>
+                                </div>
+
+                                {/* Total Tipped Out */}
+                                <div className="result-row result-row-thick">
+                                    <span className="result-label">Total Tipped Out</span>
+                                    <span className="result-value">
+                                        ${formatCurrency(results.totalTippedOut)} ({formatPercent(results.totalTippedOutPercent)}%)
+                                    </span>
+                                </div>
+
+                                {/* Take Home Tips - Emphasized */}
+                                <div className="result-highlight">
+                                    <span className="bebas result-highlight-label">TAKE HOME TIPS</span>
+                                    <span className="bebas result-highlight-value">${formatCurrency(results.takeHomeTips)}</span>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* History Section */}
+                        <div className="card">
+                            <h2 className="bebas title-section" style={{marginBottom: '1.5rem'}}>
+                                CALCULATION HISTORY
+                            </h2>
+
+                            {history.length === 0 ? (
+                                <p className="empty-state">
+                                    No calculations yet. Start by entering your sales data above.
+                                </p>
+                            ) : (
+                                <div>
+                                    {history.map((entry, index) => (
+                                        <div
+                                            key={entry.id}
+                                            className="history-item"
+                                            style={{ animationDelay: `${index * 50}ms` }}
+                                        >
+                                            <div className="history-content">
+                                                <p className="history-date">{entry.date}</p>
+                                                <p className="history-stats">
+                                                    Tip %: {entry.tipPercent}% | Take Home: ${entry.takeHomeTips}
+                                                </p>
+                                            </div>
+                                            <button
+                                                onClick={() => deleteHistoryEntry(entry.id)}
+                                                className="button button-delete"
+                                            >
+                                                DELETE
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Footer */}
+                        <footer className="footer">
+                            <p>Tip Calculator Pro • Built for Service Industry Professionals</p>
+                        </footer>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<TipCalculator />);
+    </script>
+</body>
+</html>
