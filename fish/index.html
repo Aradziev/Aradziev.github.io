@@ -101,6 +101,18 @@
     *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
   }
   @page{margin:0;size:letter}
+  /* Kelp forest photo fixed behind the guide: tall on phones, 21:9 on wide screens.
+     Pages go see-through so the kelp shows around the cards; cards stay solid so photos and limits read clearly. */
+  @media screen{
+    body::before{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:0;pointer-events:none;
+      background:linear-gradient(180deg,rgba(4,20,28,.25),rgba(4,20,28,.55)),#04141c url(bg/kelp-tall.webp) center/cover}
+    @media (min-aspect-ratio:1/1){body::before{background-image:linear-gradient(180deg,rgba(4,20,28,.25),rgba(4,20,28,.55)),url(bg/kelp-wide.webp)}}
+    .page{background:transparent;z-index:1}
+    .page + .page{border-top-color:rgba(31,77,94,.6)}
+    .eyebrow,h1,.subhead,.metastrip,.sectlabel,.footer,.credits{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(0,8,16,.7)}
+    .card,.rulebox,.prohibited{box-shadow:0 2px 18px rgba(0,8,16,.5)}
+    .callout{background:rgba(8,32,43,.88)}
+  }
 </style>
 </head>
 <body>
