@@ -308,6 +308,7 @@ function setZoom(z, anchorX) {
 const yOf = h => { const r = yRange || { min: -2, max: 7 }, top = 78, bot = H - 64; return top + (r.max - h) / (r.max - r.min) * (bot - top); };
 const xOf = t => W / 2 + (t - center) * pxPerMs;
 const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+const WATER_IMG = new Image(); WATER_IMG.onload = () => draw(); WATER_IMG.src = "img/water.webp";
 
 function sunGlyph(x, y, rising) {
   ctx.save(); ctx.translate(x, y); ctx.fillStyle = ctx.strokeStyle = "#ffc861"; ctx.lineWidth = 1.5;
@@ -340,10 +341,17 @@ function draw(forceReadout) {
     lastX = x;
   }
   if (run) { water.lineTo(lastX, H); water.closePath(); }
-  const g = ctx.createLinearGradient(0, 60, 0, H); g.addColorStop(0, "rgba(52,170,215,0.82)"); g.addColorStop(0.45, "rgba(22,110,152,0.84)"); g.addColorStop(1, "rgba(7,40,60,0.9)");
-  ctx.fillStyle = g; ctx.fill(water);
   ctx.save(); ctx.clip(water);
-  for (const d of ds) { const s = sunTimes(d), p = sunTimes(localMidnight(d - 2 * HOUR)); ctx.fillStyle = "rgba(2,14,22,0.42)"; ctx.fillRect(xOf(p.set), 0, xOf(s.rise) - xOf(p.set), H); }
+  if (WATER_IMG.complete && WATER_IMG.naturalWidth) {
+    // Photo water: cover-fit from the highest tide line down to the bottom, fixed to the screen like a window into the sea
+    const top = yRange ? Math.max(0, yOf(yRange.max) - 10) : 60, rh = H - top, iw = WATER_IMG.naturalWidth, ih = WATER_IMG.naturalHeight;
+    const sc = Math.max(W / iw, rh / ih), dw = iw * sc, dh = ih * sc;
+    ctx.drawImage(WATER_IMG, (W - dw) / 2, top, dw, dh);
+  } else {
+    const g = ctx.createLinearGradient(0, 60, 0, H); g.addColorStop(0, "#34aad7"); g.addColorStop(0.45, "#166e98"); g.addColorStop(1, "#07283c");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  for (const d of ds) { const s = sunTimes(d), p = sunTimes(localMidnight(d - 2 * HOUR)); ctx.fillStyle = "rgba(2,10,18,0.5)"; ctx.fillRect(xOf(p.set), 0, xOf(s.rise) - xOf(p.set), H); }
   ctx.strokeStyle = "rgba(231,241,244,0.35)"; ctx.setLineDash([2, 4]);
   for (const d of ds) { const h = heightAt(d); const x = xOf(d); ctx.beginPath(); ctx.moveTo(x, Number.isNaN(h) ? 0 : yOf(h) + 4); ctx.lineTo(x, H); ctx.stroke(); }
   ctx.setLineDash([]); ctx.restore();
