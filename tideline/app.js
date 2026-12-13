@@ -389,16 +389,19 @@ function draw(forceReadout) {
   ctx.restore();
 
   const cx = W / 2, ch = heightAt(center);
-  ctx.strokeStyle = "rgba(255,200,97,0.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,0.3)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
   if (!Number.isNaN(ch)) {
     const cy = yOf(ch);
-    ctx.beginPath(); ctx.arc(cx, cy, 16, 0, 7); ctx.fillStyle = "rgba(255,200,97,0.18)"; ctx.fill();
-    ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 7); ctx.fillStyle = "#ffc861"; ctx.fill();
+    // "Now" marker: white target (ring + center dot) so it doesn't read as a sun
+    ctx.save(); ctx.shadowColor = "rgba(2,10,16,0.6)"; ctx.shadowBlur = 6;
+    ctx.beginPath(); ctx.arc(cx, cy, 12, 0, 7); ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, 7); ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.restore();
     const l1 = ch.toFixed(2) + " ft", l2 = fmtTime.format(center);
     ctx.font = "500 13px " + MONO; const bw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 20, bh = 42;
     const bx = cx + 22 + bw > W - 8 ? cx - 22 - bw : cx + 22, by = cy - bh / 2;
     ctx.fillStyle = "rgba(4,13,18,0.82)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, bw, bh, 8) : ctx.rect(bx, by, bw, bh); ctx.fill();
-    ctx.fillStyle = "#ffc861"; ctx.textAlign = "left"; ctx.fillText(l1, bx + 10, by + 18); ctx.fillText(l2, bx + 10, by + 34);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.fillText(l1, bx + 10, by + 18); ctx.fillStyle = "rgba(231,241,244,0.78)"; ctx.fillText(l2, bx + 10, by + 34);
   }
   updateReadout(forceReadout);
   ensureData();
