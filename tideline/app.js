@@ -283,7 +283,7 @@ const pickVer = (wide, tall) => (innerWidth >= innerHeight ? wide : tall);
 const SKY_SRC = { night: "sky-night", day: "sky-day", dusk: "sky-dusk" }, SKY_IMG = {};
 function loadSkies() {
   for (const k in SKY_SRC) {
-    const src = "img/" + SKY_SRC[k] + pickVer("-wide", "-tall") + ".webp?v=3";
+    const src = "img/" + SKY_SRC[k] + pickVer("-wide", "-tall") + ".webp?v=4";
     if (SKY_IMG[k] && SKY_IMG[k].src.endsWith(src.slice(4))) continue;
     const im = new Image(); im.onload = () => { SKY_IMG[k] = im; lastSky = ""; draw(); }; im.src = src;
     if (!SKY_IMG[k]) SKY_IMG[k] = im;
