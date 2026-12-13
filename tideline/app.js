@@ -270,15 +270,35 @@ function skyAt(t) {
     dusk = Math.max(Math.exp(-(((t - s.rise) / (38 * MIN)) ** 2)), Math.exp(-(((t - s.set) / (38 * MIN)) ** 2)));
   }
   const out = {};
-  for (const k of ["top", "mid", "bot"]) out[k] = css(mix(mix(SKY.night[k], SKY.day[k], day), SKY.dusk[k], dusk * (k === "bot" ? 0.85 : 0.6)));
+  for (const k of ["top", "mid", "bot"]) { const c = mix(mix(SKY.night[k], SKY.day[k], day), SKY.dusk[k], dusk * (k === "bot" ? 0.85 : 0.6)); out[k] = css(c); }
   out.dim = css(mix(hex("#8aa6b1"), hex("#e3f0f6"), day * 0.8));
+  out.day = day; out.dusk = dusk;
   return out;
 }
 let lastSky = "";
 const appEl = document.querySelector(".app"), themeMeta = document.querySelector('meta[name="theme-color"]');
+// Photo sky: night underneath, day faded in by daylight, sunrise/sunset faded in around the sun's crossing
+const SKY_IMG = { night: "img/sky-night.webp", day: "img/sky-day.webp", dusk: "img/sky-dusk.webp" };
+for (const k in SKY_IMG) { const im = new Image(); im.onload = () => { lastSky = ""; draw(); }; im.src = SKY_IMG[k]; SKY_IMG[k] = im; }
+const skyc = document.getElementById("skyc"), sctx = skyc.getContext("2d");
+function cover(c, im, w, h, a) {
+  if (!a || !im.complete || !im.naturalWidth) return;
+  const sc = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * sc, dh = im.naturalHeight * sc;
+  c.globalAlpha = Math.min(a, 1); c.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh); c.globalAlpha = 1;
+}
+function paintSky(sky) {
+  const r = Math.min(window.devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
+  if (skyc.width !== Math.round(w * r) || skyc.height !== Math.round(h * r)) { skyc.width = Math.round(w * r); skyc.height = Math.round(h * r); }
+  sctx.setTransform(r, 0, 0, r, 0, 0);
+  sctx.fillStyle = sky.top; sctx.fillRect(0, 0, w, h);
+  cover(sctx, SKY_IMG.night, w, h, 1);
+  cover(sctx, SKY_IMG.day, w, h, sky.day);
+  cover(sctx, SKY_IMG.dusk, w, h, sky.dusk * 0.95);
+}
+addEventListener("resize", () => { lastSky = ""; });
 function paintPage(sky) {
-  const key = sky.top + sky.mid; if (key === lastSky) return; lastSky = key;
-  appEl.style.background = `linear-gradient(to bottom, ${sky.top}, ${sky.mid})`;
+  const key = sky.top + sky.mid + innerWidth + "x" + innerHeight; if (key === lastSky) return; lastSky = key;
+  paintSky(sky);
   document.documentElement.style.setProperty("--ink-dim", sky.dim);
   document.body.style.background = sky.top;
   if (themeMeta) themeMeta.setAttribute("content", sky.top);
@@ -307,16 +327,8 @@ function setZoom(z, anchorX) {
 const yOf = h => { const r = yRange || { min: -2, max: 7 }, top = 78, bot = H - 64; return top + (r.max - h) / (r.max - r.min) * (bot - top); };
 const xOf = t => W / 2 + (t - center) * pxPerMs;
 const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+const WATER_IMG = new Image(); WATER_IMG.onload = () => draw(); WATER_IMG.src = "img/water-surface.webp";
 
-function sunGlyph(x, y, rising) {
-  ctx.save(); ctx.translate(x, y); ctx.fillStyle = ctx.strokeStyle = "#ffc861"; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.arc(0, -2, 6, Math.PI, 0); ctx.fill();
-  for (let i = 0; i < 5; i++) { const a = Math.PI + (i + 0.5) * Math.PI / 5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 9, -2 + Math.sin(a) * 9); ctx.lineTo(Math.cos(a) * 12, -2 + Math.sin(a) * 12); ctx.stroke(); }
-  ctx.beginPath(); ctx.moveTo(-12, -2); ctx.lineTo(12, -2); ctx.stroke();
-  const tip = rising ? -22 : -14, tail = rising ? -14 : -22;
-  ctx.beginPath(); ctx.moveTo(0, tail); ctx.lineTo(0, tip); ctx.moveTo(-3, tip + (rising ? 3 : -3)); ctx.lineTo(0, tip); ctx.lineTo(3, tip + (rising ? 3 : -3)); ctx.stroke();
-  ctx.restore();
-}
 function days(t0, t1) { const out = []; for (let d = localMidnight(t0 - DAY); d <= t1 + DAY; d = nextMidnight(d)) out.push(d); return out; }
 
 function draw(forceReadout) {
@@ -324,8 +336,6 @@ function draw(forceReadout) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
   const t0 = center - (W / 2) / pxPerMs, t1 = center + (W / 2) / pxPerMs, ds = days(t0, t1);
   const sky = skyAt(center);
-  const sg = ctx.createLinearGradient(0, 0, 0, H); sg.addColorStop(0, sky.mid); sg.addColorStop(1, sky.bot);
-  ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
   paintPage(sky);
   if (yRange) { ctx.strokeStyle = "rgba(231,241,244,0.10)"; ctx.setLineDash([2, 5]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, yOf(0)); ctx.lineTo(W, yOf(0)); ctx.stroke(); ctx.setLineDash([]); }
 
@@ -339,28 +349,44 @@ function draw(forceReadout) {
     lastX = x;
   }
   if (run) { water.lineTo(lastX, H); water.closePath(); }
-  const g = ctx.createLinearGradient(0, 60, 0, H); g.addColorStop(0, "#3fb4dc"); g.addColorStop(0.45, "#1d7fa8"); g.addColorStop(1, "#0a3247");
-  ctx.fillStyle = g; ctx.fill(water);
   ctx.save(); ctx.clip(water);
-  for (const d of ds) { const s = sunTimes(d), p = sunTimes(localMidnight(d - 2 * HOUR)); ctx.fillStyle = "rgba(2,14,22,0.42)"; ctx.fillRect(xOf(p.set), 0, xOf(s.rise) - xOf(p.set), H); }
+  if (WATER_IMG.complete && WATER_IMG.naturalWidth) {
+    // Photo water: cover-fit from the highest tide line down to the bottom, fixed to the screen like a window into the sea
+    const top = yRange ? Math.max(0, yOf(yRange.max) - 10) : 60, rh = H - top, iw = WATER_IMG.naturalWidth, ih = WATER_IMG.naturalHeight;
+    const sc = Math.max(W / iw, rh / ih), dw = iw * sc, dh = ih * sc;
+    ctx.drawImage(WATER_IMG, (W - dw) / 2, top, dw, dh);
+  } else {
+    const g = ctx.createLinearGradient(0, 60, 0, H); g.addColorStop(0, "#34aad7"); g.addColorStop(0.45, "#166e98"); g.addColorStop(1, "#07283c");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  // Night shading on the water: soft fades through dusk and dawn instead of hard edges
+  for (const d of ds) {
+    const s = sunTimes(d), p = sunTimes(localMidnight(d - 2 * HOUR)); if (s.polar || p.polar) continue;
+    const F = 75 * MIN, a = xOf(p.set - F), b = xOf(s.rise + F); if (b < 0 || a > W) continue;
+    const ng = ctx.createLinearGradient(a, 0, b, 0), span = b - a, k = x => Math.min(Math.max((x - a) / span, 0), 1);
+    ng.addColorStop(0, "rgba(2,10,18,0)"); ng.addColorStop(k(xOf(p.set + F)), "rgba(2,10,18,0.38)");
+    ng.addColorStop(k(xOf(s.rise - F)), "rgba(2,10,18,0.38)"); ng.addColorStop(1, "rgba(2,10,18,0)");
+    ctx.fillStyle = ng; ctx.fillRect(a, 0, span, H);
+  }
   ctx.strokeStyle = "rgba(231,241,244,0.35)"; ctx.setLineDash([2, 4]);
   for (const d of ds) { const h = heightAt(d); const x = xOf(d); ctx.beginPath(); ctx.moveTo(x, Number.isNaN(h) ? 0 : yOf(h) + 4); ctx.lineTo(x, H); ctx.stroke(); }
   ctx.setLineDash([]); ctx.restore();
-  ctx.strokeStyle = "rgba(200,240,255,0.55)"; ctx.lineWidth = 1.5; ctx.stroke(crest);
+  ctx.save(); ctx.shadowColor = "rgba(2,10,16,0.6)"; ctx.shadowBlur = 6; ctx.strokeStyle = "rgba(215,245,255,0.95)"; ctx.lineWidth = 2.5; ctx.stroke(crest); ctx.restore();
 
+  ctx.save(); ctx.shadowColor = "rgba(2,10,16,0.85)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 1; // labels stay readable over clouds and stars
   ctx.font = "500 12px " + MONO; ctx.fillStyle = "rgba(231,241,244,0.85)"; ctx.textAlign = "left";
   for (const d of ds) ctx.fillText(fmtDay.format(d + 12 * HOUR).toUpperCase(), xOf(d) + 8, H - 14);
-  for (const d of ds) { const s = sunTimes(d); if (s.polar) continue; for (const [t, up] of [[s.rise, true], [s.set, false]]) { const x = xOf(t), h = heightAt(t); if (x > -20 && x < W + 20 && !Number.isNaN(h)) sunGlyph(x, yOf(h) - 2, up); } }
 
   ctx.textAlign = "center";
   for (const e of EX) {
     const x = xOf(e.t); if (x < -60 || x > W + 60) continue;
     const y = yOf(e.h); ctx.globalAlpha = Math.abs(x - W / 2) < 46 ? 0.25 : 1;
     const ft = e.h.toFixed(2) + " ft", tm = fmtTime.format(e.t);
-    if (e.hi) { ctx.fillStyle = "#e7f1f4"; ctx.font = "500 14px " + MONO; ctx.fillText(ft, x, y - 44); ctx.fillStyle = "#8aa6b1"; ctx.font = "400 12px " + MONO; ctx.fillText(tm, x, y - 28); }
+    if (e.hi) { ctx.fillStyle = "#e7f1f4"; ctx.font = "500 14px " + MONO; ctx.fillText(ft, x, y - 44); ctx.fillStyle = "rgba(231,241,244,0.78)"; ctx.font = "400 12px " + MONO; ctx.fillText(tm, x, y - 28); }
     else { ctx.fillStyle = e.h < 0 ? "#ffc861" : "#e7f1f4"; ctx.font = "500 14px " + MONO; ctx.fillText(ft, x, y + 26); ctx.fillStyle = "rgba(231,241,244,0.7)"; ctx.font = "400 12px " + MONO; ctx.fillText(tm, x, y + 42); }
     ctx.globalAlpha = 1;
   }
+  ctx.restore();
 
   const cx = W / 2, ch = heightAt(center);
   ctx.strokeStyle = "rgba(255,200,97,0.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
