@@ -64,6 +64,18 @@ function fetchLand(z,x,y,signal){
     .catch(function(e){if(e&&e.name==='AbortError')throw e;return null;});
 }
 var seaReady=loadSea();
+// ---- High-res topobathy (USGS CoNED 2016, 4 m) for La Jolla to Point Loma, pre-cut into 512px Terrarium tiles at zoom 9-14
+var HD=fetch('hd/index.json').then(function(r){return r.json();}).then(function(a){var s={};a.forEach(function(k){s[k]=1;});return s;}).catch(function(){return {};});
+var hdCache={};
+function hdTile(z,x,y){var k=z+'/'+x+'/'+y;
+  if(!hdCache[k]) hdCache[k]=HD.then(function(s){if(!s[k])return null;
+    return fetch('hd/dem/'+k+'.png').then(function(r){return r.blob();}).then(createImageBitmap)
+      .then(function(bm){var c=new OffscreenCanvas(512,512),g=c.getContext('2d');g.drawImage(bm,0,0);return g.getImageData(0,0,512,512).data;});}).catch(function(){return null;});
+  return hdCache[k];}
+// elevation (m) from the high-res tiles at a point, or null outside them
+function hdAt(lon,lat){var z=14,n=Math.pow(2,z),fx=(lon+180)/360*n,r=lat*Math.PI/180,fy=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n;
+  var x=Math.floor(fx),y=Math.floor(fy),i=Math.floor((fx-x)*512),j=Math.floor((fy-y)*512);
+  return hdTile(z,x,y).then(function(d){if(!d)return null;var k=(j*512+i)*4;if(d[k+3]<128)return null;return d[k]*256+d[k+1]+d[k+2]/256-32768;});}
 // the public land tiles have glitch stripes at zoom 12 and below (e.g. a fake 576 m needle on North Island);
 // on those tiles any pixel more than 50 m off its 5x5 neighbourhood median gets the median instead
 function despike(d,z){var e=new Float32Array(65536);for(var i=0;i<65536;i++)e[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;
@@ -78,7 +90,8 @@ function despike(d,z){var e=new Float32Array(65536);for(var i=0;i<65536;i++)e[i]
   return o;}
 maplibregl.addProtocol('dive',function(p,ac){
   var m=p.url.match(/(\d+)\/(\d+)\/(\d+)/),z=+m[1],x=+m[2],y=+m[3];
-  return Promise.all([fetchLand(z,x,y,ac.signal),seaReady]).then(function(r){return r[0];}).then(function(land){
+  var hz=z-1,hq=(z>=10&&z<=15)?hdTile(hz,x>>1,y>>1):Promise.resolve(null),ox=(x&1)*256,oy=(y&1)*256;
+  return Promise.all([fetchLand(z,x,y,ac.signal),seaReady,hq]).then(function(r){var land=r[0],hd=r[2];
     var c=new OffscreenCanvas(256,256),g=c.getContext('2d'),out=g.createImageData(256,256),o=out.data;
     var lonA=tile2lon(x,z),lonB=tile2lon(x+1,z),latA=tile2lat(y,z),latB=tile2lat(y+1,z);
     for(var j=0;j<256;j++){
@@ -86,6 +99,8 @@ maplibregl.addProtocol('dive',function(p,ac){
       for(var i=0;i<256;i++){
         var k=(j*256+i)*4,lon=lonA+(lonB-lonA)*(i+0.5)/256;
         var e=land?land[j*256+i]:0;
+        var hk=hd?(((j+oy)*512+(i+ox))*4):-1;
+        if(hd&&hd[hk+3]>128){e=hd[hk]*256+hd[hk+1]+hd[hk+2]/256-32768;var v=e+32768;o[k]=Math.floor(v/256);o[k+1]=Math.floor(v)%256;o[k+2]=Math.floor((v%1)*256);o[k+3]=255;continue;}
         var s=seaAt(lon,lat);
         if(s===undefined){}                  // outside our grid: keep the public tile as is
         else if(isNaN(s)) e=Math.max(e,1);   // land in our grid
@@ -108,8 +123,9 @@ var map=new maplibregl.Map({
     sources:{
       sat:{type:'raster',tileSize:256,maxzoom:18,attribution:'Imagery © Esri, Maxar, Earthstar Geographics',
         tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']},
-      dem:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:14,attribution:'Bathymetry: NOAA NCEI · Land elevation: AWS Terrain Tiles'},
-      shade:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:14},
+      dem:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:15,attribution:'Bathymetry: NOAA NCEI · Land elevation: AWS Terrain Tiles'},
+      shade:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:15},
+      hdcol:{type:'raster',tiles:['hd/col/{z}/{x}/{y}.webp'],tileSize:512,minzoom:9,maxzoom:14,bounds:[-117.36,32.65,-117.18,32.90],attribution:'High-res topobathy: USGS CoNED'},
       color:{type:'image',url:'color.webp',coordinates:[[B.w,B.n],[B.e,B.n],[B.e,B.s],[B.w,B.s]]},
       con:{type:'geojson',data:'contours.json'}
     },
@@ -117,6 +133,7 @@ var map=new maplibregl.Map({
       {id:'bg',type:'background',paint:{'background-color':'#0b1f2e'}},
       {id:'sat',type:'raster',source:'sat'},
       {id:'color',type:'raster',source:'color',paint:{'raster-opacity':0.9,'raster-resampling':'linear'}},
+      {id:'hdcol',type:'raster',source:'hdcol',paint:{'raster-opacity':0.9}},
       {id:'shade',type:'hillshade',source:'shade',paint:{'hillshade-exaggeration':0.55,'hillshade-shadow-color':'#04121c','hillshade-highlight-color':'#ffffff','hillshade-accent-color':'#0a2a3a','hillshade-illumination-anchor':'map'}},
       {id:'con',type:'line',source:'con',filter:['>=',['zoom'],['-',['get','lz'],1]],
         paint:{'line-color':['case',['>',['get','d'],130],'rgba(220,240,250,0.45)','rgba(6,30,44,0.55)'],
@@ -140,9 +157,12 @@ bcon.onclick=function(){var v=bcon.classList.toggle('on');['con','conlab'].forEa
 
 // tap to read depth
 var rd=document.getElementById('read'),rdT;
-map.on('click',function(e){var s=sea&&seaAt(e.lngLat.lng,e.lngLat.lat);
-  rd.textContent=(s===undefined||s===null)?'Outside the prototype area':isNaN(s)?'Land':'≈ '+Math.round(s/0.3048)+' ft ('+Math.round(s)+' m) deep · '+e.lngLat.lat.toFixed(4)+', '+e.lngLat.lng.toFixed(4);
-  rd.style.display='block';clearTimeout(rdT);rdT=setTimeout(function(){rd.style.display='none';},4000);});
+function showRead(t){rd.textContent=t;rd.style.display='block';clearTimeout(rdT);rdT=setTimeout(function(){rd.style.display='none';},4000);}
+map.on('click',function(e){var lo=e.lngLat.lng,la=e.lngLat.lat,pos=' · '+la.toFixed(4)+', '+lo.toFixed(4);
+  hdAt(lo,la).then(function(h){
+    if(h!==null){showRead(h>0.3?'Land':'≈ '+Math.round(-h/0.3048)+' ft ('+Math.round(-h)+' m) deep'+pos);return;}
+    var s=sea&&seaAt(lo,la);
+    showRead((s===undefined||s===null)?'Outside the prototype area':isNaN(s)?'Land':'≈ '+Math.round(s/0.3048)+' ft ('+Math.round(s)+' m) deep'+pos);});});
 
 seaReady.then(function(){map.once('idle',function(){var l=document.getElementById('load');l.style.opacity=0;setTimeout(function(){l.remove();},420);});})
   .catch(function(){document.getElementById('load').textContent='Could not load the depth grid.';});
