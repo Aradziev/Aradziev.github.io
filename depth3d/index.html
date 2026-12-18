@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-contour@0.2.0/dist/index.min.js"></script>
 <style>
   html,body{margin:0;height:100%;background:#0b1f2e;color:#e8f3f7;font-family:Inter,system-ui,sans-serif}
   #map{position:absolute;inset:0}
@@ -145,6 +146,11 @@ maplibregl.addProtocol('divecol',function(p){var m=p.url.match(/(\d+)\/(\d+)\/(\
         var c=new OffscreenCanvas(512,512),g=c.getContext('2d');g.imageSmoothingQuality='high';
         g.drawImage(bm,(x-tx*f)*512/f,(y-ty*f)*512/f,512/f,512/f,0,0,512,512);return c.convertToBlob({type:'image/png'});}).then(function(b){return b.arrayBuffer();});}
     return fetch('hd/empty.webp').then(function(r){return r.arrayBuffer();});}).then(function(b){return {data:b};});});
+// ---- Live contours: traced in a background worker straight from the 1 m / 4 m elevation tiles when zoomed in,
+// so the lines follow every bump on the seafloor (the pre-made lines are smoothed for the zoomed-out view).
+var demSrc=new mlcontour.DemSource({url:location.href.replace(/[^\/]*$/,'')+'hd/dem/{z}/{x}/{y}.png',encoding:'terrarium',minzoom:9,maxzoom:16,sparse:true,worker:true,cacheSize:120});
+demSrc.setupMaplibre(maplibregl);
+var LIVE_Z=14.5;
 var map=new maplibregl.Map({
   container:'map',
   center:[-117.262,32.842],zoom:12.2,pitch:68,bearing:-28,maxPitch:80,
@@ -159,7 +165,9 @@ var map=new maplibregl.Map({
       shade:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:17},
       hdcol:{type:'raster',tiles:['divecol://{z}/{x}/{y}'],tileSize:512,minzoom:9,maxzoom:16,bounds:[-117.36,32.65,-117.18,32.90],attribution:'High-res topobathy: USGS CoNED'},
       color:{type:'image',url:'color.webp',coordinates:[[B.w,B.n],[B.e,B.n],[B.e,B.s],[B.w,B.s]]},
-      con:{type:'geojson',data:'contours.json'}
+      con:{type:'geojson',data:'contours.json'},
+      live:{type:'vector',minzoom:14,maxzoom:18,bounds:[-117.36,32.65,-117.18,32.90],
+        tiles:[demSrc.contourProtocolUrl({multiplier:3.28084,thresholds:{14:[5,10],15:[2,10],16:[2,10],17:[1,10],18:[1,10]},elevationKey:'ele',levelKey:'level',contourLayer:'contours',buffer:1})]}
     },
     layers:[
       {id:'bg',type:'background',paint:{'background-color':'#0b1f2e'}},
@@ -167,13 +175,21 @@ var map=new maplibregl.Map({
       {id:'color',type:'raster',source:'color',paint:{'raster-opacity':1,'raster-resampling':'linear'}},
       {id:'hdcol',type:'raster',source:'hdcol',paint:{'raster-opacity':1}},
       {id:'shade',type:'hillshade',source:'shade',paint:{'hillshade-exaggeration':0.45,'hillshade-shadow-color':'rgba(2,10,20,0.9)','hillshade-highlight-color':'rgba(200,230,255,0.35)','hillshade-accent-color':'rgba(10,40,60,0.6)','hillshade-illumination-anchor':'map'}},
-      {id:'con',type:'line',source:'con',filter:['>=',['zoom'],['-',['get','lz'],0.5]],
+      {id:'con',type:'line',source:'con',filter:['all',['>=',['zoom'],['-',['get','lz'],0.5]],['any',['!',['has','hd']],['<',['zoom'],14.5]]],
         paint:{'line-color':['case',['>',['get','d'],130],'rgba(190,210,255,0.32)',['>',['get','d'],55],'rgba(190,205,245,0.26)','rgba(6,22,32,0.75)'],
           'line-opacity':['case',['all',['>',['get','d'],130],['>',['get','maj'],0]],0.75,1],
           'line-width':['interpolate',['linear'],['zoom'],11,['match',['get','maj'],0,1.3,1,0.8,0.35],15,['match',['get','maj'],0,2.2,1,1.4,0.6],17,['match',['get','maj'],0,2.8,1,1.8,0.9]]}},
-      {id:'conlab',type:'symbol',source:'con',minzoom:11,filter:['all',['<=',['get','maj'],1],['>',['get','d'],0],['>=',['zoom'],['get','lz']]],
+      {id:'conlab',type:'symbol',source:'con',minzoom:11,filter:['all',['<=',['get','maj'],1],['>',['get','d'],0],['>=',['zoom'],['get','lz']],['any',['!',['has','hd']],['<',['zoom'],14.5]]],
         layout:{'symbol-placement':'line','text-field':['concat',['to-string',['get','d']],' ft'],'text-font':['Open Sans Semibold'],
           'text-size':['match',['get','maj'],0,12,10.5],'symbol-spacing':260,'text-max-angle':35},
+        paint:{'text-color':'#ffffff','text-halo-color':'rgba(4,24,38,0.9)','text-halo-width':1.4}},
+      {id:'livecon',type:'line',source:'live','source-layer':'contours',minzoom:14.5,
+        filter:['all',['<',['get','ele'],-0.5],['any',['<=',['-',0,['get','ele']],130],['==',['%',['-',0,['get','ele']],50],0]]],
+        paint:{'line-color':['case',['>',['-',0,['get','ele']],130],'rgba(190,210,255,0.32)',['>',['-',0,['get','ele']],55],'rgba(190,205,245,0.26)','rgba(6,22,32,0.75)'],
+          'line-width':['interpolate',['linear'],['zoom'],15,['case',['==',['%',['-',0,['get','ele']],50],0],2.2,['==',['get','level'],1],1.4,0.55],18,['case',['==',['%',['-',0,['get','ele']],50],0],3,['==',['get','level'],1],2,0.9]]}},
+      {id:'liveconlab',type:'symbol',source:'live','source-layer':'contours',minzoom:14.5,
+        filter:['all',['==',['get','level'],1],['<',['get','ele'],-0.5],['any',['<=',['-',0,['get','ele']],130],['==',['%',['-',0,['get','ele']],100],0]]],
+        layout:{'symbol-placement':'line','text-field':['concat',['to-string',['-',0,['get','ele']]],' ft'],'text-font':['Open Sans Semibold'],'text-size':11,'symbol-spacing':280,'text-max-angle':35},
         paint:{'text-color':'#ffffff','text-halo-color':'rgba(4,24,38,0.9)','text-halo-width':1.4}}
     ],
     terrain:{source:'dem',exaggeration:3}
@@ -229,7 +245,7 @@ ex.oninput=function(){exv.textContent=ex.value+'×';if(on3d)map.setTerrain({sour
 b3d.onclick=function(){on3d=!on3d;b3d.classList.toggle('on',on3d);
   if(on3d){map.setTerrain({source:'dem',exaggeration:+ex.value});map.easeTo({pitch:65,duration:800});}
   else{map.easeTo({pitch:0,bearing:0,duration:800});setTimeout(function(){map.setTerrain(null);},820);}};
-bcon.onclick=function(){var v=bcon.classList.toggle('on');['con','conlab'].forEach(function(l){map.setLayoutProperty(l,'visibility',v?'visible':'none');});};
+bcon.onclick=function(){var v=bcon.classList.toggle('on');['con','conlab','livecon','liveconlab'].forEach(function(l){map.setLayoutProperty(l,'visibility',v?'visible':'none');});};
 
 // tap to read depth
 var rd=document.getElementById('read'),rdT;
