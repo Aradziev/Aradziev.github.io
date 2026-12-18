@@ -69,6 +69,9 @@ function seaAt(lon,lat){
 function tile2lon(x,z){return x/Math.pow(2,z)*360-180;}
 function tile2lat(y,z){var n=Math.PI-2*Math.PI*y/Math.pow(2,z);return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)));}
 function fetchLand(z,x,y,signal){
+  if(z>15){var k=z-15,px=x>>k,py=y>>k,f=1<<k,ox=(x-px*f)*256/f,oy=(y-py*f)*256/f;
+    return fetchLand(15,px,py,signal).then(function(p){if(!p)return null;var e=new Float32Array(65536);
+      for(var j=0;j<256;j++)for(var i=0;i<256;i++)e[j*256+i]=p[Math.min(255,Math.floor(oy+(j+0.5)/f))*256+Math.min(255,Math.floor(ox+(i+0.5)/f))];return e;});}
   return fetch(LAND_URL.replace('{z}',z).replace('{x}',x).replace('{y}',y),{signal:signal})
     .then(function(r){if(!r.ok)throw 0;return r.blob();}).then(createImageBitmap)
     .then(function(bm){var c=new OffscreenCanvas(256,256),g=c.getContext('2d');g.drawImage(bm,0,0);return despike(g.getImageData(0,0,256,256).data,z);})
@@ -77,14 +80,23 @@ function fetchLand(z,x,y,signal){
 var seaReady=loadSea();
 // ---- High-res topobathy (USGS CoNED 2016, 4 m) for La Jolla to Point Loma, pre-cut into 512px Terrarium tiles at zoom 9-14
 var HD=fetch('hd/index.json').then(function(r){return r.json();}).then(function(a){var s={};a.forEach(function(k){s[k]=1;});return s;}).catch(function(){return {};});
-var hdCache={};
+var hdCache={},hdOrder=[];
 function hdTile(z,x,y){var k=z+'/'+x+'/'+y;
+  if(!hdCache[k]){hdOrder.push(k);if(hdOrder.length>80)delete hdCache[hdOrder.shift()];}  // keep memory bounded on phones
   if(!hdCache[k]) hdCache[k]=HD.then(function(s){if(!s[k])return null;
     return fetch('hd/dem/'+k+'.png').then(function(r){return r.blob();}).then(createImageBitmap)
       .then(function(bm){var c=new OffscreenCanvas(512,512),g=c.getContext('2d');g.drawImage(bm,0,0);return g.getImageData(0,0,512,512).data;});}).catch(function(){return null;});
   return hdCache[k];}
+// best high-res tile for a 256px map tile (z,x,y): the deepest 512px level available at or above z-1
+function hdFor(z,x,y){return HD.then(function(s){
+  for(var t=Math.min(z-1,16);t>=9;t--){var k=z-1-t,tx=x>>(k+1),ty=y>>(k+1);
+    if(s[t+'/'+tx+'/'+ty]){var f=Math.pow(2,z-t);return hdTile(t,tx,ty).then(function(d){return d?{d:d,ox:(x-tx*f)*512/f,oy:(y-ty*f)*512/f,sc:512/f/256}:null;});}}
+  return null;});}
 // elevation (m) from the high-res tiles at a point, or null outside them
-function hdAt(lon,lat){var z=14,n=Math.pow(2,z),fx=(lon+180)/360*n,r=lat*Math.PI/180,fy=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n;
+function hdAt(lon,lat){return HD.then(function(s){var z=16,n,fx,fy,x,y,r=lat*Math.PI/180;
+  for(;z>=14;z-=2){n=Math.pow(2,z);fx=(lon+180)/360*n;fy=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n;x=Math.floor(fx);y=Math.floor(fy);if(s[z+'/'+x+'/'+y])break;}
+  if(z<14)return null;return hdAt1(z,fx,fy);});}
+function hdAt1(z,fx,fy){
   var x=Math.floor(fx),y=Math.floor(fy),i=Math.floor((fx-x)*512),j=Math.floor((fy-y)*512);
   return hdTile(z,x,y).then(function(d){if(!d)return null;var k=(j*512+i)*4;if(d[k+3]<128)return null;return d[k]*256+d[k+1]+d[k+2]/256-32768;});}
 // the public land tiles have glitch stripes at zoom 12 and below (e.g. a fake 576 m needle on North Island);
@@ -101,8 +113,7 @@ function despike(d,z){var e=new Float32Array(65536);for(var i=0;i<65536;i++)e[i]
   return o;}
 maplibregl.addProtocol('dive',function(p,ac){
   var m=p.url.match(/(\d+)\/(\d+)\/(\d+)/),z=+m[1],x=+m[2],y=+m[3];
-  var hz=z-1,hq=(z>=10&&z<=15)?hdTile(hz,x>>1,y>>1):Promise.resolve(null),ox=(x&1)*256,oy=(y&1)*256;
-  return Promise.all([fetchLand(z,x,y,ac.signal),seaReady,hq]).then(function(r){var land=r[0],hd=r[2];
+  return Promise.all([fetchLand(z,x,y,ac.signal),seaReady,z>=10?hdFor(z,x,y):null]).then(function(r){var land=r[0],H=r[2],hd=H&&H.d;
     var c=new OffscreenCanvas(256,256),g=c.getContext('2d'),out=g.createImageData(256,256),o=out.data;
     var lonA=tile2lon(x,z),lonB=tile2lon(x+1,z),latA=tile2lat(y,z),latB=tile2lat(y+1,z);
     for(var j=0;j<256;j++){
@@ -110,7 +121,7 @@ maplibregl.addProtocol('dive',function(p,ac){
       for(var i=0;i<256;i++){
         var k=(j*256+i)*4,lon=lonA+(lonB-lonA)*(i+0.5)/256;
         var e=land?land[j*256+i]:0;
-        var hk=hd?(((j+oy)*512+(i+ox))*4):-1;
+        var hk=hd?((Math.min(511,Math.floor(H.oy+(j+0.5)*H.sc))*512+Math.min(511,Math.floor(H.ox+(i+0.5)*H.sc)))*4):-1;
         if(hd&&hd[hk+3]>128){e=hd[hk]*256+hd[hk+1]+hd[hk+2]/256-32768;var v=e+32768;o[k]=Math.floor(v/256);o[k+1]=Math.floor(v)%256;o[k+2]=Math.floor((v%1)*256);o[k+3]=255;continue;}
         var s=seaAt(lon,lat);
         if(s===undefined){}                  // outside our grid: keep the public tile as is
@@ -124,6 +135,14 @@ maplibregl.addProtocol('dive',function(p,ac){
   }).then(function(b){return b.arrayBuffer();}).then(function(buf){return {data:buf};});
 });
 
+maplibregl.addProtocol('divecol',function(p){var m=p.url.match(/(\d+)\/(\d+)\/(\d+)/),z=+m[1],x=+m[2],y=+m[3];
+  return HD.then(function(s){for(var t=z;t>=9;t--){var k=z-t,tx=x>>k,ty=y>>k;if(!s[t+'/'+tx+'/'+ty])continue;
+      var url='hd/col/'+t+'/'+tx+'/'+ty+'.webp';
+      if(t===z) return fetch(url).then(function(r){return r.arrayBuffer();});
+      var f=1<<k;return fetch(url).then(function(r){return r.blob();}).then(createImageBitmap).then(function(bm){
+        var c=new OffscreenCanvas(512,512),g=c.getContext('2d');g.imageSmoothingQuality='high';
+        g.drawImage(bm,(x-tx*f)*512/f,(y-ty*f)*512/f,512/f,512/f,0,0,512,512);return c.convertToBlob({type:'image/png'});}).then(function(b){return b.arrayBuffer();});}
+    return fetch('hd/empty.webp').then(function(r){return r.arrayBuffer();});}).then(function(b){return {data:b};});});
 var map=new maplibregl.Map({
   container:'map',
   center:[-117.262,32.842],zoom:12.2,pitch:68,bearing:-28,maxPitch:80,
@@ -134,9 +153,9 @@ var map=new maplibregl.Map({
     sources:{
       sat:{type:'raster',tileSize:256,maxzoom:18,attribution:'Imagery © Esri, Maxar, Earthstar Geographics',
         tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']},
-      dem:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:15,attribution:'Bathymetry: NOAA NCEI · Land elevation: AWS Terrain Tiles'},
-      shade:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:15},
-      hdcol:{type:'raster',tiles:['hd/col/{z}/{x}/{y}.webp'],tileSize:512,minzoom:9,maxzoom:14,bounds:[-117.36,32.65,-117.18,32.90],attribution:'High-res topobathy: USGS CoNED'},
+      dem:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:17,attribution:'Bathymetry: NOAA NCEI · Land elevation: AWS Terrain Tiles'},
+      shade:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:17},
+      hdcol:{type:'raster',tiles:['divecol://{z}/{x}/{y}'],tileSize:512,minzoom:9,maxzoom:16,bounds:[-117.36,32.65,-117.18,32.90],attribution:'High-res topobathy: USGS CoNED'},
       color:{type:'image',url:'color.webp',coordinates:[[B.w,B.n],[B.e,B.n],[B.e,B.s],[B.w,B.s]]},
       con:{type:'geojson',data:'contours.json'}
     },
