@@ -251,7 +251,7 @@ bcon.onclick=function(){var v=bcon.classList.toggle('on');['con','conlab','livec
 // ---- 3D contour lines. Draped lines are painted flat and then laid over the terrain, so on steep canyon walls
 // a thin line gets smeared down the whole face. In 3D view every contour is instead drawn as a real line at its
 // own depth (x relief), so on a wall it stays a crisp horizontal line. Flat 2D view keeps the draped lines.
-var C3=null,c3Timer=0;
+var C3=null,c3Timer=0,LIFT=0.3;  // lift lines ~0.3 m (more when zoomed out) so the seafloor doesn't hide them
 fetch('contours.json').then(function(r){return r.json();}).then(function(j){C3=j.features;rebuild3d();});
 var deckOverlay=new deck.MapboxOverlay({interleaved:true,layers:[]});
 map.addControl(deckOverlay);
@@ -264,13 +264,13 @@ function rebuild3d(){
   setDraped(false);
   var z=map.getZoom(),E=+document.getElementById('exag').value,M=0.3048*E,paths=[];
   if(C3) C3.forEach(function(f){var p=f.properties;if(z<p.lz-0.5)return;if(p.hd&&z>=LIVE_Z)return;
-    var h=-p.d*M+0.15*E;paths.push({path:f.geometry.coordinates.map(function(c){return [c[0],c[1],h];}),d:p.d,maj:Math.min(2,p.maj)});});
+    var h=-p.d*M+LIFT*Math.pow(2,16-z)*E;paths.push({path:f.geometry.coordinates.map(function(c){return [c[0],c[1],h];}),d:p.d,maj:Math.min(2,p.maj)});});
   if(z>=LIVE_Z) map.querySourceFeatures('live',{sourceLayer:'contours'}).forEach(function(f){var e=f.properties.ele;if(e>-0.5)return;var d=-e;
-    if(d>130&&d%50)return;var maj=d%50===0?0:(f.properties.level===1?1:2),h=e*M+0.15*E,g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.coordinates;
+    if(d>130&&d%50)return;var maj=d%50===0?0:(f.properties.level===1?1:2),h=e*M+LIFT*Math.pow(2,16-z)*E,g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.coordinates;
     ls.forEach(function(l){paths.push({path:l.map(function(c){return [c[0],c[1],h];}),d:d,maj:maj});});});
   deckOverlay.setProps({layers:[new deck.PathLayer({id:'c3d',data:paths,beforeId:'conlab',
     getPath:function(o){return o.path;},getColor:function(o){return c3Color(o.d);},getWidth:function(o){return c3Width(o.maj,z);},
-    widthUnits:'pixels',jointRounded:true,capRounded:true,
+    widthUnits:'pixels',billboard:true,widthMinPixels:1,jointRounded:true,capRounded:true,
     parameters:{depthCompare:'less-equal',depthBias:-2,depthBiasSlopeScale:-2}})]});
 }
 function soon3d(){clearTimeout(c3Timer);c3Timer=setTimeout(rebuild3d,60);}
