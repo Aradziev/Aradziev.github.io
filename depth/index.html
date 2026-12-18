@@ -361,7 +361,7 @@ function lineColorExpr(){return lite?['case',['>',D,130],'rgba(220,235,255,0.55)
 
 // ---- 3D contour lines: in 3D view each contour is drawn as a real line at its own depth (x relief), so it stays a crisp
 // horizontal line on steep canyon walls instead of being smeared like a draped line. 2D view uses the draped lines.
-var c3Timer=0,LIFT=0.3;
+var c3Timer=0,LIFT_PX=4;  // lift the 3D lines ~4 screen pixels' worth so the simplified terrain mesh never hides them
 var deckOverlay=new deck.MapboxOverlay({interleaved:true,layers:[]});
 map.addControl(deckOverlay);
 function c3Color(d){if(lite)return d>130?[220,235,255,140]:[255,255,255,205];return d>130?[190,210,255,82]:d>55?[190,205,245,72]:[6,22,32,195];}
@@ -374,7 +374,7 @@ function rebuild3d(){
   setMpaFlat(!on3d);
   if(!on3d){deckOverlay.setProps({layers:[]});setDraped(true);return;}
   setDraped(false);
-  var z=map.getZoom(),E=+exEl.value,M=0.3048*E,lift=LIFT*Math.pow(2,16-z)*E,paths=[];
+  var z=map.getZoom(),E=+exEl.value,M=0.3048*E,mpp=156543.03*Math.cos(map.getCenter().lat*Math.PI/180)/Math.pow(2,z),lift=LIFT_PX*mpp+0.3*E,paths=[];
   if(conOn) map.querySourceFeatures('live',{sourceLayer:'contours'}).forEach(function(f){var e=f.properties.ele;if(e>-0.5)return;var d=-e;
     if(d>130&&d%deepStep(z))return;var maj=d%50===0?0:(f.properties.level===1?1:2),h=e*M+lift,g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.coordinates;
     ls.forEach(function(l){paths.push({path:l.map(function(c){return [c[0],c[1],h];}),d:d,maj:maj});});});
