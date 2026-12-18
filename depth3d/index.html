@@ -10,6 +10,7 @@
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-contour@0.2.0/dist/index.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/deck.gl@9.1/dist.min.js"></script>
 <style>
   html,body{margin:0;height:100%;background:#0b1f2e;color:#e8f3f7;font-family:Inter,system-ui,sans-serif}
   #map{position:absolute;inset:0}
@@ -175,20 +176,20 @@ var map=new maplibregl.Map({
       {id:'color',type:'raster',source:'color',paint:{'raster-opacity':1,'raster-resampling':'linear'}},
       {id:'hdcol',type:'raster',source:'hdcol',paint:{'raster-opacity':1}},
       {id:'shade',type:'hillshade',source:'shade',paint:{'hillshade-exaggeration':0.45,'hillshade-shadow-color':'rgba(2,10,20,0.9)','hillshade-highlight-color':'rgba(200,230,255,0.35)','hillshade-accent-color':'rgba(10,40,60,0.6)','hillshade-illumination-anchor':'map'}},
-      {id:'con',type:'line',source:'con',filter:['all',['>=',['zoom'],['-',['get','lz'],0.5]],['any',['!',['has','hd']],['has','deep'],['<',['zoom'],14.5]]],
+      {id:'con',type:'line',source:'con',filter:['all',['>=',['zoom'],['-',['get','lz'],0.5]],['any',['!',['has','hd']],['<',['zoom'],14.5]]],
         paint:{'line-color':['case',['>',['get','d'],130],'rgba(190,210,255,0.32)',['>',['get','d'],55],'rgba(190,205,245,0.26)','rgba(6,22,32,0.75)'],
           'line-opacity':['case',['all',['>',['get','d'],130],['>',['get','maj'],0]],0.75,1],
           'line-width':['interpolate',['linear'],['zoom'],11,['match',['get','maj'],0,1.3,1,0.8,0.35],15,['match',['get','maj'],0,2.2,1,1.4,0.6],17,['match',['get','maj'],0,2.8,1,1.8,0.9]]}},
-      {id:'conlab',type:'symbol',source:'con',minzoom:11,filter:['all',['<=',['get','maj'],1],['>',['get','d'],0],['>=',['zoom'],['get','lz']],['any',['!',['has','hd']],['has','deep'],['<',['zoom'],14.5]]],
+      {id:'conlab',type:'symbol',source:'con',minzoom:11,filter:['all',['<=',['get','maj'],1],['>',['get','d'],0],['>=',['zoom'],['get','lz']],['any',['!',['has','hd']],['<',['zoom'],14.5]]],
         layout:{'symbol-placement':'line','text-field':['concat',['to-string',['get','d']],' ft'],'text-font':['Open Sans Semibold'],
           'text-size':['match',['get','maj'],0,12,10.5],'symbol-spacing':260,'text-max-angle':35},
         paint:{'text-color':'#ffffff','text-halo-color':'rgba(4,24,38,0.9)','text-halo-width':1.4}},
       {id:'livecon',type:'line',source:'live','source-layer':'contours',minzoom:14.5,
-        filter:['all',['<',['get','ele'],-0.5],['<=',['-',0,['get','ele']],130]],
+        filter:['all',['<',['get','ele'],-0.5],['any',['<=',['-',0,['get','ele']],130],['==',['%',['-',0,['get','ele']],50],0]]],
         paint:{'line-color':['case',['>',['-',0,['get','ele']],130],'rgba(190,210,255,0.32)',['>',['-',0,['get','ele']],55],'rgba(190,205,245,0.26)','rgba(6,22,32,0.75)'],
           'line-width':['interpolate',['linear'],['zoom'],15,['case',['==',['%',['-',0,['get','ele']],50],0],2.2,['==',['get','level'],1],1.4,0.55],18,['case',['==',['%',['-',0,['get','ele']],50],0],3,['==',['get','level'],1],2,0.9]]}},
       {id:'liveconlab',type:'symbol',source:'live','source-layer':'contours',minzoom:14.5,
-        filter:['all',['==',['get','level'],1],['<',['get','ele'],-0.5],['<=',['-',0,['get','ele']],130]],
+        filter:['all',['==',['get','level'],1],['<',['get','ele'],-0.5],['any',['<=',['-',0,['get','ele']],130],['==',['%',['-',0,['get','ele']],100],0]]],
         layout:{'symbol-placement':'line','text-field':['concat',['to-string',['-',0,['get','ele']]],' ft'],'text-font':['Open Sans Semibold'],'text-size':10,'symbol-spacing':120,'text-max-angle':90,'text-padding':1},
         paint:{'text-color':'#ffffff','text-halo-color':'rgba(4,24,38,0.9)','text-halo-width':1.4}}
     ],
@@ -246,6 +247,37 @@ b3d.onclick=function(){on3d=!on3d;b3d.classList.toggle('on',on3d);
   if(on3d){map.setTerrain({source:'dem',exaggeration:+ex.value});map.easeTo({pitch:65,duration:800});}
   else{map.easeTo({pitch:0,bearing:0,duration:800});setTimeout(function(){map.setTerrain(null);},820);}};
 bcon.onclick=function(){var v=bcon.classList.toggle('on');['con','conlab','livecon','liveconlab'].forEach(function(l){map.setLayoutProperty(l,'visibility',v?'visible':'none');});};
+
+// ---- 3D contour lines. Draped lines are painted flat and then laid over the terrain, so on steep canyon walls
+// a thin line gets smeared down the whole face. In 3D view every contour is instead drawn as a real line at its
+// own depth (x relief), so on a wall it stays a crisp horizontal line. Flat 2D view keeps the draped lines.
+var C3=null,c3Timer=0;
+fetch('contours.json').then(function(r){return r.json();}).then(function(j){C3=j.features;rebuild3d();});
+var deckOverlay=new deck.MapboxOverlay({interleaved:true,layers:[]});
+map.addControl(deckOverlay);
+function c3Color(d){return d>130?[190,210,255,82]:d>55?[190,205,245,72]:[6,22,32,195];}
+function c3Width(maj,z){var t=Math.max(0,Math.min(1,(z-11)/4)),t2=Math.max(0,Math.min(1,(z-15)/2));
+  var a=[1.3,0.8,0.35][maj],b=[2.2,1.4,0.6][maj],c=[2.8,1.8,0.9][maj];return z<15?a+(b-a)*t:b+(c-b)*t2;}
+function setDraped(show){['con','livecon'].forEach(function(l){if(map.getLayer(l))map.setPaintProperty(l,'line-opacity',show?1:0);});}
+function rebuild3d(){
+  if(!on3d||!bcon.classList.contains('on')){deckOverlay.setProps({layers:[]});setDraped(on3d?false:true);return;}
+  setDraped(false);
+  var z=map.getZoom(),E=+document.getElementById('exag').value,M=0.3048*E,paths=[];
+  if(C3) C3.forEach(function(f){var p=f.properties;if(z<p.lz-0.5)return;if(p.hd&&z>=LIVE_Z)return;
+    var h=-p.d*M+0.15*E;paths.push({path:f.geometry.coordinates.map(function(c){return [c[0],c[1],h];}),d:p.d,maj:Math.min(2,p.maj)});});
+  if(z>=LIVE_Z) map.querySourceFeatures('live',{sourceLayer:'contours'}).forEach(function(f){var e=f.properties.ele;if(e>-0.5)return;var d=-e;
+    if(d>130&&d%50)return;var maj=d%50===0?0:(f.properties.level===1?1:2),h=e*M+0.15*E,g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.coordinates;
+    ls.forEach(function(l){paths.push({path:l.map(function(c){return [c[0],c[1],h];}),d:d,maj:maj});});});
+  deckOverlay.setProps({layers:[new deck.PathLayer({id:'c3d',data:paths,beforeId:'conlab',
+    getPath:function(o){return o.path;},getColor:function(o){return c3Color(o.d);},getWidth:function(o){return c3Width(o.maj,z);},
+    widthUnits:'pixels',jointRounded:true,capRounded:true,
+    parameters:{depthCompare:'less-equal',depthBias:-2,depthBiasSlopeScale:-2}})]});
+}
+function soon3d(){clearTimeout(c3Timer);c3Timer=setTimeout(rebuild3d,60);}
+map.on('idle',soon3d);map.on('zoomend',soon3d);
+document.getElementById('exag').addEventListener('input',soon3d);
+b3d.addEventListener('click',function(){setTimeout(rebuild3d,850);});
+bcon.addEventListener('click',soon3d);
 
 // tap to read depth
 var rd=document.getElementById('read'),rdT;
