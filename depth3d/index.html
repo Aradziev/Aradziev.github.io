@@ -184,11 +184,16 @@ map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-r
 // ---- Camera: one consistent rule everywhere. Drag right = scene turns right, drag up = tilt toward the horizon.
 // (MapLibre's own right-drag rotates around the screen centre, so it flips direction depending on where you grab.)
 map.dragRotate.disable();
+// Like MapLibre's own drag-pan: hold the camera height steady while moving, then settle once at the end,
+// so the camera doesn't sink into canyons that pass under the screen centre.
+var freezeN=0;
+function freezeStart(){if(freezeN++===0&&map.getTerrain())map._elevationFreeze=true;}
+function freezeEnd(){if(freezeN>0&&--freezeN===0&&map._elevationFreeze){if(map._finalizeElevation)map._finalizeElevation();else map._elevationFreeze=false;map.triggerRepaint();}}
 function orbitDrag(el,startOn){var last=null;
   function mv(ev){if(!last)return;var dx=ev.clientX-last.x,dy=ev.clientY-last.y;last={x:ev.clientX,y:ev.clientY};
     map.jumpTo({bearing:map.getBearing()+dx*0.35,pitch:Math.max(0,Math.min(80,map.getPitch()-dy*0.3))});ev.preventDefault();}
-  function up(){last=null;window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);}
-  el.addEventListener('pointerdown',function(ev){if(!startOn(ev))return;last={x:ev.clientX,y:ev.clientY};ev.preventDefault();ev.stopPropagation();
+  function up(){last=null;window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);freezeEnd();}
+  el.addEventListener('pointerdown',function(ev){if(!startOn(ev))return;last={x:ev.clientX,y:ev.clientY};freezeStart();ev.preventDefault();ev.stopPropagation();
     window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);});}
 var cv=map.getCanvasContainer();
 orbitDrag(cv,function(ev){return ev.pointerType==='mouse'&&(ev.button===2||(ev.button===0&&(ev.ctrlKey||ev.altKey)));});
@@ -201,12 +206,12 @@ map.keyboard.disable();
 var held={},kbLast=0,KEYS={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
 function typing(e){var t=e.target;return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable);}
 window.addEventListener('keydown',function(e){if(typing(e)||e.ctrlKey||e.metaKey||e.altKey)return;var k=e.key.toLowerCase();
-  if(KEYS[k]){e.preventDefault();if(!held[k]){held[k]=1;if(!kbLast){kbLast=performance.now();requestAnimationFrame(kbTick);}}}
+  if(KEYS[k]){e.preventDefault();if(!held[k]){held[k]=1;if(!kbLast){kbLast=performance.now();freezeStart();requestAnimationFrame(kbTick);}}}
   else if(k==='+'||k==='='){map.zoomIn();}else if(k==='-'||k==='_'){map.zoomOut();}});
 window.addEventListener('keyup',function(e){delete held[e.key.toLowerCase()];});
 window.addEventListener('blur',function(){held={};});
 function kbTick(t){var dx=0,dy=0;for(var k in held){dx+=KEYS[k][0];dy+=KEYS[k][1];}
-  if(!dx&&!dy){kbLast=0;return;}
+  if(!dx&&!dy){kbLast=0;freezeEnd();return;}
   var dt=Math.min(0.05,(t-kbLast)/1000),len=Math.hypot(dx,dy),sp=(held.shift||window.__shift?2.5:1)*650*dt;kbLast=t;
   map.panBy([dx/len*sp,dy/len*sp],{duration:0});requestAnimationFrame(kbTick);}
 window.addEventListener('keydown',function(e){if(e.key==='Shift')window.__shift=1;});
