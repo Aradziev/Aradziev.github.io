@@ -23,6 +23,15 @@
   #read{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));display:none;white-space:nowrap}
   #load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0b1f2e;font-size:14px;z-index:5;transition:opacity .4s}
   .maplibregl-ctrl-attrib{font-size:10px}
+  #legend{position:absolute;left:10px;top:50%;transform:translateY(-50%);padding:6px;display:flex;flex-direction:column;gap:0;font-size:10.5px;line-height:1}
+  #legend div{display:flex;align-items:center;gap:6px;height:15px}
+  #legend i{display:block;width:16px;height:15px}
+  #legend div:first-child i{border-radius:4px 4px 0 0} #legend div:last-child i{border-radius:0 0 4px 4px}
+  #orbit{position:absolute;left:12px;bottom:calc(30px + env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;
+    background:rgba(11,31,46,.82);border:1px solid rgba(255,255,255,.18);touch-action:none;cursor:grab;display:flex;align-items:center;justify-content:center;
+    font-size:10px;text-align:center;color:#cfe6ee;user-select:none;-webkit-user-select:none}
+  #orbit:active{cursor:grabbing;background:rgba(27,143,176,.85)}
+  #orbit span{pointer-events:none;line-height:1.25}
 </style>
 </head>
 <body>
@@ -34,6 +43,8 @@
   <button class="pill on" id="bcon">Contours</button>
 </div>
 <div class="pill" id="read"></div>
+<div class="pill" id="legend"></div>
+<div id="orbit" title="Drag to rotate (left/right) and tilt (up/down)"><span>⟲ ⟳<br>drag to<br>turn &amp; tilt</span></div>
 <div id="load">Loading seafloor…</div>
 <script>
 // ---- Seafloor grid: NOAA depth in feet, 680×680 over 32.5–33.0°N, 117.5–117.0°W (same data as CA Depth Map). 65535 = land.
@@ -132,20 +143,40 @@ var map=new maplibregl.Map({
     layers:[
       {id:'bg',type:'background',paint:{'background-color':'#0b1f2e'}},
       {id:'sat',type:'raster',source:'sat'},
-      {id:'color',type:'raster',source:'color',paint:{'raster-opacity':0.9,'raster-resampling':'linear'}},
-      {id:'hdcol',type:'raster',source:'hdcol',paint:{'raster-opacity':0.9}},
+      {id:'color',type:'raster',source:'color',paint:{'raster-opacity':0.92,'raster-resampling':'linear'}},
+      {id:'hdcol',type:'raster',source:'hdcol',paint:{'raster-opacity':0.92}},
       {id:'shade',type:'hillshade',source:'shade',paint:{'hillshade-exaggeration':0.55,'hillshade-shadow-color':'#04121c','hillshade-highlight-color':'#ffffff','hillshade-accent-color':'#0a2a3a','hillshade-illumination-anchor':'map'}},
-      {id:'con',type:'line',source:'con',filter:['>=',['zoom'],['-',['get','lz'],1]],
-        paint:{'line-color':['case',['>',['get','d'],130],'rgba(220,240,250,0.45)','rgba(6,30,44,0.55)'],
-          'line-width':['match',['get','maj'],0,1.4,1,0.8,0.5]}},
-      {id:'conlab',type:'symbol',source:'con',minzoom:11,filter:['all',['==',['get','maj'],0],['>',['get','d'],0]],
-        layout:{'symbol-placement':'line','text-field':['concat',['to-string',['get','d']],' ft'],'text-font':['Open Sans Semibold'],'text-size':11,'symbol-spacing':300},
-        paint:{'text-color':'#e8f3f7','text-halo-color':'rgba(6,30,44,0.85)','text-halo-width':1.2}}
+      {id:'con',type:'line',source:'con',filter:['>=',['zoom'],['-',['get','lz'],0.5]],
+        paint:{'line-color':['case',['>',['get','d'],130],'rgba(225,240,255,0.55)','rgba(4,24,38,0.8)'],
+          'line-width':['interpolate',['linear'],['zoom'],11,['match',['get','maj'],0,1.3,1,0.7,0.4],15,['match',['get','maj'],0,2.2,1,1.3,0.8]]}},
+      {id:'conlab',type:'symbol',source:'con',minzoom:11,filter:['all',['<=',['get','maj'],1],['>',['get','d'],0],['>=',['zoom'],['get','lz']]],
+        layout:{'symbol-placement':'line','text-field':['concat',['to-string',['get','d']],' ft'],'text-font':['Open Sans Semibold'],
+          'text-size':['match',['get','maj'],0,12,10.5],'symbol-spacing':260,'text-max-angle':35},
+        paint:{'text-color':'#ffffff','text-halo-color':'rgba(4,24,38,0.9)','text-halo-width':1.4}}
     ],
     terrain:{source:'dem',exaggeration:3}
   }
 });
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+
+// ---- Camera: one consistent rule everywhere. Drag right = scene turns right, drag up = tilt toward the horizon.
+// (MapLibre's own right-drag rotates around the screen centre, so it flips direction depending on where you grab.)
+map.dragRotate.disable();
+function orbitDrag(el,startOn){var last=null;
+  function mv(ev){if(!last)return;var dx=ev.clientX-last.x,dy=ev.clientY-last.y;last={x:ev.clientX,y:ev.clientY};
+    map.jumpTo({bearing:map.getBearing()+dx*0.35,pitch:Math.max(0,Math.min(80,map.getPitch()-dy*0.3))});ev.preventDefault();}
+  function up(){last=null;window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);}
+  el.addEventListener('pointerdown',function(ev){if(!startOn(ev))return;last={x:ev.clientX,y:ev.clientY};ev.preventDefault();ev.stopPropagation();
+    window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);});}
+var cv=map.getCanvasContainer();
+orbitDrag(cv,function(ev){return ev.pointerType==='mouse'&&(ev.button===2||(ev.button===0&&(ev.ctrlKey||ev.altKey)));});
+cv.addEventListener('contextmenu',function(e){e.preventDefault();});
+orbitDrag(document.getElementById('orbit'),function(){return true;});
+
+// ---- depth legend (matches the colour bands)
+var BANDS=[[0,'214,247,232'],[10,'160,236,214'],[20,'96,222,200'],[30,'52,200,196'],[40,'30,176,200'],[50,'46,150,212'],[60,'64,126,214'],[70,'82,104,206'],
+  [80,'96,86,190'],[90,'104,70,170'],[100,'56,74,160'],[130,'36,58,132'],[200,'28,46,112'],[300,'22,38,96'],[500,'16,30,80'],[1000,'10,22,62']];
+document.getElementById('legend').innerHTML=BANDS.map(function(b){return '<div><i style="background:rgb('+b[1]+')"></i>'+b[0]+(b[0]===1000?'+':'')+' ft</div>';}).join('');
 
 // ---- controls
 var ex=document.getElementById('exag'),exv=document.getElementById('exv'),b3d=document.getElementById('b3d'),bcon=document.getElementById('bcon'),on3d=true;
