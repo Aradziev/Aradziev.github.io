@@ -122,7 +122,7 @@
   <button id="tg3d" aria-pressed="true"><span class="sw"></span><span class="txt">3D view</span></button>
   <div class="relief" id="reliefRow"><span>Relief</span><input id="exag" type="range" min="1" max="8" step="0.5" value="3"><b id="exv">3×</b></div>
   <button id="tgDepth" aria-pressed="true"><span class="sw"></span><span class="txt">Depth colors</span></button>
-  <button id="tgCon" aria-pressed="true"><span class="sw"></span><span class="txt">Contours</span></button>
+  <button id="tgCon" aria-pressed="true"><span class="sw"></span><span class="txt">Lines: <b id="lnMode">Subtle</b></span></button>
 </div>
 
 <div id="orbit" title="Drag to turn (left/right) and tilt (up/down). Double-tap to face north."><span>⟲ ⟳<br>drag to<br>turn &amp; tilt</span></div>
@@ -251,7 +251,7 @@ var map=new maplibregl.Map({
       col:{type:'raster',tiles:['divecol://{z}/{x}/{y}'],tileSize:512,minzoom:9,maxzoom:16,bounds:[BOUNDS.w,BOUNDS.s,BOUNDS.e,BOUNDS.n]},
       live:{type:'vector',minzoom:9,maxzoom:18,bounds:[BOUNDS.w,BOUNDS.s,BOUNDS.e,BOUNDS.n],
         tiles:[demSrc.contourProtocolUrl({multiplier:3.28084,elevationKey:'ele',levelKey:'level',contourLayer:'contours',buffer:1,
-          thresholds:{9:[100,500],10:[50,100],11:[20,100],12:[10,50],13:[5,10],14:[5,10],15:[2,10],16:[2,10],17:[1,10],18:[1,10]}})]},
+          thresholds:{9:[100,500],10:[50,100],11:[20,100],12:[10,50],13:[5,10],14:[5,10],15:[5,10],16:[2,10],17:[2,10],18:[1,10]}})]},
       mpa:{type:'geojson',data:'mpa.json'},
       mpalab:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
       places:{type:'geojson',data:placesGJ}
@@ -268,16 +268,12 @@ var map=new maplibregl.Map({
       {id:'mpaline',type:'line',source:'mpa',filter:['to-boolean',['get','notake']],paint:{'line-color':'#ff4d55','line-width':2.2,'line-opacity':0.95}},
       {id:'mpaline2',type:'line',source:'mpa',filter:['!',['to-boolean',['get','notake']]],paint:{'line-color':'#ffb81c','line-width':2.2,'line-opacity':0.95,'line-dasharray':[3.2,2.3]}},
       {id:'livecon',type:'line',source:'live','source-layer':'contours',
-        filter:['all',['<',['get','ele'],-0.5],['any',['<=',D,130],['==',['%',D,50],0]]],
-        paint:{'line-color':['case',['>',D,130],'rgba(190,210,255,0.32)',['>',D,55],'rgba(190,205,245,0.26)','rgba(6,22,32,0.75)'],
-          'line-opacity':DEEP_OPACITY,
-          'line-width':['interpolate',['linear'],['zoom'],11,['case',['==',['%',D,50],0],1.3,['==',['get','level'],1],0.8,0.35],
-            15,['case',['==',['%',D,50],0],2.2,['==',['get','level'],1],1.4,0.55],18,['case',['==',['%',D,50],0],3,['==',['get','level'],1],2,0.9]]}},
+        filter:['all',['<',['get','ele'],-0.5],['any',['<=',D,130],['==',['%',D,50],0]]],paint:{}},
       {id:'liveconlab',type:'symbol',source:'live','source-layer':'contours',minzoom:11,
-        filter:['all',['==',['get','level'],1],['<',['get','ele'],-0.5],['any',['<=',D,130],['==',['%',D,100],0]]],
+        filter:['all',['==',['%',D,10],0],['<',['get','ele'],-0.5],['any',['<=',D,130],['==',['%',D,100],0]]],
         layout:{'symbol-placement':'line','text-field':['concat',['to-string',D],' ft'],'text-font':['Open Sans Semibold'],'text-size':10.5,
-          'symbol-spacing':160,'text-max-angle':90,'text-padding':1},
-        paint:{'text-color':'#ffffff','text-halo-color':'rgba(4,24,38,0.9)','text-halo-width':1.4,'text-opacity':DEEP_OPACITY}},
+          'symbol-spacing':320,'text-max-angle':50,'text-padding':4},
+        paint:{'text-color':'#ffffff','text-halo-color':'rgba(4,24,38,0.85)','text-halo-width':1.3}},
       {id:'mpalab',type:'symbol',source:'mpalab',minzoom:13,
         layout:{'text-field':['get','n'],'text-font':['Open Sans Bold'],'text-size':11,'text-allow-overlap':false},
         paint:{'text-color':['case',['get','nt'],'#ff8a8f','#ffd36a'],'text-halo-color':'rgba(0,0,0,0.85)','text-halo-width':1.6}},
@@ -336,14 +332,12 @@ function kbTick(t){var dx=0,dy=0;for(var k in held){dx+=KEYS[k][0];dy+=KEYS[k][1
   map.panBy([dx/len*sp,dy/len*sp],{duration:0});requestAnimationFrame(kbTick);}
 
 // ---- depth legend (matches the colour bands)
-var BANDS=[[0,"118,170,150"],[5,"98,160,146"],[10,"80,150,146"],[15,"66,140,148"],[20,"56,128,150"],[25,"50,116,152"],[30,"48,104,152"],
-  [35,"50,93,150"],[40,"54,83,146"],[45,"60,75,140"],[50,"66,68,134"],[55,"72,62,126"],[60,"74,56,116"],[70,"66,52,108"],[80,"58,50,102"],
-  [90,"52,48,96"],[100,"46,46,90"],[130,"40,43,84"],[200,"34,39,77"],[300,"28,34,70"],[500,"22,28,61"],[1000,"14,20,48"]];
-document.getElementById('legend').innerHTML=BANDS.map(function(b){return '<div class="row"><i style="background:rgb('+b[1]+')"></i>'+b[0]+(b[0]===1000?'+':'')+' ft</div>';}).join('');
+var BANDS=[[0, "150,196,176"], [5, "142,190,176"], [10, "120,180,172"], [15, "112,174,174"], [20, "92,162,170"], [25, "86,155,172"], [30, "70,140,166"], [35, "65,133,168"], [40, "56,118,160"], [45, "52,111,161"], [50, "48,97,152"], [55, "46,91,153"], [60, "46,80,142"], [70, "45,68,130"], [80, "43,58,118"], [90, "40,50,108"], [100, "36,44,98"], [130, "31,37,86"], [200, "26,31,75"], [300, "21,26,65"], [500, "16,21,55"], [1000, "11,15,42"]];
+document.getElementById('legend').innerHTML=BANDS.filter(function(b){return b[0]%10===0||b[0]>100;}).map(function(b){return '<div class="row"><i style="background:rgb('+b[1]+')"></i>'+b[0]+(b[0]===1000?'+':'')+' ft</div>';}).join('');
 
 // ---- tools
 var exEl=document.getElementById('exag'),exv=document.getElementById('exv'),tg3d=document.getElementById('tg3d'),
-    tgD=document.getElementById('tgDepth'),tgC=document.getElementById('tgCon'),on3d=true,lite=false,conOn=true;
+    tgD=document.getElementById('tgDepth'),tgC=document.getElementById('tgCon'),on3d=true,lite=false;
 function press(b,on){b.setAttribute('aria-pressed',on);}
 exEl.oninput=function(){exv.textContent=exEl.value+'×';if(on3d)map.setTerrain({source:'dem',exaggeration:+exEl.value});soon3d();};
 exEl.addEventListener('change',function(){this.blur();});
@@ -353,30 +347,49 @@ tg3d.onclick=function(){on3d=!on3d;press(tg3d,on3d);document.getElementById('rel
   setTimeout(rebuild3d,850);};
 tgD.onclick=function(){var on=tgD.getAttribute('aria-pressed')!=='true';press(tgD,on);lite=!on;
   map.setLayoutProperty('col','visibility',on?'visible':'none');document.getElementById('legend').classList.toggle('off',!on);
-  map.setPaintProperty('livecon','line-color',lineColorExpr());rebuild3d();};
-tgC.onclick=function(){conOn=!conOn;press(tgC,conOn);['livecon','liveconlab'].forEach(function(l){map.setLayoutProperty(l,'visibility',conOn?'visible':'none');});rebuild3d();};
-// with depth colours off the lines sit on the satellite photo, so shallow lines turn light
-function lineColorExpr(){return lite?['case',['>',D,130],'rgba(220,235,255,0.55)','rgba(255,255,255,0.8)']
-  :['case',['>',D,130],'rgba(190,210,255,0.32)',['>',D,55],'rgba(190,205,245,0.26)','rgba(6,22,32,0.75)'];}
+  applyLines();};
+// ---- Contour line style. Colour is the band's own colour, a shade darker in the shallows and a shade lighter in deep
+// water, so lines read as edges between depth zones rather than ink on top. Three tiers: every 10 ft (labelled),
+// every 5 ft (faint), 2 ft / 1 ft (very faint, close-up only). "Lines" cycles Subtle -> Bold -> Off.
+var LINE_MODES=['Subtle','Bold','Off'],lineMode=0;
+var TIER={Subtle:{a:[0.85,0.5,0.3],w:[1.3,0.7,0.5]},Bold:{a:[1,0.85,0.6],w:[2.0,1.2,0.8]}};
+function bandRGB(d){var c=BANDS[0][1];for(var i=0;i<BANDS.length;i++)if(BANDS[i][0]<=d)c=BANDS[i][1];return c.split(',').map(Number);}
+function lineRGB(d){if(lite)return [255,255,255];var c=bandRGB(d+0.01);
+  return d<60?c.map(function(v){return Math.round(v*0.58);}):c.map(function(v){return Math.round(v+(255-v)*0.38);});}
+function tierOf(d,level){if(d>130)return d%100===0?0:1;return d%10===0?0:(d%5===0?1:2);}
+function tierExpr(){return ['case',['>',D,130],['case',['==',['%',D,100],0],0,1],['==',['%',D,10],0],0,['==',['%',D,5],0],1,2];}
+function applyLines(){var m=LINE_MODES[lineMode],off=m==='Off',T=TIER[off?'Subtle':m];
+  document.getElementById('lnMode').textContent=m;press(tgC,!off);
+  ['livecon','liveconlab'].forEach(function(l){map.setLayoutProperty(l,'visibility',off?'none':'visible');});
+  var stops=['step',D];BANDS.forEach(function(b,i){var c=lineRGB(b[0]);if(i)stops.push(b[0]);stops.push('rgb('+c.join(',')+')');});
+  map.setPaintProperty('livecon','line-color',stops);
+  var alpha=function(n){return ['case',deepHide(n),0,['match',tierExpr(),0,T.a[0],1,T.a[1],T.a[2]]];};
+  window.LINE_OPACITY=['step',['zoom'],alpha(250),13,alpha(100),15,alpha(50)];
+  var w=function(k){return ['match',tierExpr(),0,T.w[0]*k,1,T.w[1]*k,T.w[2]*k];};
+  map.setPaintProperty('livecon','line-width',['interpolate',['linear'],['zoom'],11,w(0.6),15,w(1),18,w(1.35)]);
+  map.setPaintProperty('liveconlab','text-opacity',['step',['zoom'],['case',deepHide(250),0,1],13,['case',deepHide(100),0,1],15,['case',deepHide(50),0,1]]);
+  map.setPaintProperty('liveconlab','text-halo-color',lite?'rgba(0,0,0,0.8)':'rgba(4,24,38,0.85)');
+  rebuild3d();}
+tgC.onclick=function(){lineMode=(lineMode+1)%3;applyLines();};
+map.once('load',applyLines);
 
 // ---- 3D contour lines: in 3D view each contour is drawn as a real line at its own depth (x relief), so it stays a crisp
 // horizontal line on steep canyon walls instead of being smeared like a draped line. 2D view uses the draped lines.
 var c3Timer=0,LIFT_PX=4;  // lift the 3D lines ~4 screen pixels' worth so the simplified terrain mesh never hides them
 var deckOverlay=new deck.MapboxOverlay({interleaved:true,layers:[]});
 map.addControl(deckOverlay);
-function c3Color(d){if(lite)return d>130?[220,235,255,140]:[255,255,255,205];return d>130?[190,210,255,82]:d>55?[190,205,245,72]:[6,22,32,195];}
-function c3Width(maj,z){var t=Math.max(0,Math.min(1,(z-11)/4)),t2=Math.max(0,Math.min(1,(z-15)/2));
-  var a=[1.3,0.8,0.35][maj],b=[2.2,1.4,0.6][maj],c=[2.8,1.8,0.9][maj];return z<15?a+(b-a)*t:b+(c-b)*t2;}
+function c3Color(d,t){var m=LINE_MODES[lineMode],T=TIER[m==='Off'?'Subtle':m],c=lineRGB(d);return [c[0],c[1],c[2],Math.round(T.a[t]*255)];}
+function c3Width(t,z){var m=LINE_MODES[lineMode],T=TIER[m==='Off'?'Subtle':m],k=z<15?0.6+0.4*Math.max(0,(z-11)/4):1+0.35*Math.min(1,(z-15)/3);return T.w[t]*k;}
 // draped lines stay a hair visible (opacity 0 would make the map stop loading the contour data the 3D lines read)
-function setDraped(show){map.setPaintProperty('livecon','line-opacity',show?DEEP_OPACITY:0.004);}
+function setDraped(show){map.setPaintProperty('livecon','line-opacity',show?(window.LINE_OPACITY||1):0.004);}
 function setMpaFlat(on){['mpafill','mpaline','mpaline2'].forEach(function(l){map.setLayoutProperty(l,'visibility',on?'visible':'none');});}
 function rebuild3d(){
   setMpaFlat(!on3d);
   if(!on3d){deckOverlay.setProps({layers:[]});setDraped(true);return;}
   setDraped(false);
   var z=map.getZoom(),E=+exEl.value,M=0.3048*E,mpp=156543.03*Math.cos(map.getCenter().lat*Math.PI/180)/Math.pow(2,z),lift=LIFT_PX*mpp+0.3*E,paths=[];
-  if(conOn) map.querySourceFeatures('live',{sourceLayer:'contours'}).forEach(function(f){var e=f.properties.ele;if(e>-0.5)return;var d=-e;
-    if(d>130&&d%deepStep(z))return;var maj=d%50===0?0:(f.properties.level===1?1:2),h=e*M+lift,g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.coordinates;
+  if(LINE_MODES[lineMode]!=='Off') map.querySourceFeatures('live',{sourceLayer:'contours'}).forEach(function(f){var e=f.properties.ele;if(e>-0.5)return;var d=-e;
+    if(d>130&&d%deepStep(z))return;var maj=tierOf(d),h=e*M+lift,g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.coordinates;
     ls.forEach(function(l){paths.push({path:l.map(function(c){return [c[0],c[1],h];}),d:d,maj:maj});});});
   var layers=[];
   if(mpaData){var mp=[];mpaData.features.forEach(function(f){var nt=!!f.properties.notake,ps=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
@@ -386,9 +399,9 @@ function rebuild3d(){
       getDashArray:function(o){return o.nt?[0,0]:[3.2,2.3];},dashJustified:true,extensions:[new deck.PathStyleExtension({dash:true})],
       parameters:{depthCompare:'less-equal'}}));}
   deckOverlay.setProps({layers:layers.concat([new deck.PathLayer({id:'c3d',data:paths,beforeId:'liveconlab',
-    getPath:function(o){return o.path;},getColor:function(o){return c3Color(o.d);},getWidth:function(o){return c3Width(o.maj,z);},
+    getPath:function(o){return o.path;},getColor:function(o){return c3Color(o.d,o.maj);},getWidth:function(o){return c3Width(o.maj,z);},
     widthUnits:'pixels',billboard:true,widthMinPixels:1,jointRounded:true,capRounded:true,
-    parameters:{depthCompare:'less-equal'},updateTriggers:{getColor:[lite],getWidth:[z]}})])});
+    parameters:{depthCompare:'less-equal'},updateTriggers:{getColor:[lite,lineMode],getWidth:[z,lineMode]}})])});
 }
 function soon3d(){clearTimeout(c3Timer);c3Timer=setTimeout(rebuild3d,60);}
 map.on('idle',soon3d);map.on('zoomend',soon3d);
