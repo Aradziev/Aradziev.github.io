@@ -60,18 +60,21 @@ function tile2lat(y,z){var n=Math.PI-2*Math.PI*y/Math.pow(2,z);return 180/Math.P
 function fetchLand(z,x,y,signal){
   return fetch(LAND_URL.replace('{z}',z).replace('{x}',x).replace('{y}',y),{signal:signal})
     .then(function(r){if(!r.ok)throw 0;return r.blob();}).then(createImageBitmap)
-    .then(function(bm){var c=new OffscreenCanvas(256,256),g=c.getContext('2d');g.drawImage(bm,0,0);return despike(g.getImageData(0,0,256,256).data);})
+    .then(function(bm){var c=new OffscreenCanvas(256,256),g=c.getContext('2d');g.drawImage(bm,0,0);return despike(g.getImageData(0,0,256,256).data,z);})
     .catch(function(e){if(e&&e.name==='AbortError')throw e;return null;});
 }
 var seaReady=loadSea();
-// the public land tiles have occasional single-pixel glitches (e.g. a fake 576 m needle on North Island):
-// any pixel far above or below all 8 neighbours gets their median instead
-function despike(d){var e=new Float32Array(65536);for(var i=0;i<65536;i++)e[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;
-  var o=new Float32Array(e),nb=new Float32Array(8);
-  for(var y=0;y<256;y++)for(var x=0;x<256;x++){var n=0;
-    for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;var xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>255||yy>255)continue;nb[n++]=e[yy*256+xx];}
-    var a=Array.prototype.slice.call(nb,0,n).sort(function(p,q){return p-q;}),v=e[y*256+x];
-    if(v>a[n-1]+40||v<a[0]-40)o[y*256+x]=a[n>>1];}
+// the public land tiles have glitch stripes at zoom 12 and below (e.g. a fake 576 m needle on North Island);
+// on those tiles any pixel more than 50 m off its 5x5 neighbourhood median gets the median instead
+function despike(d,z){var e=new Float32Array(65536);for(var i=0;i<65536;i++)e[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;
+  if(z>12) return e;
+  var o=new Float32Array(e),nb=[];
+  for(var y=0;y<256;y++)for(var x=0;x<256;x++){var v=e[y*256+x];
+    var q=(e[y*256+Math.max(0,x-1)]+e[y*256+Math.min(255,x+1)]+e[Math.max(0,y-1)*256+x]+e[Math.min(255,y+1)*256+x])/4;
+    if(Math.abs(v-q)<20) continue;   // cheap pre-check: smooth pixels are fine
+    nb.length=0;for(var dy=-2;dy<=2;dy++)for(var dx=-2;dx<=2;dx++){var xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<256&&yy<256)nb.push(e[yy*256+xx]);}
+    nb.sort(function(p,q){return p-q;});var m=nb[nb.length>>1];
+    if(Math.abs(v-m)>50)o[y*256+x]=m;}
   return o;}
 maplibregl.addProtocol('dive',function(p,ac){
   var m=p.url.match(/(\d+)\/(\d+)\/(\d+)/),z=+m[1],x=+m[2],y=+m[3];
