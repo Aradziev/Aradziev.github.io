@@ -94,16 +94,72 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-inde
 .dial{background:radial-gradient(closest-side,rgba(4,14,20,.62),rgba(4,14,20,.45) 88%,transparent 100%);border-radius:50%}
 h1,.wake,.total,.note,.lock{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(0,8,16,.7)}
 .note{background:rgba(6,20,28,.6);padding:10px 12px;border-radius:0 10px 10px 0}
+/* ---- v2 additions ---- */
+.maxrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.maxrow p{flex:1;min-width:0}
+.btn{font:600 13px var(--body);border-radius:999px;padding:8px 14px;border:1px solid var(--line);background:rgba(7,20,25,.6);color:var(--fg);cursor:pointer;white-space:nowrap}
+.btn.accent{border-color:var(--rest);color:var(--rest)}
+.retest{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--rest);background:rgba(79,179,191,.12);border-radius:10px;padding:10px 12px;font-size:13px}
+.warnbar{font-size:13px;line-height:1.45;border:1px solid var(--hold);background:rgba(255,122,77,.14);border-radius:10px;padding:10px 12px;margin:-6px 0 0}
+.pace{position:absolute;left:50%;top:50%;width:62%;height:62%;margin:-31% 0 0 -31%;border-radius:50%;background:radial-gradient(closest-side,rgba(79,179,191,.30),rgba(79,179,191,.10) 70%,transparent);transform:scale(.55);opacity:0;transition:opacity .6s,transform .1s linear;pointer-events:none}
+.pace.on{opacity:1}
+#breathed,#tMain.hold{background:var(--hold);border-color:var(--hold);color:#1a0904;min-width:100%;padding:16px;font-size:17px}
+.row .early{color:var(--hold)}
+details.opts,.hist{background:var(--panel);border:1px solid var(--line);border-radius:12px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 2px 16px rgba(0,8,16,.45)}
+details.opts summary{cursor:pointer;padding:14px;font-weight:600;list-style:none;display:flex;justify-content:space-between}
+details.opts summary::-webkit-details-marker{display:none}
+details.opts summary::after{content:"＋";color:var(--muted)}
+details.opts[open] summary::after{content:"－"}
+.optgrid{display:flex;flex-direction:column;gap:14px;padding:0 14px 14px}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}
+.opt small{display:block;color:var(--muted);font-size:12px}
+.opt>span,.opt>label{flex:1 1 170px;min-width:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{font:500 13px var(--mono);background:transparent;color:var(--muted);border:0;padding:7px 10px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.switch{width:46px;height:26px;border-radius:999px;border:1px solid var(--line);background:rgba(7,20,25,.6);position:relative;cursor:pointer;flex:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:transform .2s,background .2s}
+.switch[aria-checked="true"]{border-color:var(--rest)}
+.switch[aria-checked="true"]::after{transform:translateX(20px);background:var(--rest)}
+.opt input[type=range]{width:150px;accent-color:var(--rest)}
+.hist{padding:14px;display:flex;flex-direction:column;gap:10px}
+.hist h2{margin:0;font-size:15px}
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font:11px var(--mono)}
+.histlist{list-style:none;margin:0;padding:0;font-size:13px}
+.histlist li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.histlist li span:last-child{color:var(--muted);text-align:right}
+.histlist .early{color:var(--hold)}
+.empty{font-size:13px;color:var(--muted);margin:0}
+/* max test overlay */
+.testview{position:fixed;inset:0;z-index:5;background:rgba(4,12,17,.94);overflow:auto;padding-inline:max(16px,env(safe-area-inset-left));padding-block:calc(16px + env(safe-area-inset-top)) calc(30px + env(safe-area-inset-bottom))}
+.testview .wrap{gap:16px}
+.testview h2{font-family:var(--display);font-weight:800;font-size:26px;text-transform:uppercase;margin:0}
+.testview p{margin:0;font-size:14px;color:var(--muted);line-height:1.5}
+.testview.holding #tarc{stroke:var(--hold)} .testview.holding #tphase{color:var(--hold)}
+#tarc{stroke:var(--rest);stroke-linecap:round}
+.result{text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.result b{font-family:var(--display);font-size:64px;line-height:1}
+/* dim "eyes closed" mode */
+.dimmable,body::before,#time,#ttime,#phase,#tphase{transition:opacity 1.2s,filter 1.2s,color 1.2s}
+body.dim .dimmable{opacity:.04}
+body.dim::before{filter:brightness(.12)}
+body.dim #time,body.dim #ttime{color:#4b6670}
+body.dim #phase,body.dim #tphase{opacity:.35}
+body.dim .dial{background:none}
+body.dim #breathed,body.dim #tMain.hold{opacity:.55}
+#tSave{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.testview header{display:flex;justify-content:space-between;align-items:center}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
+<div class="wrap" id="main">
+  <header class="dimmable">
     <h1>Apnea Tables</h1>
     <div class="pills"><button class="pill" id="voiceOff" aria-pressed="false">Voice on</button><span class="wake" id="wake" hidden></span></div>
   </header>
 
-  <section class="maxbox">
+  <section class="maxbox dimmable">
     <div class="maxtop">
       <label for="maxIn">Your max breath hold</label>
       <div class="stepper">
@@ -112,16 +168,21 @@ h1,.wake,.total,.note,.lock{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(
         <button id="plus" aria-label="5 seconds more">+</button>
       </div>
     </div>
-    <p id="maxHint">CO2 holds at 50% of your max. O2 holds climb from 50% to 80%.</p>
+    <div class="maxrow">
+      <p id="maxHint">CO2 holds at 50% of your max. O2 holds climb from 50% to 80%.</p>
+      <button class="btn accent" id="testBtn">Test my max</button>
+    </div>
+    <div class="retest" id="retest" hidden><span id="retestText"></span><button class="btn accent" id="retestBtn">Retest now</button></div>
   </section>
 
-  <div class="tabs" role="tablist">
+  <div class="tabs dimmable" role="tablist">
     <button id="tab-o2" role="tab" aria-selected="false">O2 table<small>Hold grows, rest fixed</small></button>
     <button id="tab-co2" role="tab" aria-selected="true">CO2 table<small>Rest shrinks, hold fixed</small></button>
   </div>
-  <p class="lock" id="lockNote" hidden>Settings are locked during a session. Tap Reset to change them.</p>
+  <p class="lock dimmable" id="lockNote" hidden>Settings are locked during a session. Tap Reset to change them.</p>
 
   <div class="dial">
+    <div class="pace" id="pace"></div>
     <svg viewBox="0 0 220 220" aria-hidden="true"><circle class="track" cx="110" cy="110" r="100"/><circle id="arc" cx="110" cy="110" r="100"/></svg>
     <div class="center">
       <div id="phase">Ready</div>
@@ -131,53 +192,111 @@ h1,.wake,.total,.note,.lock{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(
   </div>
 
   <div class="controls">
-    <button id="go">Start</button>
-    <button id="skip">Skip</button>
-    <button id="reset">Reset</button>
+    <button id="breathed" hidden>I breathed</button>
+    <button id="go" class="dimmable">Start</button>
+    <button id="skip" class="dimmable">Skip</button>
+    <button id="reset" class="dimmable">Reset</button>
   </div>
+  <p class="warnbar" id="o2warn" hidden></p>
 
-  <div class="ladder" id="ladder"></div>
-  <div class="total" id="total"></div>
+  <div class="ladder dimmable" id="ladder"></div>
+  <div class="total dimmable" id="total"></div>
 
-  <p class="note"><b>Dry only.</b> Lie down on land, never in water. Low beeps count down the last 5 seconds of each rest, a long deep tone starts the hold, a soft tick marks 10 seconds left, and a double tone ends it. Stop if you get tingling or tunnel vision.</p>
+  <details class="opts dimmable" id="opts">
+    <summary>Table and sound options</summary>
+    <div class="optgrid">
+      <div class="opt"><span>CO2 rest drop<small>Rest gets shorter by this each round</small></span><div class="seg" data-opt="step"><button data-v="15">0:15</button><button data-v="10">0:10</button></div></div>
+      <div class="opt"><span>Rounds</span><div class="seg" data-opt="rounds"><button data-v="6">6</button><button data-v="8">8</button><button data-v="10">10</button></div></div>
+      <div class="opt"><span>O2 top hold<small>Last O2 hold as a share of your max</small></span><div class="seg" data-opt="o2top"><button data-v="70">70%</button><button data-v="75">75%</button><button data-v="80">80%</button><button data-v="85">85%</button></div></div>
+      <div class="opt"><span>Get-ready time<small>Time to lie down after tapping Start</small></span><div class="seg" data-opt="ready"><button data-v="0">Off</button><button data-v="10">0:10</button><button data-v="15">0:15</button><button data-v="30">0:30</button></div></div>
+      <div class="opt"><span>Breathing guide<small>Ring that grows as you breathe in (4s) and shrinks as you breathe out (8s)</small></span><button class="switch" role="switch" data-opt="pace" aria-label="Breathing guide"></button></div>
+      <div class="opt"><span>Vibration<small>Buzz along with the beeps</small></span><button class="switch" role="switch" data-opt="vib" aria-label="Vibration"></button></div>
+      <div class="opt"><span>Dim screen<small>Fades to near-black during a session. Tap to see everything again.</small></span><button class="switch" role="switch" data-opt="dim" aria-label="Dim screen"></button></div>
+      <div class="opt"><label for="beepVol">Beep volume</label><input type="range" id="beepVol" min="0" max="1.5" step="0.05"></div>
+      <div class="opt"><label for="voiceVol">Voice volume</label><input type="range" id="voiceVol" min="0" max="1.5" step="0.05"></div>
+    </div>
+  </details>
+
+  <section class="hist dimmable">
+    <h2>Your progress</h2>
+    <div id="chartBox"></div>
+    <ul class="histlist" id="histList"></ul>
+  </section>
+
+  <p class="note dimmable"><b>Dry only.</b> Lie down on land, never in water. Low beeps count down the last 5 seconds of each rest, a long deep tone starts the hold, a soft tick marks 10 seconds left, and a double tone ends it. Stop if you get tingling or tunnel vision. Do one table a day, and space O2 tables at least 2 days apart.</p>
 </div>
+
+<section class="testview" id="testView" hidden>
+  <div class="wrap">
+    <header class="dimmable"><h2>Max test</h2><button class="btn" id="tCancel">Cancel</button></header>
+    <p class="dimmable" id="tIntro">Lie down and relax. Two minutes of slow breathing first, then hold as long as you comfortably can. Tap <b>I breathed</b> the moment you breathe.</p>
+    <div class="dial" id="tDial">
+      <div class="pace" id="tpace"></div>
+      <svg viewBox="0 0 220 220" aria-hidden="true"><circle class="track" cx="110" cy="110" r="100"/><circle id="tarc" cx="110" cy="110" r="100"/></svg>
+      <div class="center">
+        <div id="tphase">Breathe up</div>
+        <div id="ttime">2:00</div>
+        <div id="tsub">Slow breathing</div>
+      </div>
+    </div>
+    <div class="controls" id="tControls"><button id="tMain">Start</button></div>
+    <div class="result" id="tResult" hidden>
+      <p>You held</p><b id="tHeld">0:00</b>
+      <p id="tCompare"></p>
+      <div class="controls"><button id="tSave">Save as my max</button><button id="tDiscard">Don't change my max</button></div>
+    </div>
+  </div>
+</section>
+<audio id="keepAlive" loop preload="auto"></audio>
 <script>
 const $=id=>document.getElementById(id);
-const fmt=s=>Math.floor(s/60)+":"+String(Math.max(0,s)%60).padStart(2,"0");
+const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 function parse(v){const m=String(v).trim().match(/^(\d+)(?:[:.,](\d{1,2}))?$/);if(!m)return null;const s=m[2]!==undefined?(+m[1])*60+(+m[2]):(+m[1]<10?+m[1]*60:+m[1]);return s>=30&&s<=900?s:null}
 const r5=x=>Math.max(5,Math.round(x/5)*5);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const json=(k,d)=>{try{const v=JSON.parse(store.get(k));return v==null?d:v}catch(e){return d}};
+const DAY=86400000;
 
-let maxS=120,mode="co2",rounds=[],phases=[],p=0,left=0,running=false,started=false,timer=null;
+/* ---------- saved state ---------- */
+let maxS=120,mode="co2";
 {const m=+store.get("apnea-max");if(m>=30&&m<=900)maxS=m;const t=store.get("apnea-mode");if(t==="o2"||t==="co2")mode=t}
+const opts=Object.assign({step:15,rounds:8,o2top:80,ready:10,pace:true,vib:true,dim:true,beepVol:1,voiceVol:1},json("apnea-opts",{}));
+const saveOpts=()=>store.set("apnea-opts",JSON.stringify(opts));
+let hist=json("apnea-hist",[]);if(!Array.isArray(hist))hist=[];
+const saveHist=()=>{if(hist.length>300)hist=hist.slice(-300);store.set("apnea-hist",JSON.stringify(hist))};
+let maxDate=+store.get("apnea-max-date");
+if(!maxDate){maxDate=Date.now();store.set("apnea-max-date",maxDate);if(!hist.some(h=>h.kind==="max")){hist.push({t:maxDate,kind:"max",max:maxS});saveHist()}}
 
 /* ---------- tables ---------- */
-// CO2: hold 50% of max, rest starts at 2:00 (or your max if shorter) and drops evenly to 0:15.
-// O2: rest fixed at 2:00 (or your max if shorter), hold climbs from 50% to 80% of max.
+// CO2: hold 50% of max; rest starts at 2:00 (or your max if shorter) and drops by the chosen step, never below 0:15.
+// O2: rest fixed at 2:00 (or your max if shorter); hold climbs from 50% to the chosen top share of max.
+let rounds=[],phases=[],p=0,left=0,running=false,started=false,timer=null,res=[],cur=null,o2ok=false;
 function build(){
-  rounds=[];
-  const r0=Math.min(r5(maxS),120);
-  if(mode==="o2"){const a=maxS*.5,b=maxS*.8;for(let i=0;i<8;i++)rounds.push({rest:r0,hold:r5(a+(b-a)*i/7)});}
-  else{const h=r5(maxS*.5),step=Math.max(5,r5((r0-15)/7));for(let i=0;i<8;i++)rounds.push({rest:Math.max(15,r0-step*i),hold:h});}
-  phases=[];rounds.forEach((r,i)=>{phases.push({type:"rest",i,len:r.rest});phases.push({type:"hold",i,len:r.hold})});
+  rounds=[];const n=opts.rounds,r0=Math.min(r5(maxS),120);
+  if(mode==="o2"){const a=maxS*.5,b=maxS*opts.o2top/100;for(let i=0;i<n;i++)rounds.push({rest:r0,hold:r5(a+(b-a)*i/(n-1))});}
+  else{const h=r5(maxS*.5);for(let i=0;i<n;i++)rounds.push({rest:Math.max(15,r0-opts.step*i),hold:h});}
+  phases=[];if(opts.ready>0)phases.push({type:"ready",i:0,len:opts.ready});
+  rounds.forEach((r,i)=>{phases.push({type:"rest",i,len:r.rest});phases.push({type:"hold",i,len:r.hold})});
 }
 const done=()=>p>=phases.length;
 function render(){
   if(!phases.length)return;
-  const big=Math.max(...rounds.map(r=>r.rest+r.hold)),cur=done()?rounds.length:phases[p].i;
+  const big=Math.max(...rounds.map(r=>r.rest+r.hold)),ci=done()?rounds.length:phases[p].i;
   let h='<div class="row head"><span>#</span><span>Rest</span><span>Hold</span><span></span></div>';
-  rounds.forEach((r,i)=>{const cls=i<cur?"done":i===cur&&started?"now":"";
-    h+=`<div class="row ${cls}"><span class="n">${i+1}</span><span>${fmt(r.rest)}</span><span>${fmt(r.hold)}</span><span class="bars"><i class="r" style="width:${r.rest/big*100}%"></i><i class="h" style="width:${r.hold/big*100}%"></i></span></div>`});
+  rounds.forEach((r,i)=>{const cls=i<ci?"done":i===ci&&started?"now":"",x=res[i];
+    const hold=x&&x.skipped?`<span class="early">skip</span>`:x&&!x.full?`<span class="early" title="Breathed at ${fmt(x.held)}">${fmt(x.held)}</span>`:`<span>${fmt(r.hold)}</span>`;
+    h+=`<div class="row ${cls}"><span class="n">${i+1}</span><span>${fmt(r.rest)}</span>${hold}<span class="bars"><i class="r" style="width:${r.rest/big*100}%"></i><i class="h" style="width:${r.hold/big*100}%"></i></span></div>`});
   $("ladder").innerHTML=h;
-  $("total").textContent="Total "+fmt(rounds.reduce((a,r)=>a+r.rest+r.hold,0));
+  $("total").textContent="Total "+fmt(rounds.reduce((a,r)=>a+r.rest+r.hold,0)+opts.ready);
   $("tab-o2").setAttribute("aria-selected",mode==="o2");$("tab-co2").setAttribute("aria-selected",mode==="co2");
-  const hs=rounds.map(r=>r.hold);
+  const hs=rounds.map(r=>r.hold),n=rounds.length;
   $("maxHint").textContent=mode==="co2"
-    ?`Holds ${fmt(hs[0])} each (50% of ${fmt(maxS)}). Rest drops from ${fmt(rounds[0].rest)} to ${fmt(rounds[7].rest)}.`
-    :`Holds climb ${fmt(hs[0])} to ${fmt(hs[7])} (50–80% of ${fmt(maxS)}). Rest stays ${fmt(rounds[0].rest)}.`;
+    ?`Holds ${fmt(hs[0])} each (50% of ${fmt(maxS)}). Rest drops from ${fmt(rounds[0].rest)} to ${fmt(rounds[n-1].rest)}.`
+    :`Holds climb ${fmt(hs[0])} to ${fmt(hs[n-1])} (50–${opts.o2top}% of ${fmt(maxS)}). Rest stays ${fmt(rounds[0].rest)}.`;
   // settings are locked while a session is in progress, so a stray tap can't wipe it
   const lock=started&&!done();
-  ["tab-o2","tab-co2","minus","plus","maxIn"].forEach(id=>$(id).disabled=lock);
+  ["tab-o2","tab-co2","minus","plus","maxIn","testBtn","retestBtn"].forEach(id=>$(id).disabled=lock);
+  document.querySelectorAll(".optgrid .seg button").forEach(b=>b.disabled=lock);
   $("lockNote").hidden=!lock;
 }
 function draw(){
@@ -185,23 +304,42 @@ function draw(){
   const ph=phases[p],len=ph?ph.len:1,c=2*Math.PI*100;
   $("arc").style.strokeDasharray=c;$("arc").style.strokeDashoffset=c*(1-(ph?left/len:0));
   $("time").textContent=fmt(Math.ceil(left));
-  document.body.classList.toggle("holding",!!ph&&ph.type==="hold"&&running);
-  $("phase").textContent=done()?"Done":!started?"Ready":running?(ph.type==="rest"?"Breathe":"Hold"):"Paused";
-  $("sub").textContent=done()?"Session complete":`Round ${ph.i+1} of ${rounds.length}`;
+  const holding=!!ph&&ph.type==="hold"&&running;
+  document.body.classList.toggle("holding",holding);
+  $("breathed").hidden=!holding;
+  $("phase").textContent=done()?"Done":!started?"Ready":!running?"Paused":ph.type==="ready"?"Get ready":ph.type==="rest"?"Breathe":"Hold";
+  let sub=done()?"Session complete":ph.type==="ready"?"Lie down and settle in":`Round ${ph.i+1} of ${rounds.length}`;
+  const pc=running&&ph&&ph.type==="rest"?paceAt(len-left,left):null;
+  if(pc)sub=pc.label;
+  paceShow($("pace"),pc);
+  $("sub").textContent=sub;
   $("go").textContent=running?"Pause":started&&!done()?"Resume":"Start";
 }
-function resetAll(){stop();started=false;p=0;build();left=phases[0].len;render();draw()}
+// 4 s in, 8 s out; stops 10 s before the hold so the last breaths are your own
+function paceAt(el,rem){
+  if(!opts.pace||rem<=10)return rem<=10&&rem>0?{label:"Final breaths",scale:null}:null;
+  const c=el%12;return c<4?{label:"Breathe in",scale:.55+.45*(c/4)}:{label:"Breathe out",scale:1-.45*((c-4)/8)};
+}
+function paceShow(el,pc){
+  const on=!!(pc&&pc.scale!=null);el.classList.toggle("on",on);if(on)el.style.transform=`scale(${pc.scale.toFixed(3)})`;
+}
+function resetAll(){
+  if(running)stop();
+  saveSession();cur=null;res=[];started=false;p=0;o2ok=false;$("o2warn").hidden=true;
+  build();left=phases[0].len;render();draw();
+}
 
-/* ---------- audio clock ---------- */
-// Every beep and voice cue for the rest of the session is scheduled ahead on the audio clock,
+/* ---------- audio ---------- */
+// Every beep and voice cue for the rest of a session is scheduled ahead on the audio clock,
 // so cues stay on time even if the phone throttles the page.
-let ac=null,master=null,voiceGain=null,scheduled=[];
+let ac=null,beepGain=null,voiceGain=null,scheduled=[];
 function initAudio(){
   if(ac)return;
   try{ac=new (window.AudioContext||window.webkitAudioContext)();
-    master=ac.createDynamicsCompressor();master.connect(ac.destination);
-    voiceGain=ac.createGain();voiceGain.gain.value=.9;voiceGain.connect(ac.destination);}catch(e){ac=null}
+    const comp=ac.createDynamicsCompressor();beepGain=ac.createGain();comp.connect(beepGain).connect(ac.destination);beepGain.comp=comp;
+    voiceGain=ac.createGain();voiceGain.connect(ac.destination);applyVolumes();}catch(e){ac=null}
 }
+function applyVolumes(){if(!ac)return;beepGain.gain.value=opts.beepVol;voiceGain.gain.value=.9*opts.voiceVol}
 const clock=()=>ac?ac.currentTime:performance.now()/1000;
 function tone(t,f,d,vol=.55){
   if(!ac)return;
@@ -210,7 +348,7 @@ function tone(t,f,d,vol=.55){
   const a=ac.createOscillator(),b=ac.createOscillator();
   a.type="square";a.frequency.value=f;b.type="sine";b.frequency.value=f/2;
   const ga=ac.createGain(),gb=ac.createGain();ga.gain.value=.35;gb.gain.value=.8;
-  a.connect(ga).connect(lp);b.connect(gb).connect(lp);lp.connect(g).connect(master);
+  a.connect(ga).connect(lp);b.connect(gb).connect(lp);lp.connect(g).connect(beepGain.comp);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.015);
   g.gain.setValueAtTime(vol,t+Math.max(.02,d-.08));g.gain.exponentialRampToValueAtTime(.001,t+d);
   a.start(t);b.start(t);a.stop(t+d+.02);b.stop(t+d+.02);scheduled.push(a,b);
@@ -218,12 +356,10 @@ function tone(t,f,d,vol=.55){
 const beep={
   count:t=>tone(t,220,.16),                       // last 5 s of rest
   hold:t=>tone(t,147,.9),                         // hold starts: long deep tone
-  warn:t=>tone(t,196,.1,.35),                     // 10 s left in hold
+  warn:t=>tone(t,196,.1,.35),                     // 10 s left in hold / 30 s marks in a max test
   end:t=>{tone(t,175,.22);tone(t+.32,175,.22)},   // hold over: double
   done:t=>{tone(t,131,.35);tone(t+.4,165,.35);tone(t+.8,196,.8)}
 };
-
-/* ---------- voice ---------- */
 let voiceOn=store.get("apnea-voice-on")!=="0";
 const VOICE=["start","exhale","last","hold","relax","breathe","done"],buffers={};let clipsP=null;
 function loadClips(){
@@ -235,8 +371,9 @@ function say(t,k){
   if(!voiceOn||!ac||!buffers[k])return;
   const s=ac.createBufferSource();s.buffer=buffers[k];s.connect(voiceGain);s.start(Math.max(t,ac.currentTime));scheduled.push(s);
 }
+function cancelCues(){scheduled.forEach(n=>{try{n.stop(0)}catch(e){}});scheduled=[]}
 function setVoiceBtn(){$("voiceOff").textContent=voiceOn?"Voice on":"Voice off";$("voiceOff").setAttribute("aria-pressed",String(!voiceOn))}
-setVoiceBtn();
+async function audioReady(){initAudio();if(ac&&ac.state!=="running"){try{await ac.resume()}catch(e){}}await loadClips()}
 
 // Lay out every cue from the current spot to the end of the session.
 function scheduleFrom(t0,greet){
@@ -244,14 +381,14 @@ function scheduleFrom(t0,greet){
   if(greet)say(t0,"start");
   let T=t0;
   for(let q=p;q<phases.length;q++){
-    const ph=phases[q],L=ph.len,rem=q===p?left:L,startT=T-(L-rem),endT=T+rem;
+    const ph=phases[q],L=ph.len,rem=q===p?left:L,startT=T-(L-rem),endT=T+rem,prev=phases[q-1];
     const at=(sec,fn)=>{const t=startT+sec;if(t>=T-.05)fn(t)}; // only cues still ahead of us
     if(ph.type==="rest"){
-      if(q>0)at(.6,t=>say(t,"breathe"));
+      if(prev&&prev.type==="hold")at(.6,t=>say(t,"breathe"));
       if(L>=60)at(L-Math.floor(L/2),t=>say(t,"exhale"));
       if(L>=20)at(L-9,t=>say(t,"last"));
       for(let s=5;s>=1;s--)at(L-s,beep.count);
-    }else{
+    }else if(ph.type==="hold"){
       at(0,beep.hold);at(1.1,t=>say(t,"hold"));
       if(L>=40)at(L-Math.floor(L/2),t=>say(t,"relax"));
       if(L>20)at(L-10,beep.warn);
@@ -261,57 +398,175 @@ function scheduleFrom(t0,greet){
     T=endT;
   }
 }
-function cancelCues(){scheduled.forEach(n=>{try{n.stop(0)}catch(e){}});scheduled=[]}
 
-/* ---------- keep screen awake ---------- */
+/* ---------- vibration ---------- */
+const buzz=pat=>{if(opts.vib&&navigator.vibrate)try{navigator.vibrate(pat)}catch(e){}};
+
+/* ---------- keep screen awake + lock-screen controls ---------- */
 let wake=null;
 function wakeUI(state){const w=$("wake");w.hidden=state==="off";w.textContent=state==="on"?"Screen stays on":"Screen may sleep";w.classList.toggle("on",state==="on")}
 async function stayAwake(){
   try{wake=await navigator.wakeLock.request("screen");wakeUI("on");
-    wake.addEventListener("release",()=>{if(running)wakeUI("sleep")});}
+    wake.addEventListener("release",()=>{if(running||testRunning())wakeUI("sleep")});}
   catch(e){wakeUI("sleep")}
 }
 function letSleep(){try{wake&&wake.release()}catch(e){}wake=null;wakeUI("off")}
+// A near-silent looping track gives Android a media notification with pause/play,
+// and keeps the page's audio alive if the screen gets locked.
+let keepURL=null;
+function keepAliveSrc(){
+  if(keepURL)return keepURL;
+  const sr=8000,n=sr*6,buf=new ArrayBuffer(44+n*2),v=new DataView(buf),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,(Math.random()*2-1)*3,true); // inaudible hiss
+  return keepURL=URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
+}
+function mediaOn(){
+  const a=$("keepAlive");if(!a.src)a.src=keepAliveSrc();a.volume=1;a.play().catch(()=>{});
+  if("mediaSession" in navigator){
+    const ms=navigator.mediaSession;
+    try{ms.setActionHandler("play",()=>{if(!running&&started&&!done())start()});
+      ms.setActionHandler("pause",()=>{if(running)stop()});
+      ms.setActionHandler("nexttrack",()=>$("skip").click());}catch(e){}
+    ms.playbackState="playing";mediaMeta();
+  }
+}
+function mediaOff(){
+  const a=$("keepAlive");a.pause();
+  if("mediaSession" in navigator){navigator.mediaSession.playbackState=started&&!done()?"paused":"none";mediaMeta()}
+}
+let lastMeta="";
+function mediaMeta(){
+  if(!("mediaSession" in navigator)||!window.MediaMetadata)return;
+  const ph=phases[p],title=done()?"Session complete":!ph?"":ph.type==="ready"?"Get ready":`Round ${ph.i+1} of ${rounds.length} · ${ph.type==="rest"?"Breathe":"Hold"}`;
+  const key=title+running;if(key===lastMeta)return;lastMeta=key;
+  try{navigator.mediaSession.metadata=new MediaMetadata({title,artist:(mode==="o2"?"O2":"CO2")+" table"+(running?"":" · paused"),album:"Apnea Tables",
+    artwork:[{src:"icon-192.png",sizes:"192x192",type:"image/png"},{src:"icon-512.png",sizes:"512x512",type:"image/png"}]})}catch(e){}
+}
+
+/* ---------- dim "eyes closed" mode ---------- */
+let dimTimer=null;
+const activeSession=()=>running||testRunning();
+function armDim(){clearTimeout(dimTimer);document.body.classList.remove("dim");if(opts.dim&&activeSession())dimTimer=setTimeout(()=>{if(activeSession())document.body.classList.add("dim")},8000)}
+function undim(){clearTimeout(dimTimer);document.body.classList.remove("dim")}
+// While dim, the first tap only wakes the screen; "I breathed" always works straight away.
+document.addEventListener("click",e=>{
+  if(document.body.classList.contains("dim")&&!e.target.closest("#breathed,#tMain.hold")){e.stopPropagation();e.preventDefault();armDim();return}
+  if(activeSession())armDim();
+},true);
+
+/* ---------- session history ---------- */
+function saveSession(){
+  if(!cur||!res.some(Boolean))return;
+  cur.res=res.map(x=>x||null);cur.done=res.filter(x=>x&&x.full).length;cur.finished=done();
+  const i=hist.findIndex(h=>h.t===cur.t);if(i>=0)hist[i]=Object.assign({},cur);else hist.push(Object.assign({},cur));
+  saveHist();renderHist();
+}
+function markHoldsDone(upTo){ // every hold before phase index upTo that wasn't broken counts as full
+  for(let q=0;q<upTo&&q<phases.length;q++){const ph=phases[q];if(ph.type==="hold"&&!res[ph.i])res[ph.i]={held:ph.len,full:true}}
+}
+const dfmt=t=>new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+function renderHist(){
+  const list=hist.filter(h=>h.kind!=="max").slice(-10).reverse();
+  $("histList").innerHTML=list.length?list.map(h=>{
+    if(h.kind==="test")return `<li><span>${dfmt(h.t)} · Max test</span><span>${fmt(h.held)}${h.saved?" · set as max":""}</span></li>`;
+    const broke=(h.res||[]).findIndex(x=>x&&!x.full&&!x.skipped),n=h.rounds;
+    const tail=broke>=0?`<span class="early">breathed in round ${broke+1}</span> · `:"";
+    return `<li><span>${dfmt(h.t)} · ${h.kind.toUpperCase()} · max ${fmt(h.max)}</span><span>${tail}${h.done}/${n} holds</span></li>`;
+  }).join(""):"";
+  // chart: your max over time (line) with max-test results (dots)
+  const pts=hist.filter(h=>h.kind==="max"),tests=hist.filter(h=>h.kind==="test");
+  const box=$("chartBox");
+  if(pts.length+tests.length<2){box.innerHTML=`<p class="empty">${list.length?"":"Sessions you finish show up here. "}Your max will chart here once you retest it.</p>`;return}
+  const all=[...pts.map(h=>({t:h.t,v:h.max})),...tests.map(h=>({t:h.t,v:h.held}))],W=320,H=130,L=36,R=10,T=10,B=22;
+  let t0=Math.min(...all.map(a=>a.t)),t1=Math.max(...all.map(a=>a.t),Date.now());if(t1-t0<DAY)t0=t1-DAY;
+  let v0=Math.min(...all.map(a=>a.v)),v1=Math.max(...all.map(a=>a.v));v0=Math.max(0,Math.floor((v0-15)/30)*30);v1=Math.ceil((v1+15)/30)*30;
+  const x=t=>L+(t-t0)/(t1-t0)*(W-L-R),y=v=>T+(1-(v-v0)/(v1-v0))*(H-T-B);
+  let g="";const stepV=(v1-v0)>180?60:30;
+  for(let v=v0;v<=v1;v+=stepV)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;
+  // the line steps: it holds your max level until you change it
+  const stepped=pts.length?pts.reduce((d,h,i)=>d+(i?`H${x(h.t).toFixed(1)}V${y(h.max).toFixed(1)}`:`M${x(h.t).toFixed(1)} ${y(h.max).toFixed(1)}`),"")+`H${x(t1).toFixed(1)}`:"";
+  const dots=tests.map(h=>`<circle cx="${x(h.t).toFixed(1)}" cy="${y(h.held).toFixed(1)}" r="4" fill="var(--hold)"/>`).join("");
+  box.innerHTML=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your max breath hold over time">${g}
+    <path d="${stepped}" fill="none" stroke="var(--rest)" stroke-width="2.5"/>${dots}
+    <text x="${L}" y="${H-6}">${dfmt(t0)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">Today</text></svg>
+    <p class="empty"><span style="color:var(--rest)">━</span> your max &nbsp; <span style="color:var(--hold)">●</span> max tests</p>`;
+}
 
 /* ---------- run loop ---------- */
-let t0=0,p0=0,left0=0;
-function locate(){ // where are we now, given the clock
+let t0=0,p0=0,left0=0,lastSec=null,lastP=-1;
+function locate(){
   let el=clock()-t0,q=p0,rem=left0;
   while(q<phases.length&&el>=rem){el-=rem;q++;rem=q<phases.length?phases[q].len:0}
   return {q,rem:q<phases.length?rem-el:0};
 }
 function tick(){
   const prev=p,{q,rem}=locate();p=q;left=rem;
-  if(done()){running=false;clearInterval(timer);timer=null;letSleep();left=0}
+  if(p!==prev){
+    markHoldsDone(p);saveSession();
+    const ph=phases[p],was=phases[prev];
+    if(done())buzz([200,100,200,100,400]);
+    else if(ph.type==="hold")buzz(400);
+    else if(was&&was.type==="hold")buzz([120,100,120]);
+  }
+  const s=Math.ceil(left),ph=phases[p];
+  if(ph&&s!==lastSec){
+    if(ph.type==="rest"&&s<=5&&s>=1&&lastSec!==null)buzz(60);
+    if(ph.type==="hold"&&s===10&&ph.len>20)buzz(40);
+  }
+  lastSec=s;
+  if(done()){running=false;clearInterval(timer);timer=null;letSleep();mediaOff();undim();left=0}
   if(p!==prev)render();
-  draw();
+  mediaMeta();draw();
 }
 async function start(){
-  initAudio();if(ac&&ac.state!=="running"){try{await ac.resume()}catch(e){}}
   if(done())resetAll();
+  if(!started&&mode==="o2"&&!o2ok){
+    const last=hist.filter(h=>h.kind==="o2").pop(),hrs=last?(Date.now()-last.t)/3600000:999;
+    if(hrs<48){o2ok=true;const w=$("o2warn");w.hidden=false;
+      w.textContent=`You did an O2 table ${hrs<1?"less than an hour":Math.round(hrs)+" hour"+(Math.round(hrs)===1?"":"s")} ago. O2 tables work best at least 2 days apart, so a CO2 table or a rest day is the better pick today. Tap Start again to go ahead anyway.`;return}
+  }
+  $("o2warn").hidden=true;
   const greet=!started;started=true;running=true;
-  await loadClips();
-  if(!running)return; // paused while clips were loading
-  t0=clock()+(greet?.3:0);p0=p;left0=left;
+  if(greet){cur={t:Date.now(),kind:mode,max:maxS,rounds:rounds.length};res=[]}
+  mediaOn();
+  await audioReady();
+  if(!running)return; // paused while audio was loading
+  t0=clock()+(greet?.3:0);p0=p;left0=left;lastSec=null;
   scheduleFrom(t0,greet);
-  clearInterval(timer);timer=setInterval(tick,100);stayAwake();render();draw();
+  clearInterval(timer);timer=setInterval(tick,100);stayAwake();armDim();render();draw();
 }
 function stop(){
   if(running){const {q,rem}=locate();p=q;left=rem;}
-  running=false;clearInterval(timer);timer=null;cancelCues();letSleep();render();draw();
+  running=false;clearInterval(timer);timer=null;cancelCues();letSleep();undim();mediaOff();render();draw();
 }
 
 /* ---------- controls ---------- */
 $("go").onclick=()=>running?stop():start();
 $("reset").onclick=resetAll;
 $("skip").onclick=()=>{
-  if(done())return;const was=running;stop();started=true;
-  p++;left=done()?0:phases[p].len;render();draw();
+  if(done())return;const was=running;stop();
+  if(!started){started=true;cur={t:Date.now(),kind:mode,max:maxS,rounds:rounds.length};res=[]}
+  const ph=phases[p];if(ph.type==="hold"&&!res[ph.i])res[ph.i]={held:0,full:false,skipped:true};
+  p++;left=done()?0:phases[p].len;markHoldsDone(p);saveSession();render();draw();
   if(was&&!done())start();
+};
+$("breathed").onclick=()=>{
+  if(!running)return;const {q,rem}=locate(),ph=phases[q];if(!ph||ph.type!=="hold")return;
+  stop();res[ph.i]={held:Math.round(ph.len-rem),full:false};p=q+1;left=done()?0:phases[p].len;saveSession();buzz([120,100,120]);
+  render();draw();if(!done())start();
 };
 function setMode(m){if(started&&!done())return;mode=m;store.set("apnea-mode",m);resetAll()}
 $("tab-o2").onclick=()=>setMode("o2");$("tab-co2").onclick=()=>setMode("co2");
-function setMax(v){maxS=Math.min(900,Math.max(30,v));store.set("apnea-max",maxS);$("maxIn").value=fmt(maxS);resetAll()}
+function setMax(v,fromTest){
+  maxS=Math.min(900,Math.max(30,v));store.set("apnea-max",maxS);$("maxIn").value=fmt(maxS);
+  maxDate=Date.now();store.set("apnea-max-date",maxDate);
+  // one point per day on the chart: same-day changes replace each other
+  const last=hist.filter(h=>h.kind==="max").pop();
+  if(last&&new Date(last.t).toDateString()===new Date().toDateString()){last.max=maxS;last.t=Date.now()}else hist.push({t:Date.now(),kind:"max",max:maxS});
+  saveHist();renderHist();renderRetest();resetAll();
+}
 $("maxIn").value=fmt(maxS);
 $("maxIn").addEventListener("change",e=>{const v=parse(e.target.value);v?setMax(v):(e.target.value=fmt(maxS))});
 $("maxIn").addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur()});
@@ -319,9 +574,100 @@ $("minus").onclick=()=>setMax(maxS-5);$("plus").onclick=()=>setMax(maxS+5);
 $("voiceOff").onclick=()=>{
   voiceOn=!voiceOn;store.set("apnea-voice-on",voiceOn?"1":"0");setVoiceBtn();
   if(running){stop();start()} // re-lay the cues with or without the voice
+  else if(testRunning()){testReschedule()}
 };
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&running){stayAwake();tick()}});
-resetAll();
+function renderRetest(){
+  const days=Math.floor((Date.now()-maxDate)/DAY);
+  $("retest").hidden=days<14;
+  $("retestText").textContent=`Your max was set ${days} days ago. Retest it so your tables keep up with you.`;
+}
+// options
+function renderOpts(){
+  document.querySelectorAll(".seg").forEach(s=>s.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.v===opts[s.dataset.opt]))));
+  document.querySelectorAll(".switch").forEach(s=>s.setAttribute("aria-checked",String(!!opts[s.dataset.opt])));
+  $("beepVol").value=opts.beepVol;$("voiceVol").value=opts.voiceVol;
+}
+document.querySelectorAll(".seg").forEach(s=>s.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||b.disabled)return;opts[s.dataset.opt]=+b.dataset.v;saveOpts();renderOpts();resetAll();
+}));
+document.querySelectorAll(".switch").forEach(s=>s.addEventListener("click",()=>{
+  const k=s.dataset.opt;opts[k]=!opts[k];saveOpts();renderOpts();if(k==="dim")armDim();draw();
+}));
+let volTimer=null;
+["beepVol","voiceVol"].forEach(id=>$(id).addEventListener("input",e=>{
+  opts[id]=+e.target.value;saveOpts();applyVolumes();
+  clearTimeout(volTimer);volTimer=setTimeout(async()=>{ // a short sample so you can hear the level
+    if(running||testRunning())return;await audioReady();
+    if(id==="beepVol")beep.count(clock()+.05);else say(clock()+.05,"hold");
+  },350);
+}));
+
+/* ---------- max test ---------- */
+const BREATHE=120;
+let tState="idle",tT0=0,tTimer=null,tHeld=0;
+const testRunning=()=>tState==="breathe"||tState==="hold";
+function openTest(){
+  if(started&&!done())return;
+  $("testView").hidden=false;document.body.style.overflow="hidden";
+  tState="idle";$("tResult").hidden=true;$("tControls").hidden=false;$("tIntro").hidden=false;
+  $("tMain").textContent="Start breathe-up";$("tMain").className="";
+  $("tphase").textContent="Breathe up";$("ttime").textContent=fmt(BREATHE);$("tsub").textContent="2 minutes of slow breathing";
+  $("testView").classList.remove("holding");tArc(1);paceShow($("tpace"),null);
+}
+function closeTest(){
+  tStop();tState="idle";$("testView").hidden=true;document.body.style.overflow="";
+}
+function tArc(f){const c=2*Math.PI*100;$("tarc").style.strokeDasharray=c;$("tarc").style.strokeDashoffset=c*(1-f)}
+function tStop(){clearInterval(tTimer);tTimer=null;cancelCues();letSleep();undim();$("keepAlive").pause()}
+function testReschedule(){
+  cancelCues();const now=clock();
+  if(tState==="breathe"){const end=tT0+BREATHE;
+    if(end-9>now)say(end-9,"last");for(let s=5;s>=1;s--)if(end-s>now)beep.count(end-s);}
+  else if(tState==="hold"){for(let k=30;k<=900;k+=30)if(tT0+k>now)beep.warn(tT0+k)}
+}
+async function tBegin(){ // breathe-up
+  await audioReady();tState="breathe";tT0=clock()+.2;$("tIntro").hidden=true;
+  $("tMain").textContent="Start hold now";say(tT0,"start");testReschedule();
+  clearInterval(tTimer);tTimer=setInterval(tTick,100);stayAwake();armDim();
+  const a=$("keepAlive");if(!a.src)a.src=keepAliveSrc();a.play().catch(()=>{});
+}
+function tHold(){
+  cancelCues();tState="hold";tT0=clock()+.05;beep.hold(tT0);say(tT0+1.1,"hold");testReschedule();buzz(400);
+  $("tMain").textContent="I breathed";$("tMain").className="hold";$("testView").classList.add("holding");
+  paceShow($("tpace"),null);armDim();
+}
+let tLastS=null;
+function tTick(){
+  const el=clock()-tT0;
+  if(tState==="breathe"){
+    const rem=BREATHE-el;if(rem<=0){tHold();return}
+    $("ttime").textContent=fmt(Math.ceil(rem));$("tphase").textContent="Breathe up";tArc(rem/BREATHE);
+    const pc=paceAt(el,rem);$("tsub").textContent=pc?pc.label:"Slow, relaxed breathing";paceShow($("tpace"),pc);
+    const s=Math.ceil(rem);if(s!==tLastS&&s<=5&&s>=1)buzz(60);tLastS=s;
+  }else if(tState==="hold"){
+    $("ttime").textContent=fmt(Math.floor(Math.max(0,el)));$("tphase").textContent="Hold";$("tsub").textContent="Tap I breathed when you breathe";
+    tArc((Math.max(0,el)%60)/60);
+    const s=Math.floor(el);if(s!==tLastS&&s>0&&s%30===0)buzz(40);tLastS=s;
+  }
+}
+function tFinish(){
+  tHeld=Math.max(0,Math.floor(clock()-tT0));tStop();tState="result";
+  buzz([120,100,120]);
+  $("testView").classList.remove("holding");$("tControls").hidden=true;$("tResult").hidden=false;
+  $("tHeld").textContent=fmt(tHeld);
+  const d=tHeld-maxS;$("tCompare").textContent=d===0?`Same as your current max.`:`${fmt(Math.abs(d))} ${d>0?"longer":"shorter"} than your current max of ${fmt(maxS)}.`;
+  $("tSave").textContent=`Set ${fmt(tHeld)} as my max`;$("tSave").disabled=tHeld<30;
+  hist.push({t:Date.now(),kind:"test",held:tHeld,saved:false});saveHist();renderHist();
+}
+$("tMain").onclick=()=>{if(tState==="idle")tBegin();else if(tState==="breathe")tHold();else if(tState==="hold")tFinish()};
+$("tCancel").onclick=closeTest;
+$("tSave").onclick=()=>{const t=hist.filter(h=>h.kind==="test").pop();if(t){t.saved=true;saveHist()}closeTest();setMax(tHeld,true)};
+$("tDiscard").onclick=closeTest;
+$("testBtn").onclick=openTest;$("retestBtn").onclick=openTest;
+
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(running){stayAwake();tick()}else if(testRunning())stayAwake()}else saveSession()});
+window.addEventListener("pagehide",saveSession);
+setVoiceBtn();renderOpts();resetAll();renderHist();renderRetest();
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
