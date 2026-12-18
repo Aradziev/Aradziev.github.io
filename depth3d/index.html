@@ -168,7 +168,7 @@ var map=new maplibregl.Map({
       {id:'hdcol',type:'raster',source:'hdcol',paint:{'raster-opacity':1}},
       {id:'shade',type:'hillshade',source:'shade',paint:{'hillshade-exaggeration':0.45,'hillshade-shadow-color':'rgba(2,10,20,0.9)','hillshade-highlight-color':'rgba(200,230,255,0.35)','hillshade-accent-color':'rgba(10,40,60,0.6)','hillshade-illumination-anchor':'map'}},
       {id:'con',type:'line',source:'con',filter:['>=',['zoom'],['-',['get','lz'],0.5]],
-        paint:{'line-color':['case',['>',['get','d'],130],'rgba(190,210,255,0.32)',['>',['get','d'],55],'rgba(200,215,255,0.45)','rgba(6,22,32,0.75)'],
+        paint:{'line-color':['case',['>',['get','d'],130],'rgba(190,210,255,0.32)',['>',['get','d'],55],'rgba(190,205,245,0.26)','rgba(6,22,32,0.75)'],
           'line-opacity':['case',['all',['>',['get','d'],130],['>',['get','maj'],0]],0.75,1],
           'line-width':['interpolate',['linear'],['zoom'],11,['match',['get','maj'],0,1.3,1,0.8,0.35],15,['match',['get','maj'],0,2.2,1,1.4,0.6],17,['match',['get','maj'],0,2.8,1,1.8,0.9]]}},
       {id:'conlab',type:'symbol',source:'con',minzoom:11,filter:['all',['<=',['get','maj'],1],['>',['get','d'],0],['>=',['zoom'],['get','lz']]],
