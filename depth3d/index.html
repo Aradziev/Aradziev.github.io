@@ -60,10 +60,19 @@ function tile2lat(y,z){var n=Math.PI-2*Math.PI*y/Math.pow(2,z);return 180/Math.P
 function fetchLand(z,x,y,signal){
   return fetch(LAND_URL.replace('{z}',z).replace('{x}',x).replace('{y}',y),{signal:signal})
     .then(function(r){if(!r.ok)throw 0;return r.blob();}).then(createImageBitmap)
-    .then(function(bm){var c=new OffscreenCanvas(256,256),g=c.getContext('2d');g.drawImage(bm,0,0);return g.getImageData(0,0,256,256);})
+    .then(function(bm){var c=new OffscreenCanvas(256,256),g=c.getContext('2d');g.drawImage(bm,0,0);return despike(g.getImageData(0,0,256,256).data);})
     .catch(function(e){if(e&&e.name==='AbortError')throw e;return null;});
 }
 var seaReady=loadSea();
+// the public land tiles have occasional single-pixel glitches (e.g. a fake 576 m needle on North Island):
+// any pixel far above or below all 8 neighbours gets their median instead
+function despike(d){var e=new Float32Array(65536);for(var i=0;i<65536;i++)e[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;
+  var o=new Float32Array(e),nb=new Float32Array(8);
+  for(var y=0;y<256;y++)for(var x=0;x<256;x++){var n=0;
+    for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;var xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>255||yy>255)continue;nb[n++]=e[yy*256+xx];}
+    var a=Array.prototype.slice.call(nb,0,n).sort(function(p,q){return p-q;}),v=e[y*256+x];
+    if(v>a[n-1]+40||v<a[0]-40)o[y*256+x]=a[n>>1];}
+  return o;}
 maplibregl.addProtocol('dive',function(p,ac){
   var m=p.url.match(/(\d+)\/(\d+)\/(\d+)/),z=+m[1],x=+m[2],y=+m[3];
   return Promise.all([fetchLand(z,x,y,ac.signal),seaReady]).then(function(r){return r[0];}).then(function(land){
@@ -73,7 +82,7 @@ maplibregl.addProtocol('dive',function(p,ac){
       var lat=tile2lat(y+(j+0.5)/256,z);
       for(var i=0;i<256;i++){
         var k=(j*256+i)*4,lon=lonA+(lonB-lonA)*(i+0.5)/256;
-        var e=land?(land.data[k]*256+land.data[k+1]+land.data[k+2]/256-32768):0;
+        var e=land?land[j*256+i]:0;
         var s=seaAt(lon,lat);
         if(s===undefined){}                  // outside our grid: keep the public tile as is
         else if(isNaN(s)) e=Math.max(e,1);   // land in our grid
