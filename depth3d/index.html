@@ -39,11 +39,11 @@
 // ---- Seafloor grid: NOAA depth in feet, 680×680 over 32.5–33.0°N, 117.5–117.0°W (same data as CA Depth Map). 65535 = land.
 var B={w:-117.5,e:-117.0,s:32.5,n:33.0}, N=680, sea=null;
 var LAND_URL='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'; // public elevation tiles (USGS 3DEP etc.) for the land side
-function loadSea(){return new Promise(function(res,rej){var im=new Image();im.onload=function(){
+function loadSea(){return fetch('sea.png').then(function(r){if(!r.ok)throw 0;return r.blob();}).then(createImageBitmap).then(function(im){
   var c=document.createElement('canvas');c.width=c.height=N;var x=c.getContext('2d');x.drawImage(im,0,0);
   var d=x.getImageData(0,0,N,N).data;sea=new Float32Array(N*N);
   for(var i=0;i<N*N;i++){var v=d[i*4]*256+d[i*4+1];sea[i]=v===65535?NaN:v*0.3048;} // metres, positive down
-  res();};im.onerror=rej;im.src='sea.png';});}
+  });}
 // depth in metres at lon/lat (bilinear over water cells), NaN on land, undefined outside the grid
 function seaAt(lon,lat){
   var col=(lon-B.w)/(B.e-B.w)*N-0.5,row=(B.n-lat)/(B.n-B.s)*N-0.5;
