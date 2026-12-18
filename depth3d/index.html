@@ -195,7 +195,7 @@ map.on('click',function(e){var lo=e.lngLat.lng,la=e.lngLat.lat,pos=' · '+la.toF
     var s=sea&&seaAt(lo,la);
     showRead((s===undefined||s===null)?'Outside the prototype area':isNaN(s)?'Land':'≈ '+Math.round(s/0.3048)+' ft ('+Math.round(s)+' m) deep'+pos);});});
 
-Promise.all([seaReady,new Promise(function(r){if(map.loaded())r();else map.once('load',r);})]).then(function(){(function(f){f();})(function(){var l=document.getElementById('load');l.style.opacity=0;setTimeout(function(){l.remove();},420);});})
+Promise.all([seaReady,new Promise(function(r){if(map.isStyleLoaded())r();else map.once('style.load',r);})]).then(function(){(function(f){f();})(function(){var l=document.getElementById('load');l.style.opacity=0;setTimeout(function(){l.remove();},420);});})
   .catch(function(){document.getElementById('load').textContent='Could not load the depth grid.';});
 </script>
 </body>
