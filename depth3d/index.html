@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1f2e">
+<title>3D Depth · prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.js"></script>
+<style>
+  html,body{margin:0;height:100%;background:#0b1f2e;color:#e8f3f7;font-family:Inter,system-ui,sans-serif}
+  #map{position:absolute;inset:0}
+  .bar{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
+  .pill{pointer-events:auto;background:rgba(11,31,46,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px 12px;font-size:13px}
+  .ttl{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px}
+  .ttl small{display:block;font:500 11px Inter,sans-serif;opacity:.65}
+  button.pill{color:#e8f3f7;cursor:pointer;font-weight:600}
+  button.pill.on{background:#1b8fb0;border-color:#5fd0e8}
+  .ex{display:flex;align-items:center;gap:8px}
+  .ex input{width:110px;accent-color:#5fd0e8}
+  #read{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));display:none;white-space:nowrap}
+  #load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0b1f2e;font-size:14px;z-index:5;transition:opacity .4s}
+  .maplibregl-ctrl-attrib{font-size:10px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="bar">
+  <div class="pill ttl">3D Depth<small>Prototype · La Jolla to Point Loma</small></div>
+  <button class="pill on" id="b3d">3D</button>
+  <div class="pill ex"><span>Relief</span><input id="exag" type="range" min="1" max="8" step="0.5" value="3"><b id="exv">3×</b></div>
+  <button class="pill on" id="bcon">Contours</button>
+</div>
+<div class="pill" id="read"></div>
+<div id="load">Loading seafloor…</div>
+<script>
+// ---- Seafloor grid: NOAA depth in feet, 680×680 over 32.5–33.0°N, 117.5–117.0°W (same data as CA Depth Map). 65535 = land.
+var B={w:-117.5,e:-117.0,s:32.5,n:33.0}, N=680, sea=null;
+var LAND_URL='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'; // public elevation tiles (USGS 3DEP etc.) for the land side
+function loadSea(){return new Promise(function(res,rej){var im=new Image();im.onload=function(){
+  var c=document.createElement('canvas');c.width=c.height=N;var x=c.getContext('2d');x.drawImage(im,0,0);
+  var d=x.getImageData(0,0,N,N).data;sea=new Float32Array(N*N);
+  for(var i=0;i<N*N;i++){var v=d[i*4]*256+d[i*4+1];sea[i]=v===65535?NaN:v*0.3048;} // metres, positive down
+  res();};im.onerror=rej;im.src='sea.png';});}
+// depth in metres at lon/lat (bilinear over water cells), NaN on land, undefined outside the grid
+function seaAt(lon,lat){
+  var col=(lon-B.w)/(B.e-B.w)*N-0.5,row=(B.n-lat)/(B.n-B.s)*N-0.5;
+  if(col<-0.5||row<-0.5||col>N-0.5||row>N-0.5) return undefined;
+  var c0=Math.max(0,Math.min(N-2,Math.floor(col))),r0=Math.max(0,Math.min(N-2,Math.floor(row)));
+  var fx=Math.max(0,Math.min(1,col-c0)),fy=Math.max(0,Math.min(1,row-r0));
+  var v=[sea[r0*N+c0],sea[r0*N+c0+1],sea[(r0+1)*N+c0],sea[(r0+1)*N+c0+1]],w=[(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy];
+  var near=w.indexOf(Math.max.apply(null,w)); if(isNaN(v[near])) return NaN; // nearest cell decides land/water
+  var s=0,ws=0;for(var k=0;k<4;k++)if(!isNaN(v[k])){s+=v[k]*w[k];ws+=w[k];}return s/ws;
+}
+// ---- Elevation tiles built on the fly: land from the public tiles, seafloor replaced with our NOAA grid
+function tile2lon(x,z){return x/Math.pow(2,z)*360-180;}
+function tile2lat(y,z){var n=Math.PI-2*Math.PI*y/Math.pow(2,z);return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)));}
+function fetchLand(z,x,y,signal){
+  return fetch(LAND_URL.replace('{z}',z).replace('{x}',x).replace('{y}',y),{signal:signal})
+    .then(function(r){if(!r.ok)throw 0;return r.blob();}).then(createImageBitmap)
+    .then(function(bm){var c=new OffscreenCanvas(256,256),g=c.getContext('2d');g.drawImage(bm,0,0);return g.getImageData(0,0,256,256);})
+    .catch(function(e){if(e&&e.name==='AbortError')throw e;return null;});
+}
+var seaReady=loadSea();
+maplibregl.addProtocol('dive',function(p,ac){
+  var m=p.url.match(/(\d+)\/(\d+)\/(\d+)/),z=+m[1],x=+m[2],y=+m[3];
+  return Promise.all([fetchLand(z,x,y,ac.signal),seaReady]).then(function(r){return r[0];}).then(function(land){
+    var c=new OffscreenCanvas(256,256),g=c.getContext('2d'),out=g.createImageData(256,256),o=out.data;
+    var lonA=tile2lon(x,z),lonB=tile2lon(x+1,z),latA=tile2lat(y,z),latB=tile2lat(y+1,z);
+    for(var j=0;j<256;j++){
+      var lat=tile2lat(y+(j+0.5)/256,z);
+      for(var i=0;i<256;i++){
+        var k=(j*256+i)*4,lon=lonA+(lonB-lonA)*(i+0.5)/256;
+        var e=land?(land.data[k]*256+land.data[k+1]+land.data[k+2]/256-32768):0;
+        var s=seaAt(lon,lat);
+        if(s===undefined){}                  // outside our grid: keep the public tile as is
+        else if(isNaN(s)) e=Math.max(e,1);   // land in our grid
+        else e=-s;                           // seafloor from NOAA
+        var v=e+32768;o[k]=Math.floor(v/256);o[k+1]=Math.floor(v)%256;o[k+2]=Math.floor((v%1)*256);o[k+3]=255;
+      }
+    }
+    g.putImageData(out,0,0);
+    return c.convertToBlob({type:'image/png'});
+  }).then(function(b){return b.arrayBuffer();}).then(function(buf){return {data:buf};});
+});
+
+var map=new maplibregl.Map({
+  container:'map',
+  center:[-117.262,32.842],zoom:12.2,pitch:68,bearing:-28,maxPitch:80,
+  maxBounds:[[-117.62,32.42],[-116.9,33.08]],
+  attributionControl:{compact:true},
+  style:{version:8,
+    glyphs:'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+    sources:{
+      sat:{type:'raster',tileSize:256,maxzoom:18,attribution:'Imagery © Esri, Maxar, Earthstar Geographics',
+        tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']},
+      dem:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:14,attribution:'Bathymetry: NOAA NCEI · Land elevation: AWS Terrain Tiles'},
+      shade:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:14},
+      color:{type:'image',url:'color.webp',coordinates:[[B.w,B.n],[B.e,B.n],[B.e,B.s],[B.w,B.s]]},
+      con:{type:'geojson',data:'contours.json'}
+    },
+    layers:[
+      {id:'bg',type:'background',paint:{'background-color':'#0b1f2e'}},
+      {id:'sat',type:'raster',source:'sat'},
+      {id:'color',type:'raster',source:'color',paint:{'raster-opacity':0.9,'raster-resampling':'linear'}},
+      {id:'shade',type:'hillshade',source:'shade',paint:{'hillshade-exaggeration':0.55,'hillshade-shadow-color':'#04121c','hillshade-highlight-color':'#ffffff','hillshade-accent-color':'#0a2a3a','hillshade-illumination-anchor':'map'}},
+      {id:'con',type:'line',source:'con',filter:['>=',['zoom'],['-',['get','lz'],1]],
+        paint:{'line-color':['case',['>',['get','d'],130],'rgba(220,240,250,0.45)','rgba(6,30,44,0.55)'],
+          'line-width':['match',['get','maj'],0,1.4,1,0.8,0.5]}},
+      {id:'conlab',type:'symbol',source:'con',minzoom:11,filter:['all',['==',['get','maj'],0],['>',['get','d'],0]],
+        layout:{'symbol-placement':'line','text-field':['concat',['to-string',['get','d']],' ft'],'text-font':['Open Sans Semibold'],'text-size':11,'symbol-spacing':300},
+        paint:{'text-color':'#e8f3f7','text-halo-color':'rgba(6,30,44,0.85)','text-halo-width':1.2}}
+    ],
+    terrain:{source:'dem',exaggeration:3}
+  }
+});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+
+// ---- controls
+var ex=document.getElementById('exag'),exv=document.getElementById('exv'),b3d=document.getElementById('b3d'),bcon=document.getElementById('bcon'),on3d=true;
+ex.oninput=function(){exv.textContent=ex.value+'×';if(on3d)map.setTerrain({source:'dem',exaggeration:+ex.value});};
+b3d.onclick=function(){on3d=!on3d;b3d.classList.toggle('on',on3d);
+  if(on3d){map.setTerrain({source:'dem',exaggeration:+ex.value});map.easeTo({pitch:65,duration:800});}
+  else{map.easeTo({pitch:0,bearing:0,duration:800});setTimeout(function(){map.setTerrain(null);},820);}};
+bcon.onclick=function(){var v=bcon.classList.toggle('on');['con','conlab'].forEach(function(l){map.setLayoutProperty(l,'visibility',v?'visible':'none');});};
+
+// tap to read depth
+var rd=document.getElementById('read'),rdT;
+map.on('click',function(e){var s=sea&&seaAt(e.lngLat.lng,e.lngLat.lat);
+  rd.textContent=(s===undefined||s===null)?'Outside the prototype area':isNaN(s)?'Land':'≈ '+Math.round(s/0.3048)+' ft ('+Math.round(s)+' m) deep · '+e.lngLat.lat.toFixed(4)+', '+e.lngLat.lng.toFixed(4);
+  rd.style.display='block';clearTimeout(rdT);rdT=setTimeout(function(){rd.style.display='none';},4000);});
+
+seaReady.then(function(){map.once('idle',function(){var l=document.getElementById('load');l.style.opacity=0;setTimeout(function(){l.remove();},420);});})
+  .catch(function(){document.getElementById('load').textContent='Could not load the depth grid.';});
+</script>
+</body>
+</html>
