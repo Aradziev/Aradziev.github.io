@@ -194,6 +194,25 @@ orbitDrag(cv,function(ev){return ev.pointerType==='mouse'&&(ev.button===2||(ev.b
 cv.addEventListener('contextmenu',function(e){e.preventDefault();});
 orbitDrag(document.getElementById('orbit'),function(){return true;});
 
+// ---- Keyboard: hold W/A/S/D or the arrow keys to glide around (relative to the way you're facing).
+// Shift = faster. +/- still zoom. Replaces MapLibre's step-at-a-time arrow keys.
+map.keyboard.disable();
+var held={},kbLast=0,KEYS={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
+function typing(e){var t=e.target;return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable);}
+window.addEventListener('keydown',function(e){if(typing(e)||e.ctrlKey||e.metaKey||e.altKey)return;var k=e.key.toLowerCase();
+  if(KEYS[k]){e.preventDefault();if(!held[k]){held[k]=1;if(!kbLast){kbLast=performance.now();requestAnimationFrame(kbTick);}}}
+  else if(k==='+'||k==='='){map.zoomIn();}else if(k==='-'||k==='_'){map.zoomOut();}});
+window.addEventListener('keyup',function(e){delete held[e.key.toLowerCase()];});
+window.addEventListener('blur',function(){held={};});
+function kbTick(t){var dx=0,dy=0;for(var k in held){dx+=KEYS[k][0];dy+=KEYS[k][1];}
+  if(!dx&&!dy){kbLast=0;return;}
+  var dt=Math.min(0.05,(t-kbLast)/1000),len=Math.hypot(dx,dy),sp=(held.shift||window.__shift?2.5:1)*650*dt;kbLast=t;
+  map.panBy([dx/len*sp,dy/len*sp],{duration:0});requestAnimationFrame(kbTick);}
+window.addEventListener('keydown',function(e){if(e.key==='Shift')window.__shift=1;});
+window.addEventListener('keyup',function(e){if(e.key==='Shift')window.__shift=0;});
+// let the keys work right after using the relief slider
+document.getElementById('exag').addEventListener('change',function(){this.blur();});
+
 // ---- depth legend (matches the colour bands)
 var BANDS=[[0,'214,247,232'],[10,'160,236,214'],[20,'96,222,200'],[30,'52,200,196'],[40,'30,176,200'],[50,'46,150,212'],[60,'64,126,214'],[70,'82,104,206'],
   [80,'96,86,190'],[90,'104,70,170'],[100,'56,74,160'],[130,'36,58,132'],[200,'28,46,112'],[300,'22,38,96'],[500,'16,30,80'],[1000,'10,22,62']];
