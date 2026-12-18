@@ -68,9 +68,11 @@ function seaAt(lon,lat){
 // ---- Elevation tiles built on the fly: land from the public tiles, seafloor replaced with our NOAA grid
 function tile2lon(x,z){return x/Math.pow(2,z)*360-180;}
 function tile2lat(y,z){var n=Math.PI-2*Math.PI*y/Math.pow(2,z);return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)));}
+var landCache={},landOrder=[];  // zoom-15 land tiles reused by the deeper zoom levels
 function fetchLand(z,x,y,signal){
   if(z>15){var k=z-15,px=x>>k,py=y>>k,f=1<<k,ox=(x-px*f)*256/f,oy=(y-py*f)*256/f;
-    return fetchLand(15,px,py,signal).then(function(p){if(!p)return null;var e=new Float32Array(65536);
+    var ck=px+'/'+py;if(!landCache[ck]){landCache[ck]=fetchLand(15,px,py);landOrder.push(ck);if(landOrder.length>40)delete landCache[landOrder.shift()];}
+    return landCache[ck].then(function(p){if(!p)return null;var e=new Float32Array(65536);
       for(var j=0;j<256;j++)for(var i=0;i<256;i++)e[j*256+i]=p[Math.min(255,Math.floor(oy+(j+0.5)/f))*256+Math.min(255,Math.floor(ox+(i+0.5)/f))];return e;});}
   return fetch(LAND_URL.replace('{z}',z).replace('{x}',x).replace('{y}',y),{signal:signal})
     .then(function(r){if(!r.ok)throw 0;return r.blob();}).then(createImageBitmap)
