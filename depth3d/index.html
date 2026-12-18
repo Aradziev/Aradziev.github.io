@@ -155,6 +155,7 @@ var LIVE_Z=14.5;
 var map=new maplibregl.Map({
   container:'map',
   center:[-117.262,32.842],zoom:12.2,pitch:68,bearing:-28,maxPitch:80,
+  hash:true,  // the view (zoom/lat/lng/bearing/pitch) lives in the address, so links open at the same spot
   maxBounds:[[-117.62,32.42],[-116.9,33.08]],
   attributionControl:{compact:true},
   style:{version:8,
