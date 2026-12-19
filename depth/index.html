@@ -428,16 +428,10 @@ map.dragRotate.disable();
 var freezeN=0;
 function freezeStart(){if(freezeN++===0&&map.getTerrain())map._elevationFreeze=true;}
 function freezeEnd(){if(freezeN>0&&--freezeN===0&&map._elevationFreeze){if(map._finalizeElevation)map._finalizeElevation();else map._elevationFreeze=false;map.triggerRepaint();}}
-// After a move MapLibre keeps the camera at the same height above sea level and changes the zoom to fit, so gliding from
-// shallows over deep water (or back) zoomed you out (or in). Keep the zoom you chose instead: the camera rides up and
-// down with the seafloor, like onX / Google Earth.
-// wantZ = the zoom you last picked (wheel, pinch, +/-, Jump to). If tall ground (a cliff) forces the camera back for a
-// moment, the next move returns to wantZ as soon as the ground allows.
-var wantZ=map.getZoom(),zRestoring=false;
-map.on('zoomend',function(){if(!zRestoring)wantZ=map.getZoom();});
-if(map._finalizeElevation){var finElev=map._finalizeElevation;
-  map._finalizeElevation=function(){var r=finElev.apply(this,arguments);
-    if(Math.abs(map.getZoom()-wantZ)>1e-4){zRestoring=true;try{map.jumpTo({zoom:wantZ});}finally{zRestoring=false;}}return r;};}
+// Camera height stays fixed while you move: the view is anchored at sea level instead of on the seafloor, so gliding
+// over deep canyons or up to the cliffs never changes the zoom, tilt or camera height. Only zooming changes the height.
+function seaLevelCam(){if(map.setCenterClampedToGround){map.setCenterClampedToGround(false);map.setCenterElevation(0);}}
+seaLevelCam();map.once('load',seaLevelCam);
 function orbitDrag(el,startOn){var last=null;
   function mv(ev){if(!last)return;var dx=ev.clientX-last.x,dy=ev.clientY-last.y;last={x:ev.clientX,y:ev.clientY};
     map.jumpTo({bearing:map.getBearing()+dx*0.35,pitch:Math.max(0,Math.min(on3d?80:0,map.getPitch()-dy*0.3))});ev.preventDefault();}
@@ -475,7 +469,7 @@ function press(b,on){b.setAttribute('aria-pressed',on);}
 exEl.oninput=function(){exv.textContent=exEl.value+'×';document.getElementById('reliefTxt').textContent=exEl.value+'×';if(on3d)map.setTerrain({source:'dem',exaggeration:+exEl.value});soon3d();};
 exEl.addEventListener('change',function(){this.blur();});
 tg3d.onclick=function(){on3d=!on3d;press(tg3d,on3d);document.getElementById('reliefRow').hidden=!on3d;document.getElementById('btnRelief').hidden=!on3d;
-  if(on3d){map.setTerrain({source:'dem',exaggeration:+exEl.value});map.easeTo({pitch:55,duration:800});}
+  if(on3d){map.setTerrain({source:'dem',exaggeration:+exEl.value});seaLevelCam();map.easeTo({pitch:55,duration:800});}
   else{map.easeTo({pitch:0,bearing:0,duration:800});setTimeout(function(){map.setTerrain(null);},820);}
   setTimeout(rebuild3d,850);};
 tgD.onclick=function(){var on=tgD.getAttribute('aria-pressed')!=='true';press(tgD,on);lite=!on;
