@@ -417,8 +417,8 @@ function kbTick(t){var dx=0,dy=0;for(var k in held){dx+=KEYS[k][0];dy+=KEYS[k][1
   map.panBy([dx/len*sp,dy/len*sp],{duration:0});requestAnimationFrame(kbTick);}
 
 // ---- depth legend (matches the colour bands)
-var BANDS=[[0, "150,196,176"], [5, "142,190,176"], [10, "120,180,172"], [15, "112,174,174"], [20, "92,162,170"], [25, "86,155,172"], [30, "70,140,166"], [35, "65,133,168"], [40, "56,118,160"], [45, "52,111,161"], [50, "48,97,152"], [55, "46,91,153"], [60, "46,80,142"], [70, "45,68,130"], [80, "43,58,118"], [90, "40,50,108"], [100, "36,44,98"], [130, "31,37,86"], [200, "26,31,75"], [300, "21,26,65"], [500, "16,21,55"], [1000, "11,15,42"]];
-document.getElementById('legend').innerHTML=BANDS.filter(function(b){return b[0]%10===0||b[0]>100;}).map(function(b){return '<div class="row"><i style="background:rgb('+b[1]+')"></i>'+b[0]+(b[0]===1000?'+':'')+' ft</div>';}).join('');
+var BANDS=[[0, "176,192,136"], [5, "146,186,130"], [10, "108,176,136"], [15, "72,166,150"], [20, "48,150,164"], [25, "44,128,172"], [30, "56,110,170"], [35, "54,103,165"], [40, "52,97,160"], [45, "50,91,156"], [50, "48,86,150"], [55, "46,82,146"], [60, "46,78,140"], [70, "45,68,130"], [80, "43,58,118"], [90, "40,50,108"], [100, "36,44,98"], [130, "31,37,86"], [200, "26,31,75"], [300, "21,26,65"], [500, "16,21,55"], [1000, "11,15,42"]];
+document.getElementById('legend').innerHTML=BANDS.filter(function(b){return b[0]%10===0||b[0]<30||b[0]>100;}).map(function(b){return '<div class="row"><i style="background:rgb('+b[1]+')"></i>'+b[0]+(b[0]===1000?'+':'')+' ft</div>';}).join('');
 
 // ---- tools
 var exEl=document.getElementById('exag'),exv=document.getElementById('exv'),tg3d=document.getElementById('tg3d'),
