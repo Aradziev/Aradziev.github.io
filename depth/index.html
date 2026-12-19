@@ -431,9 +431,13 @@ function freezeEnd(){if(freezeN>0&&--freezeN===0&&map._elevationFreeze){if(map._
 // After a move MapLibre keeps the camera at the same height above sea level and changes the zoom to fit, so gliding from
 // shallows over deep water (or back) zoomed you out (or in). Keep the zoom you chose instead: the camera rides up and
 // down with the seafloor, like onX / Google Earth.
+// wantZ = the zoom you last picked (wheel, pinch, +/-, Jump to). If tall ground (a cliff) forces the camera back for a
+// moment, the next move returns to wantZ as soon as the ground allows.
+var wantZ=map.getZoom(),zRestoring=false;
+map.on('zoomend',function(){if(!zRestoring)wantZ=map.getZoom();});
 if(map._finalizeElevation){var finElev=map._finalizeElevation;
-  map._finalizeElevation=function(){var z=map.getZoom(),r=finElev.apply(this,arguments);
-    if(Math.abs(map.getZoom()-z)>1e-4)map.jumpTo({zoom:z});return r;};}
+  map._finalizeElevation=function(){var r=finElev.apply(this,arguments);
+    if(Math.abs(map.getZoom()-wantZ)>1e-4){zRestoring=true;try{map.jumpTo({zoom:wantZ});}finally{zRestoring=false;}}return r;};}
 function orbitDrag(el,startOn){var last=null;
   function mv(ev){if(!last)return;var dx=ev.clientX-last.x,dy=ev.clientY-last.y;last={x:ev.clientX,y:ev.clientY};
     map.jumpTo({bearing:map.getBearing()+dx*0.35,pitch:Math.max(0,Math.min(on3d?80:0,map.getPitch()-dy*0.3))});ev.preventDefault();}
