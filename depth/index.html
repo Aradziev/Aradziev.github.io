@@ -512,6 +512,7 @@ function rebuild3d(){
     widthUnits:'pixels',billboard:true,widthMinPixels:1,jointRounded:true,capRounded:true,extensions:[nudgeExt],
     parameters:{depthCompare:'less-equal'},updateTriggers:{getColor:[lite,lineMode],getWidth:[z,lineMode]}})])});
 }
+window._d3={get layers(){return deckOverlay.props.layers;},meshPrep:meshPrep,meshElev:meshElev,get tiles(){return meshTiles;}};
 function soon3d(){clearTimeout(c3Timer);c3Timer=setTimeout(rebuild3d,60);}
 map.on('idle',soon3d);map.on('zoomend',soon3d);
 
