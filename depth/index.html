@@ -99,6 +99,7 @@
   #measure .mbtns #mAdd[aria-pressed="true"]{background:rgba(10,125,140,.2);border-color:var(--accent)}
   #measure kbd{font-family:var(--body-font);font-size:10.5px;border:1px solid var(--panel-brd);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:rgba(125,145,160,.12)}
   body.measuring .maplibregl-canvas-container{cursor:crosshair}
+  @media (max-width:640px){body.measuring #orbit{display:none}}
   .mpt{box-sizing:border-box;border-radius:50%;background:#fff;border:2px solid #0a7d8c;box-shadow:0 0 0 1.5px rgba(0,0,0,.7),0 1px 3px rgba(0,0,0,.5);cursor:grab;position:relative}
   .mpt::after{content:'';position:absolute;inset:-12px;border-radius:50%}
   .mpt.end,.mpt.start{width:11px;height:11px} .mpt.mid{width:8px;height:8px;border-width:1.5px}
