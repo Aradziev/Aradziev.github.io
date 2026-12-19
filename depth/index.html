@@ -322,15 +322,15 @@ var PLACES=[
 var placesGJ={type:'FeatureCollection',features:PLACES.map(function(p){return {type:'Feature',properties:{n:p.n,t:p.t||0},geometry:{type:'Point',coordinates:[p.x,p.y]}};})};
 
 // labels for beaches and spots sit right at the waterline; nudge each one onto the water just offshore
-// (the nearest point at least 2 ft deep within ~100 m), so the cliff behind a beach can't hide or dim it
+// (the nearest point at least 10 ft deep within ~200 m), so the cliff behind a beach can't hide or dim it
 function seawardPlaces(){
   var dirs=[];for(var a=0;a<16;a++)dirs.push(a*Math.PI/8);
   Promise.all(placesGJ.features.map(function(f){var t=f.properties.t;if(t===1||t===3)return null;
-    var c=f.geometry.coordinates,cand=[];[25,45,70,100].forEach(function(r){dirs.forEach(function(a){
+    var c=f.geometry.coordinates,cand=[];[30,50,75,100,130,165,200].forEach(function(r){dirs.forEach(function(a){
       cand.push([c[0]+r*Math.sin(a)/(111320*Math.cos(c[1]*Math.PI/180)),c[1]+r*Math.cos(a)/111320,r]);});});
-    return elevAt(c[0],c[1]).then(function(h0){if(h0!==null&&h0<-0.6)return null;
+    return elevAt(c[0],c[1]).then(function(h0){if(h0!==null&&h0<-3)return null;
       return Promise.all(cand.map(function(p){return elevAt(p[0],p[1]);})).then(function(hs){
-        for(var i=0;i<cand.length;i++)if(hs[i]!==null&&hs[i]<-0.6){f.geometry.coordinates=[cand[i][0],cand[i][1]];return;}});});
+        for(var i=0;i<cand.length;i++)if(hs[i]!==null&&hs[i]<-3){f.geometry.coordinates=[cand[i][0],cand[i][1]];return;}});});
   })).then(function(){var s=map.getSource('places');if(s)s.setData(placesGJ);});}
 
 var D=['-',0,['get','ele']];   // depth in feet (contour elevations are negative feet)
