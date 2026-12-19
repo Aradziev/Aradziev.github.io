@@ -49,27 +49,62 @@
   #legend .row:first-child i{border-radius:4px 4px 0 0} #legend .row:last-child i{border-radius:0 0 4px 4px}
   #legend.off{display:none}
   #readout{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);
-    padding:9px 15px;display:flex;align-items:center;gap:11px;text-align:center;white-space:nowrap}
-  #readout .d{font-family:var(--tab-font);font-size:21px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1}
-  #readout .lbl{font-size:11px;color:var(--ink-soft);max-width:150px;white-space:normal;text-align:left;line-height:1.25}
-  #readout .ft{font-size:12px;color:var(--ink-soft);font-weight:500}
-  #tools{bottom:calc(env(safe-area-inset-bottom,0px) + 76px);right:12px;padding:5px;display:flex;flex-direction:column;gap:2px}
+    padding:10px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;white-space:nowrap;min-width:180px}
+  #readout .d{font-family:var(--tab-font);font-size:24px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.1}
+  #readout .d:empty{display:none}
+  #readout .lbl{font-size:12px;color:var(--ink-soft);margin-top:3px;line-height:1.3;font-variant-numeric:tabular-nums}
+  #readout .ft{font-size:24px;color:var(--ink);font-weight:600}
+  #readout.idle .lbl{margin:0}
+  #tools{bottom:calc(env(safe-area-inset-bottom,0px) + 14px);right:12px;padding:5px;display:flex;flex-direction:column;gap:2px}
   #tools button{font-family:var(--body-font);font-size:11px;color:var(--ink);background:transparent;border:none;
-    border-radius:9px;padding:7px 10px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:7px;min-width:104px}
+    border-radius:9px;padding:7px 10px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:7px;min-width:118px}
   #tools button:hover{background:rgba(125,145,160,.14)}
   #tools button .sw{width:12px;height:12px;border-radius:3px;border:1px solid var(--panel-brd);flex:none}
   #tools button[aria-pressed="true"] .sw{background:var(--accent);border-color:var(--accent)}
+  #tools .ic{width:13px;height:13px;flex:none}
+  #tools .lyr{display:none}
+  #tools #btnMeasure.on{background:var(--accent);color:#fff}
+  #tools #btnRelief{display:none}
   #tools .relief{display:flex;align-items:center;gap:6px;padding:4px 10px 6px;font-size:11px}
   #tools .relief input{width:78px;accent-color:var(--accent)}
   #tools .relief b{font-weight:600;min-width:20px;font-variant-numeric:tabular-nums}
-  #orbit{position:absolute;z-index:10;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);width:76px;height:76px;border-radius:50%;
+  button,select{-webkit-tap-highlight-color:transparent}
+  #tools button:focus{outline:none}
+  #tools button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  #tools button:active{transform:scale(.94)}
+  #orbit{position:absolute;z-index:10;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:76px;height:76px;border-radius:50%;
     background:var(--panel);border:1px solid var(--panel-brd);box-shadow:var(--shadow);color:var(--ink-soft);
     -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);touch-action:none;cursor:grab;
     display:flex;align-items:center;justify-content:center;font-size:9.5px;text-align:center;user-select:none;-webkit-user-select:none}
   #orbit:active{cursor:grabbing;background:var(--accent);color:#fff}
   #orbit span{pointer-events:none;line-height:1.25}
-  #mpainfo{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 168px);z-index:11;width:min(340px,calc(100% - 24px));
+  #mpainfo{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:11;width:min(340px,calc(100% - 24px));
     padding:10px 12px;font-size:12.5px;line-height:1.35}
+  /* "Jump to" menu under the title */
+  #jump{display:block;margin-top:7px;width:100%;font-family:var(--body-font);font-size:13px;color:var(--ink);
+    background:transparent;border:1px solid var(--panel-brd);border-radius:8px;padding:6px 8px;min-height:34px}
+  #jump option{color:#0f2230;background:#ffffff}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #jump option{color:#e8f0f4;background:#1d272e}}
+  /* measure distance (ruler) */
+  #measure{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);padding:10px 14px;width:min(320px,calc(100% - 24px));text-align:center}
+  #measure .mstep{font-size:12.5px;color:var(--ink-soft);line-height:1.3}
+  #measure .mtot{font-family:var(--tab-font);font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1;margin-top:2px}
+  #measure .msub{font-size:12px;color:var(--ink-soft);margin-top:3px;font-variant-numeric:tabular-nums}
+  #measure .mhint{font-size:11px;color:var(--ink-soft);margin-top:6px;line-height:1.3}
+  #measure .mbtns{display:flex;gap:6px;justify-content:center;margin-top:9px}
+  #measure .mbtns button{font-family:var(--body-font);font-size:12.5px;color:var(--ink);background:rgba(125,145,160,.14);border:1px solid var(--panel-brd);
+    border-radius:9px;padding:8px 14px;min-height:36px;cursor:pointer}
+  #measure .mbtns button:disabled{opacity:.4;cursor:default}
+  #measure .mbtns #mDone{background:var(--accent);border-color:var(--accent);color:#fff}
+  #measure .mbtns #mAdd[aria-pressed="true"]{background:rgba(10,125,140,.2);border-color:var(--accent)}
+  #measure kbd{font-family:var(--body-font);font-size:10.5px;border:1px solid var(--panel-brd);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:rgba(125,145,160,.12)}
+  body.measuring .maplibregl-canvas-container{cursor:crosshair}
+  .mpt{box-sizing:border-box;border-radius:50%;background:#fff;border:2px solid #0a7d8c;box-shadow:0 0 0 1.5px rgba(0,0,0,.7),0 1px 3px rgba(0,0,0,.5);cursor:grab;position:relative}
+  .mpt::after{content:'';position:absolute;inset:-12px;border-radius:50%}
+  .mpt.end,.mpt.start{width:11px;height:11px} .mpt.mid{width:8px;height:8px;border-width:1.5px}
+  .mpt.start{background:#0a7d8c;border-color:#fff}
+  .mlab{white-space:nowrap;font-size:12px;font-weight:700;color:#fff;background:rgba(8,18,26,.82);font-family:var(--body-font);
+    border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:2px 6px;pointer-events:none;font-variant-numeric:tabular-nums}
   #mpainfo .mt{font-weight:700;font-size:13.5px;margin-bottom:4px;display:flex;gap:7px;align-items:center}
   #mpainfo .badge{font-size:10px;font-weight:800;letter-spacing:.04em;padding:2px 6px;border-radius:5px;color:#fff;white-space:nowrap}
   #mpainfo .badge.nt{background:#d9363e} #mpainfo .badge.lt{background:#c98a00}
@@ -88,15 +123,47 @@
   #load .fill{height:100%;width:8%;background:linear-gradient(90deg,#38aacd,#63c9d6);transition:width .25s ease}
   #load p{margin:0;font-size:11.5px;color:#8fb0bd}
   .maplibregl-ctrl-attrib{font-size:10px}
-  .maplibregl-ctrl-bottom-right{bottom:calc(env(safe-area-inset-bottom,0px) + 214px)}
+  .maplibregl-ctrl-bottom-right{bottom:calc(env(safe-area-inset-bottom,0px) + 232px)}
   .maplibregl-ctrl-bottom-right .maplibregl-ctrl{margin:0 12px 8px 0}
-  @media (max-width:430px){
-    #title{max-width:56vw}
-    #tools button{min-width:0}
-    #tools button .txt{font-size:10px}
+  /* ---- phones: centered title, dark see-through panels, floating round buttons + one bottom card (same as CA Depth Map) ---- */
+  @media (max-width:640px){
+    :root,:root[data-theme="light"]{
+      --panel:rgba(14,22,28,.62); --panel-brd:rgba(255,255,255,.13);
+      --ink:#eef4f7; --ink-soft:#a9bcc6; --accent:#2bb3c4; --shadow:0 3px 12px rgba(0,0,0,.28); color-scheme:dark;
+    }
+    .panel{border-radius:14px;-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+    #title{left:50%;transform:translateX(-50%);max-width:none;width:min(230px,calc(100% - 150px));padding:8px 10px;text-align:center}
+    #title h1{font-size:15px}
+    #jump{margin-top:6px;padding:5px 8px;min-height:32px;font-size:13px;text-align:center;text-align-last:center}
+    #jump option{color:#e8f0f4;background:#1d272e}
     #legend{font-size:9px;padding:6px 7px}
-    #mpainfo{bottom:calc(env(safe-area-inset-bottom,0px) + 236px)}
     #legend .row{height:9.5px} #legend i{height:9.5px;width:11px}
+    #readout,#measure{left:50%;right:auto;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}
+    #readout{width:max-content;max-width:calc(100% - 24px);min-width:0;padding:9px 18px 8px;transition:padding .15s}
+    #readout .d,#readout .ft{font-size:22px}
+    #readout .lbl{font-size:11.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+    #readout.idle{padding:8px 16px;border-radius:999px}
+    #readout.idle .lbl{margin:0;font-size:12.5px;color:var(--ink)}
+    #measure{width:min(360px,calc(100% - 24px));padding:10px 14px}
+    #measure .mtot{font-size:22px}
+    #mpainfo{bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
+    /* round buttons stacked on the right, above the bottom card */
+    #tools{right:12px;left:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 80px);flex-direction:column;gap:10px;padding:0;
+      background:none;border:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+    #tools button{width:46px;height:46px;min-width:0;padding:0;justify-content:center;border-radius:50%;color:var(--ink);
+      background:var(--panel);border:1px solid var(--panel-brd);box-shadow:var(--shadow);
+      -webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+    #tools button:hover{background:var(--panel)}
+    #tools button .txt,#tools button .sw,#tools .relief{display:none}
+    #tools .lyr{display:block;width:21px;height:21px}
+    #tools .ic{width:20px;height:20px}
+    #tools #btnRelief{display:flex;font-family:var(--tab-font);font-size:13px;font-weight:600}
+    #tools button[aria-pressed="true"]:not(#btnMeasure){color:#5fe0ee;border-color:rgba(95,224,238,.55)}
+    #tools #btnMeasure.on,#tools #btnMeasure.on:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+    #orbit{width:58px;height:58px;font-size:8.5px;bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}
+    .maplibregl-ctrl-bottom-right{bottom:0}
+    .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{display:none}
+    .maplibregl-ctrl-attrib{font-size:8.5px;opacity:.75}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -104,7 +171,10 @@
 <body>
 <div id="map"></div>
 
-<div id="title" class="panel"><h1>SD Depth Map</h1></div>
+<div id="title" class="panel">
+  <h1>SD Depth Map</h1>
+  <select id="jump" aria-label="Jump to area"></select>
+</div>
 <div id="legend" class="panel"></div>
 
 <div id="mpainfo" class="panel" hidden>
@@ -113,19 +183,32 @@
   <div class="mf">Boundaries approximate · <a href="https://wildlife.ca.gov/Conservation/Marine/MPAs" target="_blank" rel="noopener">official CDFW regs</a></div>
 </div>
 
-<div id="readout" class="panel">
-  <span class="d" id="rd">—</span>
-  <span class="lbl" id="rl">Tap the map<br>to read depth</span>
+<div id="readout" class="panel idle">
+  <span class="d" id="rd"></span>
+  <span class="lbl" id="rl">Tap the map to read depth</span>
 </div>
 
 <div id="tools" class="panel">
-  <button id="tg3d" aria-pressed="true"><span class="sw"></span><span class="txt">3D view</span></button>
+  <button id="btnMeasure" type="button" aria-pressed="false" title="Measure distance" aria-label="Measure distance">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg>
+    <span class="txt" id="btnMeasureTxt">Measure distance</span>
+  </button>
+  <button id="tg3d" aria-pressed="true" title="3D view" aria-label="3D view"><span class="sw"></span><svg class="lyr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg><span class="txt">3D view</span></button>
+  <button id="btnRelief" type="button" title="Relief (height exaggeration)" aria-label="Relief"><span id="reliefTxt">3×</span></button>
   <div class="relief" id="reliefRow"><span>Relief</span><input id="exag" type="range" min="1" max="8" step="0.5" value="3"><b id="exv">3×</b></div>
-  <button id="tgDepth" aria-pressed="true"><span class="sw"></span><span class="txt">Depth colors</span></button>
-  <button id="tgCon" aria-pressed="true"><span class="sw"></span><span class="txt">Lines: <b id="lnMode">Subtle</b></span></button>
+  <button id="tgDepth" aria-pressed="true" title="Depth colors" aria-label="Depth colors"><span class="sw"></span><svg class="lyr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg><span class="txt">Depth colors</span></button>
+  <button id="tgCon" aria-pressed="true" title="Contour lines: Subtle / Bold / Off" aria-label="Contour lines"><span class="sw"></span><svg class="lyr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7c3-3 6 3 9 0s6 3 9 0"/><path d="M3 12c3-3 6 3 9 0s6 3 9 0"/><path d="M3 17c3-3 6 3 9 0s6 3 9 0"/></svg><span class="txt">Lines: <b id="lnMode">Subtle</b></span></button>
 </div>
 
 <div id="orbit" title="Drag to turn (left/right) and tilt (up/down). Double-tap to face north."><span>⟲ ⟳<br>drag to<br>turn &amp; tilt</span></div>
+
+<div id="measure" class="panel" hidden>
+  <div class="mstep" id="mStep">Click your starting point</div>
+  <div class="mtot" id="mDist" hidden></div>
+  <div class="msub" id="mSub" hidden></div>
+  <div class="mhint" id="mHint"></div>
+  <div class="mbtns"><button id="mAdd" type="button" aria-pressed="false" hidden>Add points</button><button id="mUndo" type="button" disabled>Undo</button><button id="mClear" type="button" disabled>Clear</button><button id="mDone" type="button">Done</button></div>
+</div>
 
 <div id="load"><div class="lcard">
   <h2>SD Depth Map</h2>
@@ -339,9 +422,9 @@ document.getElementById('legend').innerHTML=BANDS.filter(function(b){return b[0]
 var exEl=document.getElementById('exag'),exv=document.getElementById('exv'),tg3d=document.getElementById('tg3d'),
     tgD=document.getElementById('tgDepth'),tgC=document.getElementById('tgCon'),on3d=true,lite=false;
 function press(b,on){b.setAttribute('aria-pressed',on);}
-exEl.oninput=function(){exv.textContent=exEl.value+'×';if(on3d)map.setTerrain({source:'dem',exaggeration:+exEl.value});soon3d();};
+exEl.oninput=function(){exv.textContent=exEl.value+'×';document.getElementById('reliefTxt').textContent=exEl.value+'×';if(on3d)map.setTerrain({source:'dem',exaggeration:+exEl.value});soon3d();};
 exEl.addEventListener('change',function(){this.blur();});
-tg3d.onclick=function(){on3d=!on3d;press(tg3d,on3d);document.getElementById('reliefRow').hidden=!on3d;
+tg3d.onclick=function(){on3d=!on3d;press(tg3d,on3d);document.getElementById('reliefRow').hidden=!on3d;document.getElementById('btnRelief').hidden=!on3d;
   if(on3d){map.setTerrain({source:'dem',exaggeration:+exEl.value});map.easeTo({pitch:55,duration:800});}
   else{map.easeTo({pitch:0,bearing:0,duration:800});setTimeout(function(){map.setTerrain(null);},820);}
   setTimeout(rebuild3d,850);};
@@ -428,14 +511,102 @@ function showMpa(p){var box=document.getElementById('mpainfo');if(!p){box.hidden
 // ---- tap to read depth (+ MPA card)
 var tapEl=document.createElement('div');tapEl.className='tapmark';
 var tapMark=new maplibregl.Marker({element:tapEl});
-map.on('click',function(e){var lo=e.lngLat.lng,la=e.lngLat.lat;showMpa(mpaAt(la,lo));
+map.on('click',function(e){if(measuring){mClick(e);return;}var lo=e.lngLat.lng,la=e.lngLat.lat;showMpa(mpaAt(la,lo));
   elevAt(lo,la).then(function(h){var rd=document.getElementById('rd'),rl=document.getElementById('rl');
     if(h===null||h>0.3){return;}   // land / no data: no depth reading
     tapMark.setLngLat(e.lngLat).addTo(map);
     var ft=Math.round(-h/0.3048);
+    document.getElementById('readout').classList.remove('idle');
     rd.innerHTML=ft+'<span class="ft"> ft</span>';
-    rl.innerHTML='≈ '+(Math.round(-h*10)/10)+' m deep<br>'+la.toFixed(4)+', '+lo.toFixed(4);});});
+    rl.innerHTML='≈ '+(Math.round(-h*10)/10)+' m deep · '+la.toFixed(4)+', '+lo.toFixed(4);});});
 
+// ---- phone relief button: cycles 1x 2x 3x 5x 8x (desktop has the slider)
+document.getElementById('btnRelief').onclick=function(){var v=[1,2,3,5,8],c=+exEl.value,n=v[(v.indexOf(c)+1)%v.length]||3;exEl.value=n;exEl.oninput();};
+
+// ---- "Jump to" menu (keeps the current tilt and heading)
+var AREAS=[["La Jolla Cove",32.851,-117.271,16],["La Jolla Shores / Canyon",32.862,-117.262,15],["Windansea / Bird Rock",32.825,-117.279,15],
+ ["Pacific Beach",32.796,-117.262,14.5],["Ocean Beach / Sunset Cliffs",32.735,-117.259,14.5],["Point Loma kelp",32.69,-117.258,14],
+ ["Torrey Pines / Del Mar",32.94,-117.265,14],["Solana Beach / Cardiff",33.005,-117.285,14],["Encinitas / Leucadia",33.05,-117.302,14],
+ ["Carlsbad",33.15,-117.352,14],["Oceanside",33.195,-117.39,14],["Whole coast",32.95,-117.3,10.5]];
+var sel=document.getElementById('jump');
+sel.innerHTML='<option value="">Jump to…</option>'+AREAS.map(function(a,i){return '<option value="'+i+'">'+a[0]+'</option>';}).join('');
+sel.addEventListener('change',function(){var a=AREAS[+sel.value];if(a)map.flyTo({center:[a[2],a[1]],zoom:a[3],duration:1600});sel.value='';sel.blur();});
+
+// ---- measure distance (like CA Depth Map / Google Earth's ruler) ----
+// press the button, click a start and an end point. Hold Shift (or turn on Add points on a phone) to add more points
+// or click the line to add a bend; drag any pin to move it; Esc cancels.
+var measuring=false,mPts=[],TOUCH=matchMedia('(hover:none)').matches,mShift=false,addMode=false,lastMouse=null,ghost=null;
+function multi(){return mShift||addMode;}
+function hav(a,b){var R=6371008.8,r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lng-a.lng)*r,
+  h=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)*Math.sin(dLo/2);return 2*R*Math.asin(Math.sqrt(h));}
+function mLL(){return mPts.map(function(m){return m.getLngLat();});}
+function mTotal(){var ll=mLL(),t=0;for(var i=1;i<ll.length;i++)t+=hav(ll[i-1],ll[i]);return t;}
+function fmtMi(m){var mi=m/1609.344;return (mi<0.1?mi.toFixed(3):mi<100?mi.toFixed(2):mi.toFixed(1))+' mi';}
+function fmtFt(m){return Math.round(m*3.28084).toLocaleString()+' ft';}
+function fmtKm(m){var km=m/1000;return (km<10?km.toFixed(2):km.toFixed(1))+' km';}
+var mLabEl=document.createElement('div');mLabEl.className='mlab';var mLab=new maplibregl.Marker({element:mLabEl});
+function makePin(ll){var el=document.createElement('div');el.className='mpt mid';
+  var m=new maplibregl.Marker({element:el,draggable:true}).setLngLat(ll).addTo(map);
+  m.on('drag',function(){drawMeasure(true);});m.on('dragend',function(){drawMeasure();});
+  el.addEventListener('click',function(ev){ev.stopPropagation();});return m;}
+function setLine(id,coords){var src=map.getSource(id);if(src)src.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:coords}});}
+function drawMeasure(dragging){
+  var ll=mLL(),n=ll.length;
+  mPts.forEach(function(m,i){m.getElement().className='mpt '+(i===0?'start':(i===n-1?'end':'mid'));});
+  setLine('mline',n>1?ll.map(function(p){return [p.lng,p.lat];}):[]);
+  if(dragging||n===0)setLine('mghost',[]);
+  var step=document.getElementById('mStep');
+  step.hidden=n>=2;step.textContent=(n===0?'@ your starting point':'Now @ your end point').replace('@',TOUCH?(n===0?'Tap':'tap'):(n===0?'Click':'click'));
+  document.getElementById('mDist').hidden=n<2;document.getElementById('mSub').hidden=n<2;
+  document.getElementById('mHint').innerHTML=TOUCH?(n<2?'Drag a pin to move it':'Turn on <b>Add points</b> to add more pins or tap the line to add a bend · drag a pin to move it')
+    :(n<2?'<kbd>Esc</kbd> to cancel':'Hold <kbd>Shift</kbd> and click to add more points or click the line to add a bend · drag a pin to move it · <kbd>Esc</kbd> to cancel');
+  document.getElementById('mAdd').hidden=!TOUCH||n<2;
+  if(n>=2){var m=mTotal();showTotals(m,n-1);mLabEl.textContent=fmtFt(m);mLab.setLngLat(ll[n-1]).addTo(map);placeLabel();}else mLab.remove();
+  document.getElementById('mUndo').disabled=n===0;document.getElementById('mClear').disabled=n===0;
+}
+// keep the distance label clear of the line: just past the end point, in the direction of the last leg
+function placeLabel(){var ll=mLL();if(ll.length<2)return;var a=map.project(ll[ll.length-2]),b=map.project(ll[ll.length-1]);
+  var dx=b.x-a.x,dy=b.y-a.y,L0=Math.hypot(dx,dy)||1;dx/=L0;dy/=L0;var w=mLabEl.offsetWidth||60,h=mLabEl.offsetHeight||18;
+  var off=12+Math.abs(dx)*w/2+Math.abs(dy)*h/2;mLab.setOffset([dx*off,dy*off]);}
+map.on('move',function(){if(measuring&&mPts.length>1)placeLabel();});
+function showTotals(m,legs){var d=document.getElementById('mDist'),sb=document.getElementById('mSub');d.hidden=false;sb.hidden=false;
+  document.getElementById('mStep').hidden=true;d.textContent=fmtFt(m);sb.textContent=fmtMi(m)+'  ·  '+fmtKm(m)+(legs>1?'  ·  '+legs+' legs':'');}
+// line that follows the cursor from the last pin until the next one is placed
+map.on('mousemove',function(e){lastMouse=e.lngLat;if(!measuring||!mPts.length)return;
+  if(mPts.length>=2&&!multi()){setLine('mghost',[]);return;}
+  var last=mPts[mPts.length-1].getLngLat();setLine('mghost',[[last.lng,last.lat],[e.lngLat.lng,e.lngLat.lat]]);
+  showTotals(mTotal()+hav(last,e.lngLat),mPts.length);});
+map.on('mouseout',function(){if(!measuring)return;setLine('mghost',[]);drawMeasure();});
+function insertAt(ll){var best=1,bd=Infinity,P=map.project(ll),pts=mLL().map(function(p){return map.project(p);});
+  for(var i=1;i<pts.length;i++){var a=pts[i-1],b=pts[i],dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((P.x-a.x)*dx+(P.y-a.y)*dy)/((dx*dx+dy*dy)||1)));
+    var d=Math.hypot(P.x-(a.x+t*dx),P.y-(a.y+t*dy));if(d<bd){bd=d;best=i;}}
+  mPts.splice(best,0,makePin(ll));drawMeasure();}
+function addPoint(ll){if(mPts.length>=2&&!multi()){mPts.forEach(function(m){m.remove();});mPts=[];}   // a new click starts a new measurement
+  mPts.push(makePin(ll));drawMeasure();}
+function mClick(e){var onLine=mPts.length>=2&&map.queryRenderedFeatures([[e.point.x-8,e.point.y-8],[e.point.x+8,e.point.y+8]],{layers:['mline-hit']}).length;
+  if(onLine&&multi())insertAt(e.lngLat);else addPoint(e.lngLat);}
+function setMeasuring(on){measuring=on;var b=document.getElementById('btnMeasure');
+  b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);document.getElementById('btnMeasureTxt').textContent=on?'Measuring…':'Measure distance';
+  document.getElementById('measure').hidden=!on;document.getElementById('readout').hidden=on;document.body.classList.toggle('measuring',on);
+  if(on){showMpa(null);tapMark.remove();}
+  mPts.forEach(function(m){m.remove();});mPts=[];addMode=false;var ab=document.getElementById('mAdd');ab.setAttribute('aria-pressed',false);ab.textContent='Add points';
+  setLine('mghost',[]);drawMeasure();}
+map.once('load',function(){
+  ['mline','mghost'].forEach(function(id){map.addSource(id,{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[]}}});});
+  map.addLayer({id:'mline-halo',type:'line',source:'mline',paint:{'line-color':'#000','line-width':6,'line-opacity':0.45},layout:{'line-cap':'round','line-join':'round'}});
+  map.addLayer({id:'mline',type:'line',source:'mline',paint:{'line-color':'#fff','line-width':3,'line-dasharray':[3,2]},layout:{'line-join':'round'}});
+  map.addLayer({id:'mline-hit',type:'line',source:'mline',paint:{'line-color':'#fff','line-width':22,'line-opacity':0.01}});
+  map.addLayer({id:'mghost',type:'line',source:'mghost',paint:{'line-color':'#fff','line-width':2,'line-opacity':0.8,'line-dasharray':[2,3]}});});
+document.getElementById('btnMeasure').addEventListener('click',function(){setMeasuring(!measuring);});
+document.getElementById('mUndo').addEventListener('click',function(){var m=mPts.pop();if(m)m.remove();drawMeasure();});
+document.getElementById('mClear').addEventListener('click',function(){mPts.forEach(function(m){m.remove();});mPts=[];drawMeasure();});
+document.getElementById('mDone').addEventListener('click',function(){setMeasuring(false);});
+document.getElementById('mAdd').addEventListener('click',function(){addMode=!addMode;this.setAttribute('aria-pressed',addMode);this.textContent=addMode?'Adding points':'Add points';});
+document.addEventListener('keydown',function(e){if(!measuring)return;
+  if(e.key==='Escape'){setMeasuring(false);return;}
+  if(e.key==='Shift'&&!mShift){mShift=true;if(lastMouse&&mPts.length)map.fire('mousemove',{lngLat:lastMouse,point:map.project(lastMouse)});}});
+document.addEventListener('keyup',function(e){if(e.key==='Shift'){mShift=false;if(measuring&&mPts.length>=2){setLine('mghost',[]);drawMeasure();}}});
+window.addEventListener('blur',function(){mShift=false;});
 </script>
 </body>
 </html>
