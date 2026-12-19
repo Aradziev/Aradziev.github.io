@@ -324,8 +324,11 @@ var PLACES=[
  // water (t:3, label only)
  {y:32.7792,x:-117.2342,n:"Mission Bay",t:3}];
 
-var placesGJ={type:'FeatureCollection',features:PLACES.map(function(p){return {type:'Feature',properties:{n:p.n,t:p.t||0,off:0},geometry:{type:'Point',coordinates:[p.x,p.y]}};})};
+var placesGJ={type:'FeatureCollection',features:PLACES.map(function(p){return {type:'Feature',properties:{k:'dot',n:p.n,t:p.t||0,off:0},geometry:{type:'Point',coordinates:[p.x,p.y]}};})};
 var placeLabGJ=JSON.parse(JSON.stringify(placesGJ)),leadGJ={type:'FeatureCollection',features:[]};
+placeLabGJ.features.forEach(function(f){f.properties.k='lab';});
+// one map source for dots, names and leader lines (fewer sources = less work for the map every frame)
+function plGJ(){return {type:'FeatureCollection',features:placesGJ.features.concat(placeLabGJ.features,leadGJ.features)};}
 
 // the dot stays on the real spot. A name right at the waterline under a cliff gets dimmed (the map counts the cliff as in front
 // of it), so the name moves straight out to sea: toward the deepest water 150 m out, until it's over 4+ ft of water (max 150 m); a thin leader line joins name and dot
@@ -339,8 +342,8 @@ function seawardPlaces(){
         var a=dirs[best],steps=[15,30,45,60,80,100,125,150];
         return Promise.all(steps.map(function(r){var p=at(c,r,a);return elevAt(p[0],p[1]);})).then(function(hh){
           for(var k=0;k<steps.length;k++)if(hh[k]!==null&&hh[k]<-1.2){f.geometry.coordinates=at(c,steps[k],a);f.properties.off=1;
-            leadGJ.features.push({type:'Feature',properties:{t:t},geometry:{type:'LineString',coordinates:[c,at(c,steps[k]*0.8,a)]}});return;}});});});
-  })).then(function(){var s=map.getSource('placelabs');if(s)s.setData(placeLabGJ);s=map.getSource('leads');if(s)s.setData(leadGJ);});}
+            leadGJ.features.push({type:'Feature',properties:{k:'lead',t:t},geometry:{type:'LineString',coordinates:[c,at(c,steps[k]*0.8,a)]}});return;}});});});
+  })).then(function(){var s=map.getSource('pl');if(s)s.setData(plGJ());});}
 
 var D=['-',0,['get','ele']];   // depth in feet (contour elevations are negative feet)
 // past 130 ft show fewer lines when zoomed out (steep canyon slopes would turn solid): every 250 ft, then 100, then 50
@@ -364,11 +367,8 @@ var map=new maplibregl.Map({
       live:{type:'vector',minzoom:9,maxzoom:18,bounds:[BOUNDS.w,BOUNDS.s,BOUNDS.e,BOUNDS.n],
         tiles:[demSrc.contourProtocolUrl({multiplier:3.28084,elevationKey:'ele',levelKey:'level',contourLayer:'contours',buffer:1,
           thresholds:{9:[100,500],10:[50,100],11:[20,100],12:[10,50],13:[5,10],14:[5,10],15:[5,10],16:[2,10],17:[2,10],18:[1,10]}})]},
-      mpa:{type:'geojson',data:'mpa.json'},
-      mpalab:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
-      places:{type:'geojson',data:placesGJ},
-      placelabs:{type:'geojson',data:placeLabGJ},
-      leads:{type:'geojson',data:leadGJ}
+      mpa:{type:'geojson',data:{type:'FeatureCollection',features:[]}},   // MPA outlines + their name points, filled in below
+      pl:{type:'geojson',data:plGJ()}
     },
     layers:[
       {id:'bg',type:'background',paint:{'background-color':'#1b2f3b'}},
@@ -381,11 +381,12 @@ var map=new maplibregl.Map({
       {id:'col',type:'raster',source:'col',paint:{'raster-opacity':1}},
       {id:'shade',type:'hillshade',source:'shade',paint:{'hillshade-exaggeration':0.45,'hillshade-shadow-color':'rgba(2,10,20,0.9)',
         'hillshade-highlight-color':'rgba(200,230,255,0.35)','hillshade-accent-color':'rgba(10,40,60,0.6)','hillshade-illumination-anchor':'map'}},
-      {id:'mpafill',type:'fill',source:'mpa',paint:{'fill-color':['case',['get','notake'],'#ff4d55','#ffb81c'],'fill-opacity':0.13}},
-      {id:'mpaline',type:'line',source:'mpa',filter:['to-boolean',['get','notake']],paint:{'line-color':'#ff4d55','line-width':2.2,'line-opacity':0.95}},
-      {id:'mpaline2',type:'line',source:'mpa',filter:['!',['to-boolean',['get','notake']]],paint:{'line-color':'#ffb81c','line-width':2.2,'line-opacity':0.95,'line-dasharray':[3.2,2.3]}},
+      {id:'mpafill',type:'fill',source:'mpa',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':['case',['get','notake'],'#ff4d55','#ffb81c'],'fill-opacity':0.13}},
+      {id:'mpaline',type:'line',source:'mpa',filter:['all',['==',['geometry-type'],'Polygon'],['to-boolean',['get','notake']]],paint:{'line-color':'#ff4d55','line-width':2.2,'line-opacity':0.95}},
+      {id:'mpaline2',type:'line',source:'mpa',filter:['all',['==',['geometry-type'],'Polygon'],['!',['to-boolean',['get','notake']]]],paint:{'line-color':'#ffb81c','line-width':2.2,'line-opacity':0.95,'line-dasharray':[3.2,2.3]}},
       {id:'livecon',type:'line',source:'live','source-layer':'contours',
         filter:['all',['<',['get','ele'],-0.5],['any',['<=',D,130],['==',['%',D,50],0]]],paint:{}},
+      {id:'placelead',type:'line',source:'pl',filter:['all',['==',['get','k'],'lead'],['any',['all',['==',['get','t'],0],['>=',['zoom'],12]],['all',['==',['get','t'],2],['>=',['zoom'],13.5]]]],paint:{'line-color':'rgba(255,255,255,0.85)','line-width':1.2}},
       {id:'liveconlab',type:'symbol',source:'live','source-layer':'contours',minzoom:11,
         filter:['all',['==',['%',D,10],0],['<',['get','ele'],-0.5],['any',['<=',D,130],['==',['%',D,100],0]]],
         layout:{'symbol-placement':'line','text-field':['concat',['to-string',D],' ft'],'text-font':['Open Sans Semibold'],'text-size':10.5,
@@ -396,13 +397,12 @@ var map=new maplibregl.Map({
         layout:{'symbol-placement':'line','text-field':['get','name'],'text-font':['Open Sans Semibold'],'text-size':10,
           'text-pitch-alignment':'viewport','text-rotation-alignment':'map','text-keep-upright':true,'symbol-spacing':400,'text-max-angle':30,'text-padding':6},
         paint:{'text-color':'#2a3a44','text-halo-color':'rgba(255,255,255,0.8)','text-halo-width':1.2}},
-      {id:'mpalab',type:'symbol',source:'mpalab',minzoom:13,
+      {id:'mpalab',type:'symbol',source:'mpa',minzoom:13,filter:['==',['geometry-type'],'Point'],
         layout:{'text-field':['get','n'],'text-font':['Open Sans Bold'],'text-size':11,'text-allow-overlap':false},
         paint:{'text-color':['case',['get','nt'],'#ff8a8f','#ffd36a'],'text-halo-color':'rgba(0,0,0,0.85)','text-halo-width':1.6}},
-      {id:'placelead',type:'line',source:'leads',filter:['any',['all',['==',['get','t'],0],['>=',['zoom'],12]],['all',['==',['get','t'],2],['>=',['zoom'],13.5]]],paint:{'line-color':'rgba(255,255,255,0.85)','line-width':1.2}},
-      {id:'placedot',type:'circle',source:'places',filter:['all',['!=',['get','t'],3],['any',['==',['get','t'],1],['all',['==',['get','t'],0],['>=',['zoom'],12]],['all',['>=',['get','t'],2],['>=',['zoom'],13.5]]]],
+      {id:'placedot',type:'circle',source:'pl',filter:['all',['==',['get','k'],'dot'],['!=',['get','t'],3],['any',['==',['get','t'],1],['all',['==',['get','t'],0],['>=',['zoom'],12]],['all',['>=',['get','t'],2],['>=',['zoom'],13.5]]]],
         paint:{'circle-radius':3,'circle-color':'#0a7d8c','circle-stroke-color':'rgba(255,255,255,0.9)','circle-stroke-width':2}},
-      {id:'placelab',type:'symbol',source:'placelabs',filter:['any',['==',['get','t'],1],['all',['==',['get','t'],0],['>=',['zoom'],12]],['all',['>=',['get','t'],2],['>=',['zoom'],13.5]]],
+      {id:'placelab',type:'symbol',source:'pl',filter:['all',['==',['get','k'],'lab'],['any',['==',['get','t'],1],['all',['==',['get','t'],0],['>=',['zoom'],12]],['all',['>=',['get','t'],2],['>=',['zoom'],13.5]]]],
         layout:{'text-field':['case',['==',['get','t'],1],['upcase',['get','n']],['get','n']],'text-font':['Open Sans Semibold'],
           'text-size':['case',['==',['get','t'],1],12.5,11],'text-letter-spacing':['case',['==',['get','t'],1],0.07,0.02],
           'text-variable-anchor':['top','bottom','right','left'],'text-radial-offset':['case',['any',['==',['get','t'],3],['==',['get','off'],1]],0,0.8],'text-justify':'auto','text-max-width':8},
@@ -539,17 +539,28 @@ function c3Width(t,z){var m=LINE_MODES[lineMode],T=TIER[m==='Off'?'Subtle':m],k=
 // draped lines stay a hair visible (opacity 0 would make the map stop loading the contour data the 3D lines read)
 function setDraped(show){map.setPaintProperty('livecon','line-opacity',show?(window.LINE_OPACITY||1):0.004);}
 function setMpaFlat(on){['mpafill','mpaline','mpaline2'].forEach(function(l){map.setLayoutProperty(l,'visibility',on?'visible':'none');});}
+// what the 3D lines are built from: loaded contour tiles, the ground tiles they sit on, relief, line mode and zoom level.
+// When none of that changed (e.g. after just turning the view), the lines are reused and only their widths update.
+function loadedIds(tm){if(!tm)return '';var t=tm._inViewTiles?tm._inViewTiles._tiles:tm._tiles,a=[];for(var k in t)if(t[k].state==='loaded')a.push(k);return a.sort().join(',');}
+function c3DataKey(z,E){var T=map.terrain,g='';
+  if(T&&T.tileManager)g=T.tileManager.getRenderableTiles().map(function(t){return t?t.tileID.key+((T.getTerrainData(t.tileID).tile||{}).dem?'+':'-'):'';}).sort().join(',');
+  return [loadedIds((map.style.tileManagers||map.style.sourceCaches||{}).live),g,E,lineMode,deepStep(z),Math.floor(z),mpaData?1:0].join('|');}
+var c3Key='',c3Paths=[],c3Mp=null;
 function rebuild3d(){
   setMpaFlat(!on3d);
-  if(!on3d){deckOverlay.setProps({layers:[]});setDraped(true);return;}
+  if(!on3d){deckOverlay.setProps({layers:[]});setDraped(true);c3Key='';return;}
   setDraped(false);
-  var z=map.getZoom(),E=+exEl.value,M=0.3048*E,lift=0.3*E,paths=[];meshPrep();
+  var z=map.getZoom(),E=+exEl.value,M=0.3048*E,lift=0.3*E,key=c3DataKey(z,E);
+  if(key!==c3Key){c3Key=key;var paths=[];meshPrep();
   if(LINE_MODES[lineMode]!=='Off') map.querySourceFeatures('live',{sourceLayer:'contours'}).forEach(function(f){var e=f.properties.ele;if(e>-0.5)return;var d=-e;
     if(d>130&&d%deepStep(z))return;var maj=tierOf(d),h0=e*M,g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.coordinates;
     ls.forEach(function(l){paths.push({path:thinPath(l,z).map(function(c){var h=meshElev(c[0],c[1]);return [c[0],c[1],(h===null?h0:h)+lift];}),d:d,maj:maj});});});
-  var layers=[];
+  c3Paths=paths;c3Mp=null;
   if(mpaData){var mp=[];mpaData.features.forEach(function(f){var nt=!!f.properties.notake,ps=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
-      ps.forEach(function(p){mp.push({path:p[0].map(function(c){return [c[0],c[1],0.5*E];}),nt:nt});});});
+      ps.forEach(function(p){mp.push({path:p[0].map(function(c){return [c[0],c[1],0.5*E];}),nt:nt});});});c3Mp=mp;}
+  }
+  var layers=[],paths=c3Paths;
+  if(c3Mp){var mp=c3Mp;
     layers.push(new deck.PathLayer({id:'mpa3d',data:mp,beforeId:'liveconlab',getPath:function(o){return o.path;},
       getColor:function(o){return o.nt?[255,77,85,242]:[255,184,28,242];},getWidth:2.2,widthUnits:'pixels',billboard:true,
       getDashArray:function(o){return o.nt?[0,0]:[3.2,2.3];},dashJustified:true,extensions:[new deck.PathStyleExtension({dash:true}),nudgeExt],
@@ -560,6 +571,12 @@ function rebuild3d(){
     parameters:{depthCompare:'less-equal'},updateTriggers:{getColor:[lite,lineMode],getWidth:[z,lineMode]}})])});
 }
 function soon3d(){clearTimeout(c3Timer);c3Timer=setTimeout(rebuild3d,60);}
+// In 3D, MapLibre paints the colours, photo, shading and lines onto each ground tile and reuses those paintings while
+// nothing changes. Its store holds 30 tiles; a wide, tilted view shows ~40, so it overflowed and repainted every tile on
+// every frame. Size the store to what's on screen (capped so phones don't use too much graphics memory).
+var RTT_MAX=matchMedia('(hover:none)').matches?48:120;
+map.on('render',function(){var R=map.painter&&map.painter.renderToTexture,pool=R&&R.pool;if(!pool||typeof pool._size!=='number')return;
+  var need=Math.min(RTT_MAX,(R._renderableTiles||[]).length*Math.max(1,(R._stacks||[]).length)+8);if(pool._size<need)pool._size=need;});
 map.on('idle',soon3d);map.on('zoomend',soon3d);
 
 // ---- Marine Protected Areas (CDFW ds582): outlines + labels on the map, rules card on tap
@@ -575,7 +592,7 @@ fetch('mpa.json').then(function(r){return r.json();}).then(function(g){mpaData=g
   var labs=g.features.map(function(f){var ps=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     ps.forEach(function(p){p[0].forEach(function(c){x0=Math.min(x0,c[0]);x1=Math.max(x1,c[0]);y0=Math.min(y0,c[1]);y1=Math.max(y1,c[1]);});});
     return {type:'Feature',properties:{n:f.properties.name.replace(' (No-Take)','').trim(),nt:!!f.properties.notake},geometry:{type:'Point',coordinates:[(x0+x1)/2,(y0+y1)/2]}};});
-  var set=function(){map.getSource('mpalab').setData({type:'FeatureCollection',features:labs});};
+  var set=function(){map.getSource('mpa').setData({type:'FeatureCollection',features:g.features.concat(labs)});};
   if(map.isStyleLoaded())set();else map.once('load',set);}).catch(function(){});
 function showMpa(p){var box=document.getElementById('mpainfo');if(!p){box.hidden=true;return;}
   var b=document.getElementById('mb');b.className='badge '+(p.notake?'nt':'lt');b.textContent=p.notake?'NO TAKE':'LIMITED TAKE';
@@ -622,7 +639,12 @@ function makePin(ll){var el=document.createElement('div');el.className='mpt mid'
   var m=new maplibregl.Marker({element:el,draggable:true}).setLngLat(ll).addTo(map);
   m.on('drag',function(){drawMeasure(true);});m.on('dragend',function(){drawMeasure();});
   el.addEventListener('click',function(ev){ev.stopPropagation();});return m;}
-function setLine(id,coords){var src=map.getSource(id);if(src)src.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:coords}});}
+// ruler line and the line that follows the cursor share one source; their layers only show while measuring
+var MEAS={mline:[],mghost:[]};
+function setLine(id,coords){MEAS[id]=coords;var src=map.getSource('meas');if(src)src.setData({type:'FeatureCollection',features:['mline','mghost'].map(function(k){
+  return {type:'Feature',properties:{k:k},geometry:{type:'LineString',coordinates:MEAS[k]}};})});}
+var MEAS_LAYERS=['mline-halo','mline','mline-hit','mghost'];
+function showMeasLayers(on){MEAS_LAYERS.forEach(function(l){if(map.getLayer(l))map.setLayoutProperty(l,'visibility',on?'visible':'none');});}
 function drawMeasure(dragging){
   var ll=mLL(),n=ll.length;
   mPts.forEach(function(m,i){m.getElement().className='mpt '+(i===0?'start':(i===n-1?'end':'mid'));});
@@ -661,15 +683,16 @@ function mClick(e){var onLine=mPts.length>=2&&map.queryRenderedFeatures([[e.poin
 function setMeasuring(on){measuring=on;var b=document.getElementById('btnMeasure');
   b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);document.getElementById('btnMeasureTxt').textContent=on?'Measuring…':'Measure distance';
   document.getElementById('measure').hidden=!on;document.getElementById('readout').hidden=on;document.body.classList.toggle('measuring',on);
-  if(on){showMpa(null);tapMark.remove();}
+  showMeasLayers(on);if(on){showMpa(null);tapMark.remove();}
   mPts.forEach(function(m){m.remove();});mPts=[];addMode=false;var ab=document.getElementById('mAdd');ab.setAttribute('aria-pressed',false);ab.textContent='Add points';
   setLine('mghost',[]);drawMeasure();}
 map.once('load',function(){
-  ['mline','mghost'].forEach(function(id){map.addSource(id,{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[]}}});});
-  map.addLayer({id:'mline-halo',type:'line',source:'mline',paint:{'line-color':'#000','line-width':6,'line-opacity':0.45},layout:{'line-cap':'round','line-join':'round'}});
-  map.addLayer({id:'mline',type:'line',source:'mline',paint:{'line-color':'#fff','line-width':3,'line-dasharray':[3,2]},layout:{'line-join':'round'}});
-  map.addLayer({id:'mline-hit',type:'line',source:'mline',paint:{'line-color':'#fff','line-width':22,'line-opacity':0.01}});
-  map.addLayer({id:'mghost',type:'line',source:'mghost',paint:{'line-color':'#fff','line-width':2,'line-opacity':0.8,'line-dasharray':[2,3]}});});
+  map.addSource('meas',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'mline-halo',type:'line',source:'meas',filter:['==',['get','k'],'mline'],paint:{'line-color':'#000','line-width':6,'line-opacity':0.45},layout:{'line-cap':'round','line-join':'round'}});
+  map.addLayer({id:'mline',type:'line',source:'meas',filter:['==',['get','k'],'mline'],paint:{'line-color':'#fff','line-width':3,'line-dasharray':[3,2]},layout:{'line-join':'round'}});
+  map.addLayer({id:'mline-hit',type:'line',source:'meas',filter:['==',['get','k'],'mline'],paint:{'line-color':'#fff','line-width':22,'line-opacity':0.01}});
+  map.addLayer({id:'mghost',type:'line',source:'meas',filter:['==',['get','k'],'mghost'],paint:{'line-color':'#fff','line-width':2,'line-opacity':0.8,'line-dasharray':[2,3]}});
+  showMeasLayers(measuring);});
 document.getElementById('btnMeasure').addEventListener('click',function(){setMeasuring(!measuring);});
 document.getElementById('mUndo').addEventListener('click',function(){var m=mPts.pop();if(m)m.remove();drawMeasure();});
 document.getElementById('mClear').addEventListener('click',function(){mPts.forEach(function(m){m.remove();});mPts=[];drawMeasure();});
