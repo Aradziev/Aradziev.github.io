@@ -473,18 +473,26 @@ var nudgeExt=new DepthNudge();
 // (1) height of the ground exactly as the map draws it. MapLibre draws each terrain tile as a 128x128 grid of triangles whose
 // corners sit on the elevation data, so between corners the drawn ground is a flat triangle, not the true seafloor.
 // Putting every line point on that same triangle keeps lines on the visible surface: no floating, no sinking.
-var meshTiles=null,meshCache=null;
-function meshPrep(){meshTiles={};meshCache={};var T=map.terrain;if(!T||!T.tileManager)return;
-  T.tileManager.getRenderableTiles().forEach(function(t){if(!t)return;var c=t.tileID.canonical;(meshTiles[c.z]||(meshTiles[c.z]={}))[c.x+'/'+c.y]=t.tileID;});
-  meshTiles.zs=Object.keys(meshTiles).filter(function(k){return k!=='zs';}).map(Number).sort(function(a,b){return b-a;});}
-function meshElev(lng,lat){var T=map.terrain;if(!T||!meshTiles)return null;
+var meshTiles=null,meshGrid={},meshT=null;
+function meshPrep(){meshTiles={zs:[]};var T=map.terrain;meshT=T;if(!T||!T.tileManager)return;var keep={};
+  T.tileManager.getRenderableTiles().forEach(function(t){if(!t)return;var id=t.tileID,c=id.canonical;
+    if(!meshTiles[c.z]){meshTiles[c.z]={};meshTiles.zs.push(c.z);}
+    // grid of the drawn corner heights for this tile (129x129), filled as needed; dropped when the tile's data changes
+    var g=meshGrid[id.key],dem=(T.getTerrainData(id).tile||{}).dem||null;
+    if(!g||g.dem!==dem||g.ex!==T.exaggeration){g={a:new Float32Array(129*129).fill(NaN),id:id,dem:dem,ex:T.exaggeration};}
+    meshTiles[c.z][c.x*1048576+c.y]=g;keep[id.key]=g;});
+  meshGrid=keep;meshTiles.zs.sort(function(a,b){return b-a;});}
+function meshV(g,a,b){var k=b*129+a,h=g.a[k];if(h!==h)h=g.a[k]=meshT.getElevation(g.id,a*64,b*64);return h;}
+function meshElev(lng,lat){if(!meshTiles)return null;
   var mx=(lng+180)/360,sl=Math.sin(lat*Math.PI/180),my=0.5-Math.log((1+sl)/(1-sl))/(4*Math.PI);
-  for(var k=0;k<meshTiles.zs.length;k++){var z=meshTiles.zs[k],n=Math.pow(2,z),X=Math.floor(mx*n),Y=Math.floor(my*n),id=meshTiles[z][X+'/'+Y];if(!id)continue;
-    var px=(mx*n-X)*128,py=(my*n-Y)*128,i=Math.min(127,Math.floor(px)),j=Math.min(127,Math.floor(py)),fx=px-i,fy=py-j,key=id.key;
-    var v=function(a,b){var ck=key+':'+a+':'+b,h=meshCache[ck];if(h===undefined)h=meshCache[ck]=T.getElevation(id,a*64,b*64);return h;};
-    var tl=v(i,j),br=v(i+1,j+1);
-    return fy>=fx?tl+fy*(v(i,j+1)-tl)+fx*(br-v(i,j+1)):tl+fx*(v(i+1,j)-tl)+fy*(br-v(i+1,j));}
+  for(var k=0;k<meshTiles.zs.length;k++){var z=meshTiles.zs[k],n=Math.pow(2,z),X=Math.floor(mx*n),Y=Math.floor(my*n),g=meshTiles[z][X*1048576+Y];if(!g)continue;
+    var px=(mx*n-X)*128,py=(my*n-Y)*128,i=Math.min(127,px|0),j=Math.min(127,py|0),fx=px-i,fy=py-j,tl=meshV(g,i,j),br=meshV(g,i+1,j+1);
+    if(fy>=fx){var bl=meshV(g,i,j+1);return tl+fy*(bl-tl)+fx*(br-bl);}var tr=meshV(g,i+1,j);return tl+fx*(tr-tl)+fy*(br-tr);}
   return null;}
+// keep a line point only when it's at least ~half a ground-grid cell from the last one (contours carry ~4 points per cell)
+function thinPath(l,z){var out=[l[0]],step=360/Math.pow(2,Math.min(22,Math.max(z,meshTiles&&meshTiles.zs.length?meshTiles.zs[0]:z)))/256,s2=step*step,p=l[0];
+  for(var q=1;q<l.length-1;q++){var c=l[q],dx=c[0]-p[0],dy=(c[1]-p[1])*1.19;if(dx*dx+dy*dy>=s2){out.push(c);p=c;}}
+  if(l.length>1)out.push(l[l.length-1]);return out;}
 var deckOverlay=new deck.MapboxOverlay({interleaved:true,layers:[]});
 map.addControl(deckOverlay);
 function c3Color(d,t){var m=LINE_MODES[lineMode],T=TIER[m==='Off'?'Subtle':m],c=lineRGB(d);return [c[0],c[1],c[2],Math.round(T.a[t]*255)];}
@@ -499,7 +507,7 @@ function rebuild3d(){
   var z=map.getZoom(),E=+exEl.value,M=0.3048*E,lift=0.3*E,paths=[];meshPrep();
   if(LINE_MODES[lineMode]!=='Off') map.querySourceFeatures('live',{sourceLayer:'contours'}).forEach(function(f){var e=f.properties.ele;if(e>-0.5)return;var d=-e;
     if(d>130&&d%deepStep(z))return;var maj=tierOf(d),h0=e*M,g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.coordinates;
-    ls.forEach(function(l){paths.push({path:l.map(function(c){var h=meshElev(c[0],c[1]);return [c[0],c[1],(h===null?h0:h)+lift];}),d:d,maj:maj});});});
+    ls.forEach(function(l){paths.push({path:thinPath(l,z).map(function(c){var h=meshElev(c[0],c[1]);return [c[0],c[1],(h===null?h0:h)+lift];}),d:d,maj:maj});});});
   var layers=[];
   if(mpaData){var mp=[];mpaData.features.forEach(function(f){var nt=!!f.properties.notake,ps=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
       ps.forEach(function(p){mp.push({path:p[0].map(function(c){return [c[0],c[1],0.5*E];}),nt:nt});});});
@@ -512,7 +520,7 @@ function rebuild3d(){
     widthUnits:'pixels',billboard:true,widthMinPixels:1,jointRounded:true,capRounded:true,extensions:[nudgeExt],
     parameters:{depthCompare:'less-equal'},updateTriggers:{getColor:[lite,lineMode],getWidth:[z,lineMode]}})])});
 }
-window._d3={get layers(){return deckOverlay.props.layers;},meshPrep:meshPrep,meshElev:meshElev,get tiles(){return meshTiles;}};
+window._d3={rebuild:rebuild3d,meshPrep:meshPrep,meshElev:meshElev,thin:thinPath,get tiles(){return meshTiles;}};
 function soon3d(){clearTimeout(c3Timer);c3Timer=setTimeout(rebuild3d,60);}
 map.on('idle',soon3d);map.on('zoomend',soon3d);
 
