@@ -305,14 +305,42 @@ demSrc.setupMaplibre(maplibregl);
 
 // ---- place names (same list as before)
 var PLACES=[
- {y:32.6718,x:-117.2413,n:"Point Loma",t:1},{y:32.6745,x:-117.2452,n:"Pt Loma kelp"},{y:32.7257,x:-117.2564,n:"Sunset Cliffs"},
- {y:32.7492,x:-117.2525,n:"Ocean Beach",t:1},{y:32.7706,x:-117.2525,n:"Mission Beach"},{y:32.7963,x:-117.2566,n:"Pacific Beach",t:1},
- {y:32.8152,x:-117.2719,n:"Bird Rock"},{y:32.8330,x:-117.2820,n:"Windansea"},{y:32.8508,x:-117.2713,n:"La Jolla Cove"},
- {y:32.8572,x:-117.2566,n:"La Jolla Shores"},{y:32.8668,x:-117.2543,n:"Scripps"},{y:32.9200,x:-117.2590,n:"Torrey Pines"},
- {y:32.9594,x:-117.2670,n:"Del Mar",t:1},{y:32.9912,x:-117.2713,n:"Solana Beach"},{y:33.0170,x:-117.2820,n:"Cardiff"},
- {y:33.0369,x:-117.2929,n:"Encinitas",t:1},{y:33.0658,x:-117.3045,n:"Leucadia"},{y:33.1581,x:-117.3506,n:"Carlsbad",t:1},
- {y:33.1959,x:-117.3795,n:"Oceanside",t:1}];
-var placesGJ={type:'FeatureCollection',features:PLACES.map(function(p){return {type:'Feature',properties:{n:p.n,t:p.t?1:0},geometry:{type:'Point',coordinates:[p.x,p.y]}};})};
+ // towns (t:1)
+ {y:32.6718,x:-117.2413,n:"Point Loma",t:1},{y:32.7492,x:-117.2525,n:"Ocean Beach",t:1},{y:32.7963,x:-117.2490,n:"Pacific Beach",t:1},
+ {y:32.9594,x:-117.2670,n:"Del Mar",t:1},{y:33.0432,x:-117.2850,n:"Encinitas",t:1},{y:33.1581,x:-117.3506,n:"Carlsbad",t:1},
+ {y:33.1959,x:-117.3795,n:"Oceanside",t:1},{y:32.6831,x:-117.1859,n:"Coronado",t:1},
+ // areas and dive spots (t:0, from zoom 12); positions from OpenStreetMap
+ {y:32.6950,x:-117.2630,n:"Pt Loma kelp"},{y:32.7245,x:-117.2575,n:"Sunset Cliffs"},{y:32.7742,x:-117.2533,n:"Mission Beach"},
+ {y:32.8145,x:-117.2742,n:"Bird Rock"},{y:32.8312,x:-117.2811,n:"Windansea"},{y:32.8504,x:-117.2730,n:"La Jolla Cove"},
+ {y:32.8560,x:-117.2583,n:"La Jolla Shores"},{y:32.8666,x:-117.2558,n:"Scripps Pier"},{y:32.9919,x:-117.2700,n:"Solana Beach"},
+ {y:33.0170,x:-117.2820,n:"Cardiff"},
+ // beaches and named spots (t:2, from zoom 13.5)
+ {y:32.8370,x:-117.2814,n:"Marine Street Beach",t:2},{y:32.8452,x:-117.2789,n:"Wipeout Beach",t:2},{y:32.8476,x:-117.2786,n:"Children's Pool",t:2},
+ {y:32.8502,x:-117.2747,n:"Boomer Beach",t:2},{y:32.8880,x:-117.2525,n:"Black's Beach",t:2},{y:32.8053,x:-117.2620,n:"Tourmaline",t:2},
+ {y:32.7958,x:-117.2589,n:"Crystal Pier",t:2},{y:32.7501,x:-117.2588,n:"OB Pier",t:2},{y:32.7555,x:-117.2494,n:"Dog Beach",t:2},
+ {y:32.9314,x:-117.2604,n:"Torrey Pines State Beach",t:2},{y:32.9914,x:-117.2739,n:"Fletcher Cove",t:2},{y:33.0350,x:-117.2919,n:"Swami's",t:2},
+ {y:33.0483,x:-117.2951,n:"Moonlight Beach",t:2},{y:33.0695,x:-117.3075,n:"Beacon's (Leucadia)",t:2},{y:33.1506,x:-117.3485,n:"Tamarack",t:2},
+ {y:33.1931,x:-117.3864,n:"Oceanside Pier",t:2},
+ // water (t:3, label only)
+ {y:32.7792,x:-117.2342,n:"Mission Bay",t:3}];
+
+var placesGJ={type:'FeatureCollection',features:PLACES.map(function(p){return {type:'Feature',properties:{n:p.n,t:p.t||0,off:0},geometry:{type:'Point',coordinates:[p.x,p.y]}};})};
+var placeLabGJ=JSON.parse(JSON.stringify(placesGJ)),leadGJ={type:'FeatureCollection',features:[]};
+
+// the dot stays on the real spot. A name right at the waterline under a cliff gets dimmed (the map counts the cliff as in front
+// of it), so the name moves straight out to sea: toward the deepest water 150 m out, until it's over 4+ ft of water (max 150 m); a thin leader line joins name and dot
+function seawardPlaces(){
+  var R=150,dirs=[];for(var a=0;a<24;a++)dirs.push(a*Math.PI/12);
+  function at(c,r,a){return [c[0]+r*Math.sin(a)/(111320*Math.cos(c[1]*Math.PI/180)),c[1]+r*Math.cos(a)/111320];}
+  Promise.all(placeLabGJ.features.map(function(f){var t=f.properties.t;if(t===1||t===3)return null;var c=f.geometry.coordinates.slice();
+    return elevAt(c[0],c[1]).then(function(h0){if(h0!==null&&h0<-1.2)return null;
+      return Promise.all(dirs.map(function(a){var p=at(c,R,a);return elevAt(p[0],p[1]);})).then(function(hs){
+        var best=-1,bh=1e9;hs.forEach(function(h,i){if(h!==null&&h<bh){bh=h;best=i;}});if(best<0||bh>-1.2)return;
+        var a=dirs[best],steps=[15,30,45,60,80,100,125,150];
+        return Promise.all(steps.map(function(r){var p=at(c,r,a);return elevAt(p[0],p[1]);})).then(function(hh){
+          for(var k=0;k<steps.length;k++)if(hh[k]!==null&&hh[k]<-1.2){f.geometry.coordinates=at(c,steps[k],a);f.properties.off=1;
+            leadGJ.features.push({type:'Feature',properties:{t:t},geometry:{type:'LineString',coordinates:[c,at(c,steps[k]*0.8,a)]}});return;}});});});
+  })).then(function(){var s=map.getSource('placelabs');if(s)s.setData(placeLabGJ);s=map.getSource('leads');if(s)s.setData(leadGJ);});}
 
 var D=['-',0,['get','ele']];   // depth in feet (contour elevations are negative feet)
 // past 130 ft show fewer lines when zoomed out (steep canyon slopes would turn solid): every 250 ft, then 100, then 50
@@ -329,8 +357,7 @@ var map=new maplibregl.Map({
     sources:{
       sat:{type:'raster',tileSize:256,maxzoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics',
         tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']},
-      roads:{type:'raster',tileSize:256,maxzoom:19,tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}']},
-      names:{type:'raster',tileSize:256,maxzoom:19,tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}']},
+      omt:{type:'vector',url:'https://tiles.openfreemap.org/planet'},
       dem:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:17,attribution:'Topobathy: USGS CoNED · Land beyond: AWS Terrain Tiles'},
       shade:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:17},
       col:{type:'raster',tiles:['divecol://{z}/{x}/{y}'],tileSize:512,minzoom:9,maxzoom:16,bounds:[BOUNDS.w,BOUNDS.s,BOUNDS.e,BOUNDS.n]},
@@ -339,16 +366,21 @@ var map=new maplibregl.Map({
           thresholds:{9:[100,500],10:[50,100],11:[20,100],12:[10,50],13:[5,10],14:[5,10],15:[5,10],16:[2,10],17:[2,10],18:[1,10]}})]},
       mpa:{type:'geojson',data:'mpa.json'},
       mpalab:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
-      places:{type:'geojson',data:placesGJ}
+      places:{type:'geojson',data:placesGJ},
+      placelabs:{type:'geojson',data:placeLabGJ},
+      leads:{type:'geojson',data:leadGJ}
     },
     layers:[
       {id:'bg',type:'background',paint:{'background-color':'#1b2f3b'}},
       {id:'sat',type:'raster',source:'sat'},
-      {id:'roads',type:'raster',source:'roads',paint:{'raster-opacity':0.85}},
+      {id:'roads',type:'line',source:'omt','source-layer':'transportation',minzoom:11,
+        filter:['match',['get','class'],['motorway','trunk','primary','secondary','tertiary','minor'],true,false],
+        layout:{'line-join':'round','line-cap':'round'},
+        paint:{'line-color':['case',['match',['get','class'],['motorway','trunk','primary','secondary'],true,false],'rgba(255,214,120,0.85)','rgba(255,255,255,0.55)'],
+          'line-width':['interpolate',['linear'],['zoom'],11,['case',['match',['get','class'],['motorway','trunk','primary','secondary'],true,false],1.2,0.4],16,['case',['match',['get','class'],['motorway','trunk','primary','secondary'],true,false],3.5,1.6],18,['case',['match',['get','class'],['motorway','trunk','primary','secondary'],true,false],6,3]]}},
       {id:'col',type:'raster',source:'col',paint:{'raster-opacity':1}},
       {id:'shade',type:'hillshade',source:'shade',paint:{'hillshade-exaggeration':0.45,'hillshade-shadow-color':'rgba(2,10,20,0.9)',
         'hillshade-highlight-color':'rgba(200,230,255,0.35)','hillshade-accent-color':'rgba(10,40,60,0.6)','hillshade-illumination-anchor':'map'}},
-      {id:'names',type:'raster',source:'names'},
       {id:'mpafill',type:'fill',source:'mpa',paint:{'fill-color':['case',['get','notake'],'#ff4d55','#ffb81c'],'fill-opacity':0.13}},
       {id:'mpaline',type:'line',source:'mpa',filter:['to-boolean',['get','notake']],paint:{'line-color':'#ff4d55','line-width':2.2,'line-opacity':0.95}},
       {id:'mpaline2',type:'line',source:'mpa',filter:['!',['to-boolean',['get','notake']]],paint:{'line-color':'#ffb81c','line-width':2.2,'line-opacity':0.95,'line-dasharray':[3.2,2.3]}},
@@ -357,18 +389,24 @@ var map=new maplibregl.Map({
       {id:'liveconlab',type:'symbol',source:'live','source-layer':'contours',minzoom:11,
         filter:['all',['==',['%',D,10],0],['<',['get','ele'],-0.5],['any',['<=',D,130],['==',['%',D,100],0]]],
         layout:{'symbol-placement':'line','text-field':['concat',['to-string',D],' ft'],'text-font':['Open Sans Semibold'],'text-size':10.5,
-          'symbol-spacing':320,'text-max-angle':50,'text-padding':4},
+          'symbol-spacing':320,'text-max-angle':50,'text-padding':4,'text-pitch-alignment':'viewport','text-keep-upright':true},
         paint:{'text-color':'#ffffff','text-halo-color':'rgba(4,24,38,0.85)','text-halo-width':1.3}},
+      {id:'roadlab',type:'symbol',source:'omt','source-layer':'transportation_name',minzoom:14.5,
+        filter:['any',['match',['get','class'],['motorway','trunk','primary','secondary','tertiary'],true,false],['all',['==',['get','class'],'minor'],['>=',['zoom'],16.5]]],
+        layout:{'symbol-placement':'line','text-field':['get','name'],'text-font':['Open Sans Semibold'],'text-size':10,
+          'text-pitch-alignment':'viewport','text-rotation-alignment':'map','text-keep-upright':true,'symbol-spacing':400,'text-max-angle':30,'text-padding':6},
+        paint:{'text-color':'#2a3a44','text-halo-color':'rgba(255,255,255,0.8)','text-halo-width':1.2}},
       {id:'mpalab',type:'symbol',source:'mpalab',minzoom:13,
         layout:{'text-field':['get','n'],'text-font':['Open Sans Bold'],'text-size':11,'text-allow-overlap':false},
         paint:{'text-color':['case',['get','nt'],'#ff8a8f','#ffd36a'],'text-halo-color':'rgba(0,0,0,0.85)','text-halo-width':1.6}},
-      {id:'placedot',type:'circle',source:'places',filter:['any',['==',['get','t'],1],['>=',['zoom'],12]],
+      {id:'placelead',type:'line',source:'leads',filter:['any',['all',['==',['get','t'],0],['>=',['zoom'],12]],['all',['==',['get','t'],2],['>=',['zoom'],13.5]]],paint:{'line-color':'rgba(255,255,255,0.85)','line-width':1.2}},
+      {id:'placedot',type:'circle',source:'places',filter:['all',['!=',['get','t'],3],['any',['==',['get','t'],1],['all',['==',['get','t'],0],['>=',['zoom'],12]],['all',['>=',['get','t'],2],['>=',['zoom'],13.5]]]],
         paint:{'circle-radius':3,'circle-color':'#0a7d8c','circle-stroke-color':'rgba(255,255,255,0.9)','circle-stroke-width':2}},
-      {id:'placelab',type:'symbol',source:'places',filter:['any',['==',['get','t'],1],['>=',['zoom'],12]],
+      {id:'placelab',type:'symbol',source:'placelabs',filter:['any',['==',['get','t'],1],['all',['==',['get','t'],0],['>=',['zoom'],12]],['all',['>=',['get','t'],2],['>=',['zoom'],13.5]]],
         layout:{'text-field':['case',['==',['get','t'],1],['upcase',['get','n']],['get','n']],'text-font':['Open Sans Semibold'],
           'text-size':['case',['==',['get','t'],1],12.5,11],'text-letter-spacing':['case',['==',['get','t'],1],0.07,0.02],
-          'text-offset':[0,0.9],'text-anchor':'top'},
-        paint:{'text-color':'#10222e','text-halo-color':'rgba(255,255,255,0.95)','text-halo-width':1.6}}
+          'text-variable-anchor':['top','bottom','right','left'],'text-radial-offset':['case',['any',['==',['get','t'],3],['==',['get','off'],1]],0,0.8],'text-justify':'auto','text-max-width':8},
+        paint:{'text-color':['case',['==',['get','t'],3],'#0b3d57','#10222e'],'text-halo-color':'rgba(255,255,255,0.95)','text-halo-width':1.6}}
     ],
     terrain:{source:'dem',exaggeration:3}
   }
@@ -457,6 +495,7 @@ function applyLines(){var m=LINE_MODES[lineMode],off=m==='Off',T=TIER[off?'Subtl
   rebuild3d();}
 tgC.onclick=function(){lineMode=(lineMode+1)%3;applyLines();};
 map.once('load',applyLines);
+map.once('load',seawardPlaces);
 
 // ---- 3D contour lines: in 3D view each contour is drawn as a real line at its own depth (x relief), so it stays a crisp
 // horizontal line on steep canyon walls instead of being smeared like a draped line. 2D view uses the draped lines.
