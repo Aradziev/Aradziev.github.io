@@ -321,6 +321,18 @@ var PLACES=[
  {y:32.6720,x:-117.2410,n:"Lighthouse",t:2},{y:32.6831,x:-117.1859,n:"Coronado",t:1}];
 var placesGJ={type:'FeatureCollection',features:PLACES.map(function(p){return {type:'Feature',properties:{n:p.n,t:p.t||0},geometry:{type:'Point',coordinates:[p.x,p.y]}};})};
 
+// labels for beaches and spots sit right at the waterline; nudge each one onto the water just offshore
+// (the nearest point at least 2 ft deep within ~100 m), so the cliff behind a beach can't hide or dim it
+function seawardPlaces(){
+  var dirs=[];for(var a=0;a<16;a++)dirs.push(a*Math.PI/8);
+  Promise.all(placesGJ.features.map(function(f){var t=f.properties.t;if(t===1||t===3)return null;
+    var c=f.geometry.coordinates,cand=[];[25,45,70,100].forEach(function(r){dirs.forEach(function(a){
+      cand.push([c[0]+r*Math.sin(a)/(111320*Math.cos(c[1]*Math.PI/180)),c[1]+r*Math.cos(a)/111320,r]);});});
+    return elevAt(c[0],c[1]).then(function(h0){if(h0!==null&&h0<-0.6)return null;
+      return Promise.all(cand.map(function(p){return elevAt(p[0],p[1]);})).then(function(hs){
+        for(var i=0;i<cand.length;i++)if(hs[i]!==null&&hs[i]<-0.6){f.geometry.coordinates=[cand[i][0],cand[i][1]];return;}});});
+  })).then(function(){var s=map.getSource('places');if(s)s.setData(placesGJ);});}
+
 var D=['-',0,['get','ele']];   // depth in feet (contour elevations are negative feet)
 // past 130 ft show fewer lines when zoomed out (steep canyon slopes would turn solid): every 250 ft, then 100, then 50
 function deepStep(z){return z<13?250:z<15?100:50;}
@@ -369,10 +381,10 @@ var map=new maplibregl.Map({
           'symbol-spacing':320,'text-max-angle':50,'text-padding':4,'text-pitch-alignment':'viewport','text-keep-upright':true},
         paint:{'text-color':'#ffffff','text-halo-color':'rgba(4,24,38,0.85)','text-halo-width':1.3}},
       {id:'roadlab',type:'symbol',source:'omt','source-layer':'transportation_name',minzoom:14.5,
-        filter:['match',['get','class'],['motorway','trunk','primary','secondary','tertiary','minor'],true,false],
-        layout:{'symbol-placement':'line','text-field':['get','name'],'text-font':['Open Sans Semibold'],'text-size':10.5,
+        filter:['any',['match',['get','class'],['motorway','trunk','primary','secondary','tertiary'],true,false],['all',['==',['get','class'],'minor'],['>=',['zoom'],16.5]]],
+        layout:{'symbol-placement':'line','text-field':['get','name'],'text-font':['Open Sans Semibold'],'text-size':10,
           'text-pitch-alignment':'viewport','text-rotation-alignment':'map','text-keep-upright':true,'symbol-spacing':400,'text-max-angle':30,'text-padding':6},
-        paint:{'text-color':'#1d2a33','text-halo-color':'rgba(255,255,255,0.9)','text-halo-width':1.4}},
+        paint:{'text-color':'#2a3a44','text-halo-color':'rgba(255,255,255,0.8)','text-halo-width':1.2}},
       {id:'mpalab',type:'symbol',source:'mpalab',minzoom:13,
         layout:{'text-field':['get','n'],'text-font':['Open Sans Bold'],'text-size':11,'text-allow-overlap':false},
         paint:{'text-color':['case',['get','nt'],'#ff8a8f','#ffd36a'],'text-halo-color':'rgba(0,0,0,0.85)','text-halo-width':1.6}},
@@ -471,6 +483,7 @@ function applyLines(){var m=LINE_MODES[lineMode],off=m==='Off',T=TIER[off?'Subtl
   rebuild3d();}
 tgC.onclick=function(){lineMode=(lineMode+1)%3;applyLines();};
 map.once('load',applyLines);
+map.once('load',seawardPlaces);
 
 // ---- 3D contour lines: in 3D view each contour is drawn as a real line at its own depth (x relief), so it stays a crisp
 // horizontal line on steep canyon walls instead of being smeared like a draped line. 2D view uses the draped lines.
