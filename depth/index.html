@@ -305,33 +305,41 @@ demSrc.setupMaplibre(maplibregl);
 
 // ---- place names (same list as before)
 var PLACES=[
- {y:32.6718,x:-117.2413,n:"Point Loma",t:1},{y:32.6745,x:-117.2452,n:"Pt Loma kelp"},{y:32.7257,x:-117.2564,n:"Sunset Cliffs"},
- {y:32.7492,x:-117.2525,n:"Ocean Beach",t:1},{y:32.7706,x:-117.2525,n:"Mission Beach"},{y:32.7963,x:-117.2566,n:"Pacific Beach",t:1},
- {y:32.8152,x:-117.2719,n:"Bird Rock"},{y:32.8330,x:-117.2820,n:"Windansea"},{y:32.8508,x:-117.2713,n:"La Jolla Cove"},
- {y:32.8572,x:-117.2566,n:"La Jolla Shores"},{y:32.8668,x:-117.2543,n:"Scripps"},{y:32.9200,x:-117.2590,n:"Torrey Pines"},
- {y:32.9594,x:-117.2670,n:"Del Mar",t:1},{y:32.9912,x:-117.2713,n:"Solana Beach"},{y:33.0170,x:-117.2820,n:"Cardiff"},
- {y:33.0369,x:-117.2929,n:"Encinitas",t:1},{y:33.0658,x:-117.3045,n:"Leucadia"},{y:33.1581,x:-117.3506,n:"Carlsbad",t:1},
- {y:33.1959,x:-117.3795,n:"Oceanside",t:1},
+ // towns (t:1)
+ {y:32.6718,x:-117.2413,n:"Point Loma",t:1},{y:32.7492,x:-117.2525,n:"Ocean Beach",t:1},{y:32.7963,x:-117.2490,n:"Pacific Beach",t:1},
+ {y:32.9594,x:-117.2670,n:"Del Mar",t:1},{y:33.0432,x:-117.2850,n:"Encinitas",t:1},{y:33.1581,x:-117.3506,n:"Carlsbad",t:1},
+ {y:33.1959,x:-117.3795,n:"Oceanside",t:1},{y:32.6831,x:-117.1859,n:"Coronado",t:1},
+ // areas and dive spots (t:0, from zoom 12); positions from OpenStreetMap
+ {y:32.6950,x:-117.2630,n:"Pt Loma kelp"},{y:32.7245,x:-117.2575,n:"Sunset Cliffs"},{y:32.7742,x:-117.2533,n:"Mission Beach"},
+ {y:32.8145,x:-117.2742,n:"Bird Rock"},{y:32.8312,x:-117.2811,n:"Windansea"},{y:32.8504,x:-117.2730,n:"La Jolla Cove"},
+ {y:32.8560,x:-117.2583,n:"La Jolla Shores"},{y:32.8666,x:-117.2558,n:"Scripps Pier"},{y:32.9919,x:-117.2700,n:"Solana Beach"},
+ {y:33.0170,x:-117.2820,n:"Cardiff"},
+ // beaches and named spots (t:2, from zoom 13.5)
  {y:32.8370,x:-117.2814,n:"Marine Street Beach",t:2},{y:32.8452,x:-117.2789,n:"Wipeout Beach",t:2},{y:32.8476,x:-117.2786,n:"Children's Pool",t:2},
- {y:32.8502,x:-117.2747,n:"Boomer Beach",t:2},{y:32.8411,x:-117.2816,n:"Tide pools",t:2},{y:32.9000,x:-117.2538,n:"Black's Beach",t:2},
- {y:32.8053,x:-117.2620,n:"Tourmaline",t:2},{y:32.7961,x:-117.2590,n:"Crystal Pier",t:2},{y:32.7470,x:-117.2560,n:"OB Pier",t:2},
- {y:32.7555,x:-117.2494,n:"Dog Beach",t:2},{y:32.7792,x:-117.2342,n:"Mission Bay",t:3},{y:32.9314,x:-117.2604,n:"Torrey Pines State Beach",t:2},
- {y:32.9914,x:-117.2739,n:"Fletcher Cove",t:2},{y:33.0347,x:-117.2929,n:"Swami's",t:2},{y:33.0483,x:-117.2951,n:"Moonlight Beach",t:2},
- {y:33.0644,x:-117.3047,n:"Beacon's",t:2},{y:33.1478,x:-117.3467,n:"Tamarack",t:2},{y:33.1942,x:-117.3860,n:"Oceanside Pier",t:2},
- {y:32.6720,x:-117.2410,n:"Lighthouse",t:2},{y:32.6831,x:-117.1859,n:"Coronado",t:1}];
-var placesGJ={type:'FeatureCollection',features:PLACES.map(function(p){return {type:'Feature',properties:{n:p.n,t:p.t||0},geometry:{type:'Point',coordinates:[p.x,p.y]}};})};
+ {y:32.8502,x:-117.2747,n:"Boomer Beach",t:2},{y:32.8880,x:-117.2525,n:"Black's Beach",t:2},{y:32.8053,x:-117.2620,n:"Tourmaline",t:2},
+ {y:32.7958,x:-117.2589,n:"Crystal Pier",t:2},{y:32.7501,x:-117.2588,n:"OB Pier",t:2},{y:32.7555,x:-117.2494,n:"Dog Beach",t:2},
+ {y:32.9314,x:-117.2604,n:"Torrey Pines State Beach",t:2},{y:32.9914,x:-117.2739,n:"Fletcher Cove",t:2},{y:33.0350,x:-117.2919,n:"Swami's",t:2},
+ {y:33.0483,x:-117.2951,n:"Moonlight Beach",t:2},{y:33.0695,x:-117.3075,n:"Beacon's (Leucadia)",t:2},{y:33.1506,x:-117.3485,n:"Tamarack",t:2},
+ {y:33.1931,x:-117.3864,n:"Oceanside Pier",t:2},
+ // water (t:3, label only)
+ {y:32.7792,x:-117.2342,n:"Mission Bay",t:3}];
 
-// labels for beaches and spots sit right at the waterline; nudge each one onto the water just offshore
-// (the nearest point at least 10 ft deep within ~200 m), so the cliff behind a beach can't hide or dim it
+var placesGJ={type:'FeatureCollection',features:PLACES.map(function(p){return {type:'Feature',properties:{n:p.n,t:p.t||0,off:0},geometry:{type:'Point',coordinates:[p.x,p.y]}};})};
+var placeLabGJ=JSON.parse(JSON.stringify(placesGJ));
+
+// the dot stays on the real spot. A name right at the waterline under a cliff gets dimmed (the map counts the cliff as in front
+// of it), so the name moves straight out to sea: toward the deepest water 150 m out, until it's over 6+ ft of water (max 200 m)
 function seawardPlaces(){
-  var dirs=[];for(var a=0;a<16;a++)dirs.push(a*Math.PI/8);
-  Promise.all(placesGJ.features.map(function(f){var t=f.properties.t;if(t===1||t===3)return null;
-    var c=f.geometry.coordinates,cand=[];[30,50,75,100,130,165,200].forEach(function(r){dirs.forEach(function(a){
-      cand.push([c[0]+r*Math.sin(a)/(111320*Math.cos(c[1]*Math.PI/180)),c[1]+r*Math.cos(a)/111320,r]);});});
-    return elevAt(c[0],c[1]).then(function(h0){if(h0!==null&&h0<-3)return null;
-      return Promise.all(cand.map(function(p){return elevAt(p[0],p[1]);})).then(function(hs){
-        for(var i=0;i<cand.length;i++)if(hs[i]!==null&&hs[i]<-3){f.geometry.coordinates=[cand[i][0],cand[i][1]];return;}});});
-  })).then(function(){var s=map.getSource('places');if(s)s.setData(placesGJ);});}
+  var R=150,dirs=[];for(var a=0;a<24;a++)dirs.push(a*Math.PI/12);
+  function at(c,r,a){return [c[0]+r*Math.sin(a)/(111320*Math.cos(c[1]*Math.PI/180)),c[1]+r*Math.cos(a)/111320];}
+  Promise.all(placeLabGJ.features.map(function(f){var t=f.properties.t;if(t===1||t===3)return null;var c=f.geometry.coordinates.slice();
+    return elevAt(c[0],c[1]).then(function(h0){if(h0!==null&&h0<-2)return null;
+      return Promise.all(dirs.map(function(a){var p=at(c,R,a);return elevAt(p[0],p[1]);})).then(function(hs){
+        var best=-1,bh=1e9;hs.forEach(function(h,i){if(h!==null&&h<bh){bh=h;best=i;}});if(best<0||bh>-2)return;
+        var a=dirs[best],steps=[20,40,60,80,100,125,150,175,200];
+        return Promise.all(steps.map(function(r){var p=at(c,r,a);return elevAt(p[0],p[1]);})).then(function(hh){
+          for(var k=0;k<steps.length;k++)if(hh[k]!==null&&hh[k]<-2){f.geometry.coordinates=at(c,steps[k],a);f.properties.off=1;return;}});});});
+  })).then(function(){var s=map.getSource('placelabs');if(s)s.setData(placeLabGJ);});}
 
 var D=['-',0,['get','ele']];   // depth in feet (contour elevations are negative feet)
 // past 130 ft show fewer lines when zoomed out (steep canyon slopes would turn solid): every 250 ft, then 100, then 50
@@ -357,7 +365,8 @@ var map=new maplibregl.Map({
           thresholds:{9:[100,500],10:[50,100],11:[20,100],12:[10,50],13:[5,10],14:[5,10],15:[5,10],16:[2,10],17:[2,10],18:[1,10]}})]},
       mpa:{type:'geojson',data:'mpa.json'},
       mpalab:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
-      places:{type:'geojson',data:placesGJ}
+      places:{type:'geojson',data:placesGJ},
+      placelabs:{type:'geojson',data:placeLabGJ}
     },
     layers:[
       {id:'bg',type:'background',paint:{'background-color':'#1b2f3b'}},
@@ -390,10 +399,10 @@ var map=new maplibregl.Map({
         paint:{'text-color':['case',['get','nt'],'#ff8a8f','#ffd36a'],'text-halo-color':'rgba(0,0,0,0.85)','text-halo-width':1.6}},
       {id:'placedot',type:'circle',source:'places',filter:['all',['!=',['get','t'],3],['any',['==',['get','t'],1],['all',['==',['get','t'],0],['>=',['zoom'],12]],['all',['>=',['get','t'],2],['>=',['zoom'],13.5]]]],
         paint:{'circle-radius':3,'circle-color':'#0a7d8c','circle-stroke-color':'rgba(255,255,255,0.9)','circle-stroke-width':2}},
-      {id:'placelab',type:'symbol',source:'places',filter:['any',['==',['get','t'],1],['all',['==',['get','t'],0],['>=',['zoom'],12]],['all',['>=',['get','t'],2],['>=',['zoom'],13.5]]],
+      {id:'placelab',type:'symbol',source:'placelabs',filter:['any',['==',['get','t'],1],['all',['==',['get','t'],0],['>=',['zoom'],12]],['all',['>=',['get','t'],2],['>=',['zoom'],13.5]]],
         layout:{'text-field':['case',['==',['get','t'],1],['upcase',['get','n']],['get','n']],'text-font':['Open Sans Semibold'],
           'text-size':['case',['==',['get','t'],1],12.5,11],'text-letter-spacing':['case',['==',['get','t'],1],0.07,0.02],
-          'text-variable-anchor':['top','bottom','right','left'],'text-radial-offset':['case',['==',['get','t'],3],0,0.8],'text-justify':'auto','text-max-width':8},
+          'text-variable-anchor':['top','bottom','right','left'],'text-radial-offset':['case',['any',['==',['get','t'],3],['==',['get','off'],1]],0,0.8],'text-justify':'auto','text-max-width':8},
         paint:{'text-color':['case',['==',['get','t'],3],'#0b3d57','#10222e'],'text-halo-color':'rgba(255,255,255,0.95)','text-halo-width':1.6}}
     ],
     terrain:{source:'dem',exaggeration:3}
