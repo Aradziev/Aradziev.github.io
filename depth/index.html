@@ -460,7 +460,31 @@ map.once('load',applyLines);
 
 // ---- 3D contour lines: in 3D view each contour is drawn as a real line at its own depth (x relief), so it stays a crisp
 // horizontal line on steep canyon walls instead of being smeared like a draped line. 2D view uses the draped lines.
-var c3Timer=0,LIFT_PX=4;  // lift the 3D lines ~4 screen pixels' worth so the simplified terrain mesh never hides them
+var c3Timer=0,NUDGE_PX=5;
+// (2) draw the 3D lines a few screen pixels "in front of" the ground as seen from the camera. Only the depth test changes, so a
+// line never moves on screen and a ridge that is really in front of it still hides it.
+class DepthNudge extends deck.LayerExtension{
+  getShaders(){return {inject:{'vs:DECKGL_FILTER_GL_POSITION':
+    'vec3 nudgeDir=normalize(project.cameraPosition-geometry.position.xyz);\n'+
+    'vec4 nudgeP=project_common_position_to_clipspace(vec4(geometry.position.xyz+nudgeDir*project_pixel_size('+NUDGE_PX.toFixed(1)+'),1.0));\n'+
+    'position.z=nudgeP.z/nudgeP.w*position.w;'}};}}
+DepthNudge.extensionName='DepthNudge';
+var nudgeExt=new DepthNudge();
+// (1) height of the ground exactly as the map draws it. MapLibre draws each terrain tile as a 128x128 grid of triangles whose
+// corners sit on the elevation data, so between corners the drawn ground is a flat triangle, not the true seafloor.
+// Putting every line point on that same triangle keeps lines on the visible surface: no floating, no sinking.
+var meshTiles=null,meshCache=null;
+function meshPrep(){meshTiles={};meshCache={};var T=map.terrain;if(!T||!T.tileManager)return;
+  T.tileManager.getRenderableTiles().forEach(function(t){if(!t)return;var c=t.tileID.canonical;(meshTiles[c.z]||(meshTiles[c.z]={}))[c.x+'/'+c.y]=t.tileID;});
+  meshTiles.zs=Object.keys(meshTiles).filter(function(k){return k!=='zs';}).map(Number).sort(function(a,b){return b-a;});}
+function meshElev(lng,lat){var T=map.terrain;if(!T||!meshTiles)return null;
+  var mx=(lng+180)/360,sl=Math.sin(lat*Math.PI/180),my=0.5-Math.log((1+sl)/(1-sl))/(4*Math.PI);
+  for(var k=0;k<meshTiles.zs.length;k++){var z=meshTiles.zs[k],n=Math.pow(2,z),X=Math.floor(mx*n),Y=Math.floor(my*n),id=meshTiles[z][X+'/'+Y];if(!id)continue;
+    var px=(mx*n-X)*128,py=(my*n-Y)*128,i=Math.min(127,Math.floor(px)),j=Math.min(127,Math.floor(py)),fx=px-i,fy=py-j,key=id.key;
+    var v=function(a,b){var ck=key+':'+a+':'+b,h=meshCache[ck];if(h===undefined)h=meshCache[ck]=T.getElevation(id,a*64,b*64);return h;};
+    var tl=v(i,j),br=v(i+1,j+1);
+    return fy>=fx?tl+fy*(v(i,j+1)-tl)+fx*(br-v(i,j+1)):tl+fx*(v(i+1,j)-tl)+fy*(br-v(i+1,j));}
+  return null;}
 var deckOverlay=new deck.MapboxOverlay({interleaved:true,layers:[]});
 map.addControl(deckOverlay);
 function c3Color(d,t){var m=LINE_MODES[lineMode],T=TIER[m==='Off'?'Subtle':m],c=lineRGB(d);return [c[0],c[1],c[2],Math.round(T.a[t]*255)];}
@@ -472,20 +496,20 @@ function rebuild3d(){
   setMpaFlat(!on3d);
   if(!on3d){deckOverlay.setProps({layers:[]});setDraped(true);return;}
   setDraped(false);
-  var z=map.getZoom(),E=+exEl.value,M=0.3048*E,mpp=156543.03*Math.cos(map.getCenter().lat*Math.PI/180)/Math.pow(2,z),lift=LIFT_PX*mpp+0.3*E,paths=[];
+  var z=map.getZoom(),E=+exEl.value,M=0.3048*E,lift=0.3*E,paths=[];meshPrep();
   if(LINE_MODES[lineMode]!=='Off') map.querySourceFeatures('live',{sourceLayer:'contours'}).forEach(function(f){var e=f.properties.ele;if(e>-0.5)return;var d=-e;
-    if(d>130&&d%deepStep(z))return;var maj=tierOf(d),h=e*M+lift,g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.coordinates;
-    ls.forEach(function(l){paths.push({path:l.map(function(c){return [c[0],c[1],h];}),d:d,maj:maj});});});
+    if(d>130&&d%deepStep(z))return;var maj=tierOf(d),h0=e*M,g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.coordinates;
+    ls.forEach(function(l){paths.push({path:l.map(function(c){var h=meshElev(c[0],c[1]);return [c[0],c[1],(h===null?h0:h)+lift];}),d:d,maj:maj});});});
   var layers=[];
   if(mpaData){var mp=[];mpaData.features.forEach(function(f){var nt=!!f.properties.notake,ps=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
-      ps.forEach(function(p){mp.push({path:p[0].map(function(c){return [c[0],c[1],lift+0.5*E];}),nt:nt});});});
+      ps.forEach(function(p){mp.push({path:p[0].map(function(c){return [c[0],c[1],0.5*E];}),nt:nt});});});
     layers.push(new deck.PathLayer({id:'mpa3d',data:mp,beforeId:'liveconlab',getPath:function(o){return o.path;},
       getColor:function(o){return o.nt?[255,77,85,242]:[255,184,28,242];},getWidth:2.2,widthUnits:'pixels',billboard:true,
-      getDashArray:function(o){return o.nt?[0,0]:[3.2,2.3];},dashJustified:true,extensions:[new deck.PathStyleExtension({dash:true})],
+      getDashArray:function(o){return o.nt?[0,0]:[3.2,2.3];},dashJustified:true,extensions:[new deck.PathStyleExtension({dash:true}),nudgeExt],
       parameters:{depthCompare:'less-equal'}}));}
   deckOverlay.setProps({layers:layers.concat([new deck.PathLayer({id:'c3d',data:paths,beforeId:'liveconlab',
     getPath:function(o){return o.path;},getColor:function(o){return c3Color(o.d,o.maj);},getWidth:function(o){return c3Width(o.maj,z);},
-    widthUnits:'pixels',billboard:true,widthMinPixels:1,jointRounded:true,capRounded:true,
+    widthUnits:'pixels',billboard:true,widthMinPixels:1,jointRounded:true,capRounded:true,extensions:[nudgeExt],
     parameters:{depthCompare:'less-equal'},updateTriggers:{getColor:[lite,lineMode],getWidth:[z,lineMode]}})])});
 }
 function soon3d(){clearTimeout(c3Timer);c3Timer=setTimeout(rebuild3d,60);}
