@@ -325,21 +325,22 @@ var PLACES=[
  {y:32.7792,x:-117.2342,n:"Mission Bay",t:3}];
 
 var placesGJ={type:'FeatureCollection',features:PLACES.map(function(p){return {type:'Feature',properties:{n:p.n,t:p.t||0,off:0},geometry:{type:'Point',coordinates:[p.x,p.y]}};})};
-var placeLabGJ=JSON.parse(JSON.stringify(placesGJ));
+var placeLabGJ=JSON.parse(JSON.stringify(placesGJ)),leadGJ={type:'FeatureCollection',features:[]};
 
 // the dot stays on the real spot. A name right at the waterline under a cliff gets dimmed (the map counts the cliff as in front
-// of it), so the name moves straight out to sea: toward the deepest water 150 m out, until it's over 6+ ft of water (max 200 m)
+// of it), so the name moves straight out to sea: toward the deepest water 150 m out, until it's over 4+ ft of water (max 150 m); a thin leader line joins name and dot
 function seawardPlaces(){
   var R=150,dirs=[];for(var a=0;a<24;a++)dirs.push(a*Math.PI/12);
   function at(c,r,a){return [c[0]+r*Math.sin(a)/(111320*Math.cos(c[1]*Math.PI/180)),c[1]+r*Math.cos(a)/111320];}
   Promise.all(placeLabGJ.features.map(function(f){var t=f.properties.t;if(t===1||t===3)return null;var c=f.geometry.coordinates.slice();
-    return elevAt(c[0],c[1]).then(function(h0){if(h0!==null&&h0<-2)return null;
+    return elevAt(c[0],c[1]).then(function(h0){if(h0!==null&&h0<-1.2)return null;
       return Promise.all(dirs.map(function(a){var p=at(c,R,a);return elevAt(p[0],p[1]);})).then(function(hs){
-        var best=-1,bh=1e9;hs.forEach(function(h,i){if(h!==null&&h<bh){bh=h;best=i;}});if(best<0||bh>-2)return;
-        var a=dirs[best],steps=[20,40,60,80,100,125,150,175,200];
+        var best=-1,bh=1e9;hs.forEach(function(h,i){if(h!==null&&h<bh){bh=h;best=i;}});if(best<0||bh>-1.2)return;
+        var a=dirs[best],steps=[15,30,45,60,80,100,125,150];
         return Promise.all(steps.map(function(r){var p=at(c,r,a);return elevAt(p[0],p[1]);})).then(function(hh){
-          for(var k=0;k<steps.length;k++)if(hh[k]!==null&&hh[k]<-2){f.geometry.coordinates=at(c,steps[k],a);f.properties.off=1;return;}});});});
-  })).then(function(){var s=map.getSource('placelabs');if(s)s.setData(placeLabGJ);});}
+          for(var k=0;k<steps.length;k++)if(hh[k]!==null&&hh[k]<-1.2){f.geometry.coordinates=at(c,steps[k],a);f.properties.off=1;
+            leadGJ.features.push({type:'Feature',properties:{t:t},geometry:{type:'LineString',coordinates:[c,at(c,steps[k]*0.8,a)]}});return;}});});});
+  })).then(function(){var s=map.getSource('placelabs');if(s)s.setData(placeLabGJ);s=map.getSource('leads');if(s)s.setData(leadGJ);});}
 
 var D=['-',0,['get','ele']];   // depth in feet (contour elevations are negative feet)
 // past 130 ft show fewer lines when zoomed out (steep canyon slopes would turn solid): every 250 ft, then 100, then 50
@@ -366,7 +367,8 @@ var map=new maplibregl.Map({
       mpa:{type:'geojson',data:'mpa.json'},
       mpalab:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
       places:{type:'geojson',data:placesGJ},
-      placelabs:{type:'geojson',data:placeLabGJ}
+      placelabs:{type:'geojson',data:placeLabGJ},
+      leads:{type:'geojson',data:leadGJ}
     },
     layers:[
       {id:'bg',type:'background',paint:{'background-color':'#1b2f3b'}},
@@ -397,6 +399,7 @@ var map=new maplibregl.Map({
       {id:'mpalab',type:'symbol',source:'mpalab',minzoom:13,
         layout:{'text-field':['get','n'],'text-font':['Open Sans Bold'],'text-size':11,'text-allow-overlap':false},
         paint:{'text-color':['case',['get','nt'],'#ff8a8f','#ffd36a'],'text-halo-color':'rgba(0,0,0,0.85)','text-halo-width':1.6}},
+      {id:'placelead',type:'line',source:'leads',filter:['any',['all',['==',['get','t'],0],['>=',['zoom'],12]],['all',['==',['get','t'],2],['>=',['zoom'],13.5]]],paint:{'line-color':'rgba(255,255,255,0.85)','line-width':1.2}},
       {id:'placedot',type:'circle',source:'places',filter:['all',['!=',['get','t'],3],['any',['==',['get','t'],1],['all',['==',['get','t'],0],['>=',['zoom'],12]],['all',['>=',['get','t'],2],['>=',['zoom'],13.5]]]],
         paint:{'circle-radius':3,'circle-color':'#0a7d8c','circle-stroke-color':'rgba(255,255,255,0.9)','circle-stroke-width':2}},
       {id:'placelab',type:'symbol',source:'placelabs',filter:['any',['==',['get','t'],1],['all',['==',['get','t'],0],['>=',['zoom'],12]],['all',['>=',['get','t'],2],['>=',['zoom'],13.5]]],
