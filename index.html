@@ -76,6 +76,11 @@ h1,.lede,.how,.key{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(0,8,16,.7
       <div><h2>Spearfishing Field Guide</h2>
       <p>The fish you can legally spear from San Diego beaches, from shallow reef out to the kelp: photos, current CDFW size and bag limits, where each one lives and how it eats. Works offline at the beach.</p></div>
     </a>
+    <a class="app" href="depth/">
+      <img src="depth/icon-192.webp?v=1" alt="">
+      <div><h2>SD Depth Map</h2>
+      <p>A 3D depth map of the San Diego coast from Point Loma to Oceanside, built from USGS 1 m survey data in the dive zone. Tilt and turn the seafloor, read depth contours and colors that step every 5 ft in the shallows, tap anywhere for the exact depth, measure distances and see marine protected areas.</p></div>
+    </a>
     <a class="app" href="cadepth/">
       <img src="cadepth/icon-192.webp?v=1" alt="">
       <div><h2>CA Depth Map</h2>
@@ -123,8 +128,7 @@ h1,.lede,.how,.key{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(0,8,16,.7
 {
 const B0={"s":"e8r5dgM8P4/y07zVYbDzzA==","i":"Zh5vM2px0ZOrsklF","c":"s4wwv57rQRSre27Tlf7kjrkTJWzqOzcDVMfgXfZv/NYT53PX2Du4BM1qUknCr254Kd/BepDz8yDTY8fltalbF0v4E69slumxBHXM6dFLkIrkk76mQ0TWyBSPzDJ2xW9fevPWn1RyqqVXS+jHyi+mvbsZn0U8x/oRcO3gme85d7xyyF5130kLIrwxmQwVYRtVxHS6BRATbKHIJA6YNqYphfFo6SpncUQvOkDeUy8U7xJdltccWceK+QcfWdRJV6tuN/zZUgewUeeTthkAUGQbRYGEPTAXDe+W0m2319ht8jNC/I1GhN7bMvDorrtEjOvwkTvlg4OeQ6IByUVN8kchQfCTmCoxSnHWfxj1cP6RwWI7HeSvOcKkdUsEkU80FQp7jtLMdC5my5mHJlhko005P+0udS4HB0pgK0g="};
 const B1={"s":"e8r5dgM8P4/y07zVYbDzzA==","i":"cr5Sc+OgP5hgrTBg","c":"SZGc27bgmnN6c7TYsi4R+iQJSghYXwNl6X056bTgY5VQcaWz5swSlDUr8RravigjbTzPneQ8cGfp5vXidsD+2og/5DvcNT7H3iC+aHhQJHJEr8yVG98PsblbDnSMleLUPd+ebmgRKb8ZYWYkPHxNI9Oo7VsRNwA/8imB1OA7cPI+n5JGkO3fjEc5q4j8ubJSjsrhysJEdv65X7ktZaTftGW1xzVCdzVQJuys5Y4B6n2GPstLU/aYeZ/XiM/oAHqL+HPdzk2wgv0I2SUuvQDIiyvWAnlaT2maeMM8KW8qskKzRPgcO/y3KrIt0geG5dNmQkwCyGVUBvFvYkvPH9PD+4on4K/eBNhUR+h6JQbFXKFsJbA7CqQC5cnP6sBhz7oxakeaPEV2h1zgvSqRw8HNx/oBBepkQL2HMa+vFuieSfKf80XBzxfon2ZdP1va1fuEYK9G590="};
-const B2={"s":"e8r5dgM8P4/y07zVYbDzzA==","i":"eRgz+fL5MHcKlg6o","c":"0TeDWtYRloqxsN+rY31hjZ3He9T+Wql3Kivvdu1xycEz2hq/ZmHBereuyInrQBq6DWbFf5YCbOa6wR1epuy+fdDwf1ppby9+yECGafvOl3JazlqGFWjHWBoMBTl2nF6l0YQPpe3unnwpubhub1KpGyYqFVCpxcC3xbkwg+1FCIp6DSS1bkAYw6oFeFQ+6HsdYD1Zf3CNP6d9ta8Uw0vDEu9Jc7GbEjkfizMHCXqmJlNEh2sAxxrOhHc9YOyba9jteiXoCUx7AsDtzbxKWIm9E4TGaJjqUGV9NahJ/45Mag95GpuIRoSbcMSvp5bI9vkE8fnibbDJ/74wRxx1v5Jjy1d6thVGKrjaAKTfGVwAqWoDezrdFDX6Vpq3UjM2Ep4RkI+GYi5VtudT0nuffPczS+EpfFeLfikhkjKdH7OPvoq9DJi/5UERRO/rbYsxo6jvJMQvTVzEW3q/onFncNixj8B0y03dc8PNo/s/vGlDInzIozI1f2KeQ98="};
-const BS=[B0,B1,B2];
+const BS=[B0,B1];
 const d64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
 const $=id=>document.getElementById(id);
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
