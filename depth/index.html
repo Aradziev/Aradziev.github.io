@@ -459,7 +459,11 @@ window.addEventListener('blur',function(){held={};shift=0;});
 function kbTick(t){var dx=0,dy=0;for(var k in held){dx+=KEYS[k][0];dy+=KEYS[k][1];}
   if(!dx&&!dy){kbLast=0;freezeEnd();return;}
   var dt=Math.min(0.05,(t-kbLast)/1000),len=Math.hypot(dx,dy),sp=(shift?2.5:1)*650*dt;kbLast=t;
-  map.panBy([dx/len*sp,dy/len*sp],{duration:0});requestAnimationFrame(kbTick);}
+  // move a set distance over the ground (what sp pixels covers looking straight down at this zoom), along the way you're
+  // facing, so the speed is the same at any tilt; screen pixels would cover far more ground when tilted toward the horizon
+  var c=map.getCenter(),cl=Math.cos(c.lat*Math.PI/180),mpp=40075016.686*cl/(512*Math.pow(2,map.getZoom())),b=map.getBearing()*Math.PI/180,
+      fwd=-dy/len*sp*mpp,rt=dx/len*sp*mpp,east=fwd*Math.sin(b)+rt*Math.cos(b),north=fwd*Math.cos(b)-rt*Math.sin(b);
+  map.jumpTo({center:[c.lng+east/(111320*cl),c.lat+north/111320]});requestAnimationFrame(kbTick);}
 
 // ---- depth legend (matches the colour bands)
 var BANDS=[[0, "176,192,136"], [5, "146,186,130"], [10, "108,176,136"], [15, "72,166,150"], [20, "48,150,164"], [25, "44,128,172"], [30, "56,110,170"], [35, "54,103,165"], [40, "52,97,160"], [45, "50,91,156"], [50, "48,86,150"], [55, "46,82,146"], [60, "46,78,140"], [70, "45,68,130"], [80, "43,58,118"], [90, "40,50,108"], [100, "36,44,98"], [130, "31,37,86"], [200, "26,31,75"], [300, "21,26,65"], [500, "16,21,55"], [1000, "11,15,42"]];
