@@ -432,6 +432,9 @@ function freezeEnd(){if(freezeN>0&&--freezeN===0&&map._elevationFreeze){if(map._
 // over deep canyons or up to the cliffs never changes the zoom, tilt or camera height. Only zooming changes the height.
 function seaLevelCam(){if(map.setCenterClampedToGround){map.setCenterClampedToGround(false);map.setCenterElevation(0);}}
 seaLevelCam();map.once('load',seaLevelCam);
+// MapLibre's eased moves (drag momentum, Jump to, arrow glides) still slide the view's height onto the seafloor at the
+// destination; pull it straight back to sea level on every move so the camera stays on one flat plane.
+map.on('move',function(){var t=map.transform;if(map.getCenterClampedToGround&&!map.getCenterClampedToGround()&&t.elevation!==0)t.setElevation(0);});
 function orbitDrag(el,startOn){var last=null;
   function mv(ev){if(!last)return;var dx=ev.clientX-last.x,dy=ev.clientY-last.y;last={x:ev.clientX,y:ev.clientY};
     map.jumpTo({bearing:map.getBearing()+dx*0.35,pitch:Math.max(0,Math.min(on3d?80:0,map.getPitch()-dy*0.3))});ev.preventDefault();}
