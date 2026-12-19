@@ -311,8 +311,15 @@ var PLACES=[
  {y:32.8572,x:-117.2566,n:"La Jolla Shores"},{y:32.8668,x:-117.2543,n:"Scripps"},{y:32.9200,x:-117.2590,n:"Torrey Pines"},
  {y:32.9594,x:-117.2670,n:"Del Mar",t:1},{y:32.9912,x:-117.2713,n:"Solana Beach"},{y:33.0170,x:-117.2820,n:"Cardiff"},
  {y:33.0369,x:-117.2929,n:"Encinitas",t:1},{y:33.0658,x:-117.3045,n:"Leucadia"},{y:33.1581,x:-117.3506,n:"Carlsbad",t:1},
- {y:33.1959,x:-117.3795,n:"Oceanside",t:1}];
-var placesGJ={type:'FeatureCollection',features:PLACES.map(function(p){return {type:'Feature',properties:{n:p.n,t:p.t?1:0},geometry:{type:'Point',coordinates:[p.x,p.y]}};})};
+ {y:33.1959,x:-117.3795,n:"Oceanside",t:1},
+ {y:32.8370,x:-117.2814,n:"Marine Street Beach",t:2},{y:32.8452,x:-117.2789,n:"Wipeout Beach",t:2},{y:32.8476,x:-117.2786,n:"Children's Pool",t:2},
+ {y:32.8502,x:-117.2747,n:"Boomer Beach",t:2},{y:32.8411,x:-117.2816,n:"Tide pools",t:2},{y:32.9000,x:-117.2538,n:"Black's Beach",t:2},
+ {y:32.8053,x:-117.2620,n:"Tourmaline",t:2},{y:32.7961,x:-117.2590,n:"Crystal Pier",t:2},{y:32.7470,x:-117.2560,n:"OB Pier",t:2},
+ {y:32.7555,x:-117.2494,n:"Dog Beach",t:2},{y:32.7792,x:-117.2342,n:"Mission Bay",t:3},{y:32.9314,x:-117.2604,n:"Torrey Pines State Beach",t:2},
+ {y:32.9914,x:-117.2739,n:"Fletcher Cove",t:2},{y:33.0347,x:-117.2929,n:"Swami's",t:2},{y:33.0483,x:-117.2951,n:"Moonlight Beach",t:2},
+ {y:33.0644,x:-117.3047,n:"Beacon's",t:2},{y:33.1478,x:-117.3467,n:"Tamarack",t:2},{y:33.1942,x:-117.3860,n:"Oceanside Pier",t:2},
+ {y:32.6720,x:-117.2410,n:"Lighthouse",t:2},{y:32.6831,x:-117.1859,n:"Coronado",t:1}];
+var placesGJ={type:'FeatureCollection',features:PLACES.map(function(p){return {type:'Feature',properties:{n:p.n,t:p.t||0},geometry:{type:'Point',coordinates:[p.x,p.y]}};})};
 
 var D=['-',0,['get','ele']];   // depth in feet (contour elevations are negative feet)
 // past 130 ft show fewer lines when zoomed out (steep canyon slopes would turn solid): every 250 ft, then 100, then 50
@@ -329,8 +336,7 @@ var map=new maplibregl.Map({
     sources:{
       sat:{type:'raster',tileSize:256,maxzoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics',
         tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']},
-      roads:{type:'raster',tileSize:256,maxzoom:19,tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}']},
-      names:{type:'raster',tileSize:256,maxzoom:19,tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}']},
+      omt:{type:'vector',url:'https://tiles.openfreemap.org/planet'},
       dem:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:17,attribution:'Topobathy: USGS CoNED · Land beyond: AWS Terrain Tiles'},
       shade:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:17},
       col:{type:'raster',tiles:['divecol://{z}/{x}/{y}'],tileSize:512,minzoom:9,maxzoom:16,bounds:[BOUNDS.w,BOUNDS.s,BOUNDS.e,BOUNDS.n]},
@@ -344,11 +350,14 @@ var map=new maplibregl.Map({
     layers:[
       {id:'bg',type:'background',paint:{'background-color':'#1b2f3b'}},
       {id:'sat',type:'raster',source:'sat'},
-      {id:'roads',type:'raster',source:'roads',paint:{'raster-opacity':0.85}},
+      {id:'roads',type:'line',source:'omt','source-layer':'transportation',minzoom:11,
+        filter:['match',['get','class'],['motorway','trunk','primary','secondary','tertiary','minor'],true,false],
+        layout:{'line-join':'round','line-cap':'round'},
+        paint:{'line-color':['case',['match',['get','class'],['motorway','trunk','primary','secondary'],true,false],'rgba(255,214,120,0.85)','rgba(255,255,255,0.55)'],
+          'line-width':['interpolate',['linear'],['zoom'],11,['case',['match',['get','class'],['motorway','trunk','primary','secondary'],true,false],1.2,0.4],16,['case',['match',['get','class'],['motorway','trunk','primary','secondary'],true,false],3.5,1.6],18,['case',['match',['get','class'],['motorway','trunk','primary','secondary'],true,false],6,3]]}},
       {id:'col',type:'raster',source:'col',paint:{'raster-opacity':1}},
       {id:'shade',type:'hillshade',source:'shade',paint:{'hillshade-exaggeration':0.45,'hillshade-shadow-color':'rgba(2,10,20,0.9)',
         'hillshade-highlight-color':'rgba(200,230,255,0.35)','hillshade-accent-color':'rgba(10,40,60,0.6)','hillshade-illumination-anchor':'map'}},
-      {id:'names',type:'raster',source:'names'},
       {id:'mpafill',type:'fill',source:'mpa',paint:{'fill-color':['case',['get','notake'],'#ff4d55','#ffb81c'],'fill-opacity':0.13}},
       {id:'mpaline',type:'line',source:'mpa',filter:['to-boolean',['get','notake']],paint:{'line-color':'#ff4d55','line-width':2.2,'line-opacity':0.95}},
       {id:'mpaline2',type:'line',source:'mpa',filter:['!',['to-boolean',['get','notake']]],paint:{'line-color':'#ffb81c','line-width':2.2,'line-opacity':0.95,'line-dasharray':[3.2,2.3]}},
@@ -357,18 +366,23 @@ var map=new maplibregl.Map({
       {id:'liveconlab',type:'symbol',source:'live','source-layer':'contours',minzoom:11,
         filter:['all',['==',['%',D,10],0],['<',['get','ele'],-0.5],['any',['<=',D,130],['==',['%',D,100],0]]],
         layout:{'symbol-placement':'line','text-field':['concat',['to-string',D],' ft'],'text-font':['Open Sans Semibold'],'text-size':10.5,
-          'symbol-spacing':320,'text-max-angle':50,'text-padding':4},
+          'symbol-spacing':320,'text-max-angle':50,'text-padding':4,'text-pitch-alignment':'viewport','text-keep-upright':true},
         paint:{'text-color':'#ffffff','text-halo-color':'rgba(4,24,38,0.85)','text-halo-width':1.3}},
+      {id:'roadlab',type:'symbol',source:'omt','source-layer':'transportation_name',minzoom:14.5,
+        filter:['match',['get','class'],['motorway','trunk','primary','secondary','tertiary','minor'],true,false],
+        layout:{'symbol-placement':'line','text-field':['get','name'],'text-font':['Open Sans Semibold'],'text-size':10.5,
+          'text-pitch-alignment':'viewport','text-rotation-alignment':'map','text-keep-upright':true,'symbol-spacing':400,'text-max-angle':30,'text-padding':6},
+        paint:{'text-color':'#1d2a33','text-halo-color':'rgba(255,255,255,0.9)','text-halo-width':1.4}},
       {id:'mpalab',type:'symbol',source:'mpalab',minzoom:13,
         layout:{'text-field':['get','n'],'text-font':['Open Sans Bold'],'text-size':11,'text-allow-overlap':false},
         paint:{'text-color':['case',['get','nt'],'#ff8a8f','#ffd36a'],'text-halo-color':'rgba(0,0,0,0.85)','text-halo-width':1.6}},
-      {id:'placedot',type:'circle',source:'places',filter:['any',['==',['get','t'],1],['>=',['zoom'],12]],
+      {id:'placedot',type:'circle',source:'places',filter:['all',['!=',['get','t'],3],['any',['==',['get','t'],1],['all',['==',['get','t'],0],['>=',['zoom'],12]],['all',['>=',['get','t'],2],['>=',['zoom'],13.5]]]],
         paint:{'circle-radius':3,'circle-color':'#0a7d8c','circle-stroke-color':'rgba(255,255,255,0.9)','circle-stroke-width':2}},
-      {id:'placelab',type:'symbol',source:'places',filter:['any',['==',['get','t'],1],['>=',['zoom'],12]],
+      {id:'placelab',type:'symbol',source:'places',filter:['any',['==',['get','t'],1],['all',['==',['get','t'],0],['>=',['zoom'],12]],['all',['>=',['get','t'],2],['>=',['zoom'],13.5]]],
         layout:{'text-field':['case',['==',['get','t'],1],['upcase',['get','n']],['get','n']],'text-font':['Open Sans Semibold'],
           'text-size':['case',['==',['get','t'],1],12.5,11],'text-letter-spacing':['case',['==',['get','t'],1],0.07,0.02],
-          'text-offset':[0,0.9],'text-anchor':'top'},
-        paint:{'text-color':'#10222e','text-halo-color':'rgba(255,255,255,0.95)','text-halo-width':1.6}}
+          'text-variable-anchor':['top','bottom','right','left'],'text-radial-offset':['case',['==',['get','t'],3],0,0.8],'text-justify':'auto','text-max-width':8},
+        paint:{'text-color':['case',['==',['get','t'],3],'#0b3d57','#10222e'],'text-halo-color':'rgba(255,255,255,0.95)','text-halo-width':1.6}}
     ],
     terrain:{source:'dem',exaggeration:3}
   }
