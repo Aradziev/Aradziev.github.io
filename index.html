@@ -37,13 +37,13 @@ a.app p{margin:4px 0 0;color:var(--mute);font-size:16px}
 @media(max-width:420px){a.app{grid-template-columns:56px 1fr;gap:12px;padding:14px}a.app img{width:56px;height:56px;border-radius:13px}}
 @media (prefers-reduced-motion:reduce){a.app{transition:none}}
 /* La Jolla dusk background, fixed behind the page (like Dive Forecast's abalone).
-   Tall image on phones, 21:9 image on wide screens. Extra space at the bottom lets
-   the cards scroll away so the whole photo can be seen clearly. */
+   Tall image on phones, 21:9 image on wide screens. The Scenery button hides the
+   page content so the whole photo can be seen clearly. */
 :root{color-scheme:dark;--card:rgba(8,20,32,.72);--line:rgba(234,243,249,.16)}
 body{background:#0b1b2b}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:0;pointer-events:none;background:url(img/home-tall.webp?v=3) center/cover,url(data:image/webp;base64,UklGRgABAABXRUJQVlA4IPQAAADQBgCdASoYACsAPs1SpUunpKOnsBqqqPAZiUATpmT9/8GkQrof0kyS95rI215j3jwFFGlfKjisXZPgQhiyQYAA/vxVKBxq9NKzdzmgFzCGW4DvlXPKwrJ93vqXIqLP98AIhs9ovGOS36rbEwKVMvV9KcZmW6ao9ETelMDYQT3CQM86Ox9FYDpVTC3uWdUtyYCMrSl2EKbc4quaf0/MbWA8lhUEE2gnp3fPfsW49bRltWUtV5Tu9tnNjo6K9WVwk3ocr7q9kM5JzN1rGlcEDObBKwYPiesqSKlPFEhvCohvYaTmcXCQteDmu6L9VznkNYtcAAAA) center/cover,#0b1b2b}
 @media (min-aspect-ratio:1/1){body::before{background:url(img/home-wide.webp?v=2) center/cover,url(data:image/webp;base64,UklGRvoAAABXRUJQVlA4IO4AAACQBgCdASowABUAPsVIn0uno6KhtVv4APAYiUAWI+rNIAOd3FyERkMlfkkZaBrpF2NSMemvabpmy9BOjs/gAP7y2UC3n+T2TrgCRvNunWl73fCK+G4pMC22CNj3TY0kGnbXABjEYTGC7XPdaYtLL9LBacxzvOGyBrgHx5HtSsE0HNT3UpvN1WCvxiXxrYCfa8fbagTbAWfU71slDoPBvjAk/4aGOK4WB3dZlFgLr9bsHm9Gq/Wod3GmOLMHCVLBUkxEpbZY4W55GmwDSKgGW6FNz4KIOFbq3LE3Kad2T9jT2nc5upHiRw6VQEpYkMAA) center/cover,#0b1b2b}}
-main{position:relative;z-index:1;padding-bottom:100svh}
+main{position:relative;z-index:1;padding-bottom:88px;transition:opacity .35s,visibility .35s}
 a.app{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 2px 16px rgba(0,8,16,.45)}
 h1,.lede,.how,.key{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(0,8,16,.7)}
 .lede,.how{color:#d6e1ec}
@@ -53,6 +53,16 @@ h1,.lede,.how,.key{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(0,8,16,.7
 .priv h3::before{content:"";width:12px;height:14px;align-self:center;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M3 6V4a3 3 0 0 1 6 0v2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm1.5 0h3V4a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M3 6V4a3 3 0 0 1 6 0v2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm1.5 0h3V4a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E") center/contain no-repeat}
 .priv h3 small{font-size:14px;font-weight:400;color:#d6e1ec}
 .priv a.app{border-color:rgba(242,193,78,.45)}
+.scn{position:fixed;z-index:2;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 13px;border-radius:999px;border:1px solid rgba(234,243,249,.22);background:rgba(8,20,32,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#eaf3f9;font:500 15px Outfit,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 14px rgba(0,8,16,.45);transition:background .2s,border-color .2s}
+.scn:hover{border-color:var(--acc)}
+.scn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scn svg{width:18px;height:18px;flex:none}
+.scn .ic-back{display:none}
+html.bgonly,html.bgonly body{overflow:hidden}
+html.bgonly main{opacity:0;visibility:hidden}
+html.bgonly .scn{background:rgba(8,20,32,.4)}
+html.bgonly .scn .ic-pic{display:none}html.bgonly .scn .ic-back{display:block}
+@media (prefers-reduced-motion:reduce){main{transition:none}}
 </style>
 </head>
 <body>
@@ -124,6 +134,11 @@ h1,.lede,.how,.key{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(0,8,16,.7
     </form>
   </div>
 </main>
+<button class="scn" id="scn" type="button" aria-pressed="false" title="Hide everything and just see the photo">
+  <svg class="ic-pic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></svg>
+  <svg class="ic-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="7" height="7" rx="1.5"/><rect x="13.5" y="4" width="7" height="7" rx="1.5"/><rect x="3.5" y="14" width="7" height="7" rx="1.5"/><rect x="13.5" y="14" width="7" height="7" rx="1.5"/></svg>
+  <span id="scnT">Scenery</span>
+</button>
 <script>
 {
 const B0={"s":"e8r5dgM8P4/y07zVYbDzzA==","i":"Zh5vM2px0ZOrsklF","c":"s4wwv57rQRSre27Tlf7kjrkTJWzqOzcDVMfgXfZv/NYT53PX2Du4BM1qUknCr254Kd/BepDz8yDTY8fltalbF0v4E69slumxBHXM6dFLkIrkk76mQ0TWyBSPzDJ2xW9fevPWn1RyqqVXS+jHyi+mvbsZn0U8x/oRcO3gme85d7xyyF5130kLIrwxmQwVYRtVxHS6BRATbKHIJA6YNqYphfFo6SpncUQvOkDeUy8U7xJdltccWceK+QcfWdRJV6tuN/zZUgewUeeTthkAUGQbRYGEPTAXDe+W0m2319ht8jNC/I1GhN7bMvDorrtEjOvwkTvlg4OeQ6IByUVN8kchQfCTmCoxSnHWfxj1cP6RwWI7HeSvOcKkdUsEkU80FQp7jtLMdC5my5mHJlhko005P+0udS4HB0pgK0g="};
@@ -153,6 +168,16 @@ function show(list){
   });
   $('priv').hidden=false;
   $('keyBtn').hidden=true;$('keyF').hidden=true;
+}
+{
+  const R=document.documentElement,b=$('scn');let y=0;
+  const set=on=>{
+    if(on){y=scrollY;R.classList.add('bgonly')}else{R.classList.remove('bgonly');scrollTo(0,y)}
+    b.setAttribute('aria-pressed',String(on));$('scnT').textContent=on?'Apps':'Scenery';
+    b.title=on?'Show the apps again':'Hide everything and just see the photo';
+  };
+  b.onclick=()=>set(!R.classList.contains('bgonly'));
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&R.classList.contains('bgonly'))set(false)});
 }
 $('keyBtn').onclick=()=>{const f=$('keyF');f.hidden=!f.hidden;$('keyBtn').setAttribute('aria-expanded',String(!f.hidden));if(!f.hidden)$('keyIn').focus()};
 $('keyF').onsubmit=async e=>{
