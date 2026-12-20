@@ -72,8 +72,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .block .passed{font-size:13px;font-weight:700;margin:0 0 8px;opacity:.95}
 .block .heroflex{display:flex;gap:14px;align-items:flex-start;justify-content:space-between}
 .heroflex>div{flex:1}
-.camthumb{flex:none;width:112px;border:0;padding:0;background:none;cursor:pointer;color:var(--fg);text-align:center;font:700 11px Manrope,sans-serif}
-.camthumb img{display:block;width:112px;aspect-ratio:16/10;object-fit:cover;border-radius:12px;border:2px solid color-mix(in srgb,var(--fg) 45%,transparent);margin-bottom:3px}
+.camthumb{flex:none;width:124px;line-height:1.25;border:0;padding:0;background:none;cursor:pointer;color:var(--fg);text-align:center;font:700 11px Manrope,sans-serif}
+.camthumb .ct{display:block;font-weight:800;font-size:12px}.camthumb .cw{display:block;font-weight:600;font-size:10.5px;margin-top:3px;opacity:.9}
+.camthumb img{display:block;width:124px;aspect-ratio:16/10;object-fit:cover;border-radius:12px;border:2px solid color-mix(in srgb,var(--fg) 45%,transparent);margin-bottom:3px}
 /* Grid */
 .gridbox{background:rgba(8,20,32,.84);border-radius:16px;padding:10px 8px}
 .ghead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -434,7 +435,7 @@ function render(){
       <div class="heroflex"><div>
       <div class="lbl">${best.date===today?'Best dive today':'Best dive coming up'}</div>
       <div class="big"><div class="num${v%1?' half':''}">${esc(fmtNum(best.score))}</div><div style="padding-bottom:10px"><div class="word">${esc(word(v))}</div><div class="of">out of 5</div><div class="pills" aria-hidden="true">${pills}</div></div></div>
-      </div>${camToday?`<button class="camthumb" type="button" data-camdate="${esc(camToday.date)}" aria-label="Pier cam this morning${camToday.vis_low_ft!=null?', about '+esc(camToday.vis_low_ft)+' to '+esc(camToday.vis_high_ft)+' feet':''}: open"><img src="${esc(camToday.img)}" alt="">Pier cam${camToday.vis_low_ft!=null?' '+esc(camToday.vis_low_ft)+'–'+esc(camToday.vis_high_ft)+' ft':''}</button>`:''}</div>
+      </div>${camToday?`<button class="camthumb" type="button" data-camdate="${esc(camToday.date)}" aria-label="Scripps Pier cam at La Jolla Shores this morning${camToday.vis_low_ft!=null?', about '+esc(camToday.vis_low_ft)+' to '+esc(camToday.vis_high_ft)+' feet':''}: open"><img src="${esc(camToday.img)}" alt=""><span class="ct">Scripps Pier cam, this morning</span>${camToday.vis_low_ft!=null?esc(camToday.vis_low_ft)+'–'+esc(camToday.vis_high_ft)+' ft':''} at La Jolla Shores${best.spot_id!=='shores'?`<span class="cw">Not at ${esc(shortOf(best))}: visibility there can differ</span>`:''}</button>`:''}</div>
       <div class="where">${esc(best.day)} · ${esc(best.spot)}</div>
       <div class="runner">${runner?`Runner-up that day: ${esc(runner.spot)}, ${esc(fmtNum(runner.score))}`:''}</div>
       <div class="meta"><div><b>${esc(best.vis_ft)} ft</b><small>Visibility</small></div><div><b>${esc(best.surge||'—')}</b><small>Surge</small></div><div><b>${esc(t?t[1]:(best.best_time||'—'))}</b><small>Best time${t?', '+t[2]:''}</small></div>
