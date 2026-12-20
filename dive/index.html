@@ -91,7 +91,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .chip{position:relative;border:0;border-radius:10px;min-height:56px;font:800 17px Manrope,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 2px;line-height:1.1}
 .chip small{font:700 10.5px Manrope,sans-serif;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.95;letter-spacing:-.01em}
 .grid.all .chip{min-height:40px}
-.chip.lowc{opacity:.72}
+.gnote{margin:8px 2px 0;font-size:13px;color:var(--mute)}.gnote b{color:var(--warn)}
 .chip .sg{position:absolute;top:3px;right:4px;width:12px;height:12px}
 .info{margin-top:8px}
 .info summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--mute);list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:32px}
@@ -452,8 +452,7 @@ function render(){
 
   if(!allDays.includes(selDate))selDate=upcoming[0]||allDays[0]||null;
   if(allDays.length){
-    const cls=d=>conf(today,d)==='low'?' lowc':'';
-    const tile=(r,label,d)=>r?`<button class="chip${cls(d)}${hf(r.score)}" style="background-color:${col(r.score)};color:${ink(r.score)}" data-day="${esc(d)}" data-spot="${esc(r.spot_id)}" aria-label="${esc(r.day)} ${esc(label)}: ${esc(r.spot)}, ${esc(fmtNum(r.score))} out of 5, ${esc(r.surge)} surge">${r.surge==='High'?svg('wave','sg'):''}<span>${esc(fmtNum(r.score))}</span>${gridMode==='areas'?`<small>${esc(shortOf(r))}</small>`:''}</button>`:'<div></div>';
+    const tile=(r,label,d)=>r?`<button class="chip${hf(r.score)}" style="background-color:${col(r.score)};color:${ink(r.score)}" data-day="${esc(d)}" data-spot="${esc(r.spot_id)}" aria-label="${esc(r.day)} ${esc(label)}: ${esc(r.spot)}, ${esc(fmtNum(r.score))} out of 5, ${esc(r.surge)} surge">${r.surge==='High'?svg('wave','sg'):''}<span>${esc(fmtNum(r.score))}</span>${gridMode==='areas'?`<small>${esc(shortOf(r))}</small>`:''}</button>`:'<div></div>';
     const head=`<div></div>${allDays.map(d=>`<div class="h">${esc(dName(d))}<br>${esc(dNum(d))}${conf(today,d)==='low'?'<small>rough</small>':''}</div>`).join('')}`;
     let rows='';
     if(gridMode==='all'){
@@ -464,7 +463,8 @@ function render(){
     }
     h+=`<div class="ghead"><h2>Best spot each day</h2><div class="seg" role="group" aria-label="Grid rows"><button type="button" data-grid="areas" aria-pressed="${gridMode==='areas'}">Areas</button><button type="button" data-grid="all" aria-pressed="${gridMode==='all'}">All beaches</button></div></div>
 <div class="gridbox"><div class="grid${gridMode==='all'?' all':''}" style="--n:${allDays.length}" role="table" aria-label="Rating for each day">${head}${rows}</div>
-<details class="info"><summary><i>i</i>What the colors mean</summary><p>The number is expected underwater visibility only (waves and surge are shown separately): 1 Terrible (under 5 ft) · 2 Bad (5-10) · 3 Fair (10-15) · 4 Good (15-25) · 5 Epic (25 ft+). In-between colors are half points (e.g. teal is 3.5). ${svg('wave','').replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px"')} marks high surge. Faded days are 3+ days out, so treat them as rough. Tap a tile to jump to that beach.</p></details></div>
+${allDays.some(d=>conf(today,d)==='low')?'<p class="gnote"><b>Rough</b> days are 3+ days out, so their ratings are a rough guess and may change.</p>':''}
+<details class="info"><summary><i>i</i>What the colors mean</summary><p>The number is expected underwater visibility only (waves and surge are shown separately): 1 Terrible (under 5 ft) · 2 Bad (5-10) · 3 Fair (10-15) · 4 Good (15-25) · 5 Epic (25 ft+). In-between colors are half points (e.g. teal is 3.5). ${svg('wave','').replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px"')} marks high surge. Days marked rough are 3+ days out, so treat those ratings as a rough guess. Tap a tile to jump to that beach.</p></details></div>
 <p class="wip" role="note"><b>Work in progress:</b> visibility is still being calibrated against logged dives and can be off by a band or more. Log your dives to help tune it.</p>`;
   }
 
