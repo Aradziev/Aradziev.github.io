@@ -5,23 +5,30 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>Today</title>
-<meta name="theme-color" content="#1a0f1f">
+<meta name="theme-color" content="#0b1428">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#1a0f1f;--panel:#23152a;--line:#3a2742;--ink:#fff;--soft:#c9bcd3;--dusk:#8f7aa8;--rose:#ff8fa3;--rose2:#ff8fa322}
+:root{color-scheme:dark;--bg:rgba(8,16,34,.55);--panel:rgba(14,24,48,.5);--line:rgba(255,255,255,.13);--ink:#fff;--soft:#dbe3ee;--dusk:#a7b6cf;--rose:#ffb38a;--rose2:#ffb38a33;--deep:#0b1428}
+/* Harbor at first light: phone gets the tall photo, wide screens the 21:9 one (boats sit behind the left column) */
+.bgimg{position:fixed;inset:0;z-index:-1;background:var(--deep) url(bg-phone.webp) center 70%/cover no-repeat}
+.bgimg::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(8,14,30,.12),rgba(8,14,30,.5) 60%,rgba(8,14,30,.7))}
+@media (min-aspect-ratio:4/3){.bgimg{background-image:url(bg-wide.webp);background-position:left center}.bgimg::after{background:linear-gradient(90deg,rgba(8,14,30,.25),rgba(8,14,30,.4) 45%,rgba(8,14,30,.55))}}
+.side{text-shadow:0 1px 14px rgba(4,8,20,.55)}
+.day,.add,.logi,.task,.week .on,.early,.empty,.sched form input{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:12px}
 button:focus-visible,input:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div class="bgimg" aria-hidden="true"></div>
 
 
 <style>
@@ -65,7 +72,7 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .sched form{display:flex;gap:6px}
 .sched input{flex:1;font:16px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:0}
 .sched input:focus{border-color:var(--rose)}
-.sched form button{padding:0 16px;background:var(--rose);color:#1a0f1f;font-weight:600;min-height:44px}
+.sched form button{padding:0 16px;background:var(--rose);color:#0b1428;font-weight:600;min-height:44px}
 .schb{display:flex;gap:4px;margin-top:6px}
 .schb button{padding:10px 10px;color:var(--rose);font-size:13px}
 .schb button:hover{background:var(--panel)}
@@ -105,7 +112,7 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .lane{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:8px}
 .lane i{font-style:normal;font-size:12px;color:var(--dusk)}
 .track{position:relative;height:28px;border-radius:8px;background:var(--bg);overflow:hidden}
-.blk{position:absolute;top:0;bottom:0;border-radius:6px;padding:0 6px;font-size:11px;line-height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border:0;color:#1a0f1f;font-family:inherit;text-align:left}
+.blk{position:absolute;top:0;bottom:0;border-radius:6px;padding:0 6px;font-size:11px;line-height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border:0;color:#0b1428;font-family:inherit;text-align:left}
 .blk.plan{background:color-mix(in srgb,var(--rose) 55%,transparent);color:var(--ink)}
 .blk.shift{background:color-mix(in srgb,var(--dusk) 55%,transparent);color:var(--ink)}
 .blk.act{background:var(--rose)}
@@ -124,7 +131,7 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .slotf{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 8px 10px 50px;font-size:14px;color:var(--soft)}
 .slotf input,.slotf select{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;color-scheme:dark}
 .slotf button{min-height:40px;padding:0 14px;font-size:14px}
-.slotf .sv{background:var(--rose);color:#1a0f1f;font-weight:600}
+.slotf .sv{background:var(--rose);color:#0b1428;font-weight:600}
 .slotf .cl{color:var(--rose)}
 .flash{animation:fl 1.2s ease}
 @keyframes fl{20%{background:var(--line)}}
@@ -133,12 +140,13 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .add input{flex:1;background:none;border:0;outline:0;color:var(--ink);font:16px Inter,sans-serif;padding:12px 0}
 .add input::placeholder{color:var(--dusk)}
 .add .star{width:44px;height:44px}
-.go{height:44px;padding:0 18px;background:var(--rose);color:#1a0f1f;font-weight:600}
+.go{height:44px;padding:0 18px;background:var(--rose);color:#0b1428;font-weight:600}
 .go:disabled{opacity:.4}
 .sec h2{font:500 13px Inter,sans-serif;color:var(--dusk);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
 .sec h2 button{color:var(--rose);font-size:13px;padding:8px 10px}
 ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .task{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 2px;border-radius:14px;animation:in .3s ease}
+.task{background:rgba(14,24,48,.32);margin-bottom:6px}
 .task:hover{background:var(--panel)}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}
 .check{width:44px;height:44px;flex:none;display:grid;place-items:center}
@@ -249,13 +257,13 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 <style>
 .lockb{margin-top:8px;padding:10px 0;color:var(--dusk);font-size:13px;display:block}
 .lockb:hover{color:var(--rose)}
-.gate{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:24px;z-index:20}
+.gate{position:fixed;inset:0;background:rgba(8,14,30,.55);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);display:grid;place-items:center;padding:24px;z-index:20}
 .gate form{width:min(360px,100%);display:grid;gap:14px;text-align:center}
 .gate h2{font:200 56px/1 "Inter Tight",sans-serif;margin:0}
 .gate p{color:var(--soft);margin:0}
 .gate input{font:16px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;outline:0;text-align:center}
 .gate input:focus{border-color:var(--rose)}
-.gate button{height:48px;background:var(--rose);color:#1a0f1f;font-weight:600}
+.gate button{height:48px;background:var(--rose);color:#0b1428;font-weight:600}
 .gate output{min-height:1.5em;color:var(--rose);font-size:14px}
 .app{padding-top:max(28px,env(safe-area-inset-top))}
 </style>
@@ -282,7 +290,7 @@ const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,
 const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
 const d64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8-4.3-4.1 5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-const TICK='<svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="#1a0f1f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const TICK='<svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="#0b1428" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const X='<svg viewBox="0 0 16 16" width="14"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
 /* ---- state, kept on this device too so it opens instantly and works offline ---- */
