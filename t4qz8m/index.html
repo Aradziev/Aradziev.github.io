@@ -116,7 +116,11 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .list{display:grid;gap:22px;align-content:start}
 .day{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px 10px}
 .dayh{display:flex;justify-content:space-between;font-size:13px;color:var(--dusk);margin-bottom:10px}
-.dayh span:first-child{color:var(--ink);font:500 15px Inter,sans-serif}
+.dayr{display:flex;align-items:center;gap:12px}
+.seg{display:inline-flex;background:rgba(6,12,28,.5);border:1px solid var(--line);border-radius:999px;padding:2px}
+.seg button{font-size:12px;padding:4px 10px;border-radius:999px;color:var(--dusk);min-height:28px}
+.seg button[aria-pressed=true]{background:var(--rose);color:#0b1428;font-weight:600}
+.dayh>span:first-child{color:var(--ink);font:500 15px Inter,sans-serif}
 .lanes{position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
 .lanes.scroll{padding-bottom:12px}
 .tl{position:relative;min-width:100%}
@@ -135,6 +139,21 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .blk.shift{background:rgba(167,182,207,.24);color:#fff;box-shadow:inset 3px 0 0 #a7b6cf,0 2px 8px rgba(0,0,0,.25)}
 .blab{position:absolute;display:flex;flex-direction:column;justify-content:center;gap:1px;pointer-events:none;white-space:nowrap;color:var(--ink);text-shadow:0 1px 4px rgba(0,0,0,.6)}
 .blab b{font:600 13px/1.2 Inter,sans-serif}.blab small{font-size:11.5px;line-height:1.2;color:var(--soft);font-variant-numeric:tabular-nums}
+.single .blk.plan,.single .blk.shift{background:var(--rose);color:#141b2b;border-radius:7px;box-shadow:0 0 0 2px #0b1428,inset 0 1px 0 rgba(255,255,255,.35)}
+.single .blk.shift{cursor:pointer}
+.single .blk.tiny b,.single .blk.tiny small{display:none}
+.single .blk.narrow small{display:none}
+.ovl{position:absolute;pointer-events:none;z-index:2;border-radius:4px;
+  background:#ff6b81 repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 5px,transparent 5px 10px);
+  box-shadow:inset 0 0 0 1px rgba(120,10,30,.45);display:grid;place-items:center}
+.ovl span{font:700 11px/1 Inter,sans-serif;color:#3a0610}
+.slab{position:absolute;z-index:3;pointer-events:none;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:0 8px;overflow:hidden;color:#141b2b}
+.slab b{font:600 13px/1.2 Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slab small{font-size:11.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
+.slab.narrow small{display:none}
+.ulab{position:absolute;z-index:3;pointer-events:none;white-space:nowrap;font-size:12px;line-height:16px;color:var(--soft);padding-left:7px;border-left:2px solid var(--rose)}
+.ulab.wk{border-left-color:#a7b6cf}
+.ulab b{color:var(--ink);font-weight:600;margin-right:6px}
 .blk.drag{cursor:grabbing;z-index:3;box-shadow:0 0 0 2px #fff,0 8px 20px rgba(0,0,0,.5)}
 .now{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.6);z-index:2;pointer-events:none}
 .now::before{content:"";position:absolute;top:-4px;left:-4px;width:10px;height:10px;border-radius:50%;background:#fff}
@@ -235,7 +254,7 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 </style>
 <section class="list">
   <section class="day" id="day" aria-label="Day timeline">
-    <div class="dayh"><span>Your day</span><span id="daysum"></span></div>
+    <div class="dayh"><span>Your day</span><span class="dayr"><span id="daysum"></span><span class="seg" role="group" aria-label="Bar layout"><button id="mSingle" aria-pressed="true">Single</button><button id="mRows" aria-pressed="false">Rows</button></span></span></div>
     <div class="lanes" id="lanes">
       <div class="tl" id="tl"><div class="axis" id="ticks"></div><div class="track" id="lplan"></div></div>
     </div>
@@ -391,7 +410,7 @@ function make(){
   return li;
 }
 function fill(li,t,early){
-  li.dataset.id=t.id;li.style.setProperty('--c',colorOf(t));
+  li.dataset.id=t.id;li.style.setProperty('--c',barMode==='single'?'transparent':colorOf(t));
   li.classList.toggle('done',!!t.done&&!ticking.has(t.id));
   const tx=li.querySelector('.text');
   if(document.activeElement!==tx&&tx.textContent!==t.text)tx.textContent=t.text||'';
@@ -432,6 +451,23 @@ function assignColors(tasks){
 }
 const colorOf=t=>t.kind==='shift'?SHIFT_C:colorMap.get(t.id)||PAL[prefIdx(t)];
 const barTitle=t=>t.kind==='shift'?(t.text||'Work').replace(/^Work\s+[^·]*·\s*/,'Work · '):(t.text||'');
+function drawAxis(lo,hi,pxh,X){
+  // hour labels on top, where a scrollbar can't cover them
+  const tk=$('ticks');tk.innerHTML='';const step=pxh>=44?60:120;
+  for(let m=Math.ceil(lo/step)*step;m<=hi;m+=step){
+    const h=Math.floor(m/60)%24,sp=document.createElement('span'),first=m===lo,last=m===hi,ap=first||h===0||h===12;
+    sp.textContent=(h%12||12)+(ap?(h<12?' AM':' PM'):'');sp.style.left=X(m)+'px';
+    sp.className=(first?'first ':'')+(last?'last ':'')+(ap?'ap':'');tk.append(sp);
+  }
+}
+function finishDay(plan,ln,isToday,nowM,X,W,pxh,lo){
+  const key=view+'|'+lo+'|'+W;if(ln.dataset.k!==key){ln.dataset.k=key;ln.scrollLeft=isToday?Math.max(0,X(nowM)-pxh):Math.max(0,plan[0]?X(plan[0].a)-pxh/2:0)}
+  const pm=plan.reduce((a,x)=>a+x.b-x.a,0);
+  $('daysum').textContent=pm?'Planned '+dur(pm*6e4):'';
+  $('dayhint').classList.toggle('hidden',plan.length>0);
+}
+let barMode=ls.get('todo-barmode')||'single';
+function setBarMode(m){barMode=m;ls.set('todo-barmode',m);$('mSingle').setAttribute('aria-pressed',String(m==='single'));$('mRows').setAttribute('aria-pressed',String(m==='rows'));$('lanes').dataset.k='';render()}
 function renderDay(day){
   const sec=$('day');if(!sec)return;
   const tr=$('lplan');if(tr.querySelector('.drag'))return; // don't redraw under a drag
@@ -446,6 +482,42 @@ function renderDay(day){
   $('tl').style.width=W+'px';ln.classList.toggle('scroll',W>avail+1);
   barRange={lo,hi,pxh};
   const X=m=>(m-lo)/60*pxh;
+  $('day').classList.toggle('single',barMode==='single');
+  if(barMode==='single'){
+    // One bar, one color. Where tasks overlap, that stretch is striped red so clashes stand out.
+    const RH=54;tr.style.height=RH+6+'px';tr.style.setProperty('--pxh',pxh+'px');tr.innerHTML='';
+    if(isToday&&nowM>lo){const p=document.createElement('div');p.className='past';p.style.width=Math.min(W,X(nowM))+'px';p.style.bottom='auto';p.style.height=RH+6+'px';tr.append(p)}
+    // where two or more tasks overlap
+    const pts=[...new Set(plan.flatMap(x=>[x.a,x.b]))].sort((p,q)=>p-q),ovs=[];
+    for(let i=0;i<pts.length-1;i++){const p=pts[i],q=pts[i+1],n=plan.filter(x=>x.a<q&&x.b>p).length;
+      if(n>=2){const l=ovs[ovs.length-1];if(l&&l.b===p){l.b=q;l.n=Math.max(l.n,n)}else ovs.push({a:p,b:q,n})}}
+    for(const x of plan){
+      const b=document.createElement('button'),w=Math.max(X(x.b)-X(x.a)-1,6);
+      b.className='blk '+(x.t.kind==='shift'?'shift':'plan');
+      Object.assign(b.style,{left:X(x.a)+'px',width:w+'px',top:'3px',height:RH+'px'});
+      b.title=barTitle(x.t)+' · '+slotText(x.t.slot);b.dataset.id=x.t.id;b.setAttribute('aria-label',b.title);tr.append(b);
+    }
+    for(const o of ovs){const d=document.createElement('div'),w=Math.max(X(o.b)-X(o.a),3);d.className='ovl';
+      Object.assign(d.style,{left:X(o.a)+'px',width:w+'px',top:'3px',height:RH+'px'});
+      if(w>=40){const t=document.createElement('span');t.textContent=w>=78?o.n+' at once':'×'+o.n;d.append(t)}
+      d.title='Overlap '+slotText({s:pad(Math.floor(o.a/60))+':'+pad(o.a%60),m:o.b-o.a})+': '+plan.filter(x=>x.a<o.b&&x.b>o.a).map(x=>barTitle(x.t)).join(', ');tr.append(d)}
+    // names and times sit in a tidy list under the bar, each starting under its own block
+    const cv=renderDay.cv||(renderDay.cv=document.createElement('canvas').getContext('2d'));
+    const tw=(txt,f)=>{cv.font=f;return cv.measureText(txt).width};
+    const under=[...plan].sort((p,q)=>p.a-q.a||q.b-p.b);
+    const urows=[];
+    for(const x of under){
+      const txt=slotText(x.t.slot),w=tw(barTitle(x.t),'600 12px Inter, sans-serif')+tw(txt,'12px Inter, sans-serif')+22,left=X(x.a);
+      let r=urows.findIndex(end=>end<=left);if(r<0){r=urows.length;urows.push(0)}urows[r]=left+w+10;
+      const l=document.createElement('div');l.className='ulab'+(x.t.kind==='shift'?' wk':'');l.dataset.for=x.t.id;
+      Object.assign(l.style,{left:left+'px',top:RH+12+r*20+'px'});
+      const t1=document.createElement('b');t1.textContent=barTitle(x.t);l.append(t1,txt);tr.append(l);
+    }
+    tr.style.height=RH+6+(urows.length?urows.length*20+8:0)+'px';
+    tr.style.backgroundSize=`var(--pxh,72px) ${RH+6}px,calc(var(--pxh,72px)/2) ${RH+6}px`;tr.style.backgroundRepeat='repeat-x';
+    if(isToday&&nowM>=lo&&nowM<=hi){const nw=document.createElement('div');nw.className='now';nw.style.left=X(nowM)+'px';nw.style.bottom='auto';nw.style.height=RH+16+'px';tr.append(nw)}
+    drawAxis(lo,hi,pxh,X);finishDay(plan,ln,isToday,nowM,X,W,pxh,lo);return;
+  }
   // stack overlapping blocks into rows so nothing hides behind anything else
   const cv=renderDay.cv||(renderDay.cv=document.createElement('canvas').getContext('2d'));
   const tw=(txt,f)=>{cv.font=f;return cv.measureText(txt).width};
@@ -456,6 +528,7 @@ function renderDay(day){
     x.endPx=X(x.a)+(x.out?x.w+8+x.lw-12:x.w)+6;
   }
   const rows=[];for(const x of plan){let r=rows.findIndex(end=>end<=X(x.a));if(r<0){r=rows.length;rows.push(0)}rows[r]=x.endPx;x.r=r}
+  tr.style.backgroundSize='';tr.style.backgroundRepeat='';
   const RH=48,n=Math.max(1,rows.length);
   tr.style.height=n*RH+6+'px';tr.style.setProperty('--pxh',pxh+'px');tr.innerHTML='';
   if(isToday&&nowM>lo){const p=document.createElement('div');p.className='past';p.style.width=Math.min(W,X(nowM))+'px';tr.append(p)}
@@ -470,17 +543,8 @@ function renderDay(day){
     else{b.append(t1,t2);tr.append(b)}
   }
   if(isToday&&nowM>=lo&&nowM<=hi){const nw=document.createElement('div');nw.className='now';nw.style.left=X(nowM)+'px';nw.title='Now';tr.append(nw)}
-  // hour labels on top, where a scrollbar can't cover them
-  const tk=$('ticks');tk.innerHTML='';const step=pxh>=44?60:120;
-  for(let m=Math.ceil(lo/step)*step;m<=hi;m+=step){
-    const h=Math.floor(m/60)%24,sp=document.createElement('span'),first=m===lo,last=m===hi,ap=first||h===0||h===12;
-    sp.textContent=(h%12||12)+(ap?(h<12?' AM':' PM'):'');sp.style.left=X(m)+'px';
-    sp.className=(first?'first ':'')+(last?'last ':'')+(ap?'ap':'');tk.append(sp);
-  }
-  const key=view+'|'+lo+'|'+W;if(ln.dataset.k!==key){ln.dataset.k=key;ln.scrollLeft=isToday?Math.max(0,X(nowM)-pxh):Math.max(0,plan[0]?X(plan[0].a)-pxh/2:0)}
-  const pm=plan.reduce((a,x)=>a+x.b-x.a,0);
-  $('daysum').textContent=pm?'Planned '+dur(pm*6e4):'';
-  $('dayhint').classList.toggle('hidden',plan.length>0);
+  drawAxis(lo,hi,pxh,X);
+  finishDay(plan,ln,isToday,nowM,X,W,pxh,lo);
 }
 // Put a task on the bar at the first free gap: from now (rounded up to 15 min) on today, 9 AM on other days.
 function placeOnBar(t){
@@ -502,13 +566,14 @@ function openEst(li,t){
 {
   let d=null;
   $('lplan').addEventListener('pointerdown',e=>{const b=e.target.closest('.blk.plan');if(!b)return;const t=items[b.dataset.id];if(!t?.slot)return;
-    d={b,t,x:e.clientX,a0:toMin(t.slot.s),m:+t.slot.m||30,left0:parseFloat(b.style.left),moved:false,st:toMin(t.slot.s)};b.setPointerCapture(e.pointerId);});
+    const lab=[...$('lplan').querySelectorAll('[data-for]')].find(l=>l.dataset.for===t.id);
+    d={b,t,lab,labOff:lab?parseFloat(lab.style.left)-parseFloat(b.style.left):0,x:e.clientX,a0:toMin(t.slot.s),m:+t.slot.m||30,left0:parseFloat(b.style.left),moved:false,st:toMin(t.slot.s)};b.setPointerCapture(e.pointerId);});
   $('lplan').addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x;if(Math.abs(dx)>4)d.moved=true;if(!d.moved)return;
     d.b.classList.add('drag');const{pxh}=barRange;
     d.st=Math.max(0,Math.min(1440-d.m,Math.round((d.a0+dx/pxh*60)/15)*15));
     d.b.style.left=d.left0+(d.st-d.a0)/60*pxh+'px';
-    const lab=[...$('lplan').querySelectorAll('.blab')].find(l=>l.dataset.for===d.t.id);if(lab)lab.style.left=parseFloat(d.b.style.left)+d.b.offsetWidth+8+'px';
-    const sm=(lab||d.b).querySelector('small');if(sm)sm.textContent=slotText({s:pad(Math.floor(d.st/60))+':'+pad(d.st%60),m:d.m});d.b.title=sm?.textContent||'';
+    const lab=d.lab;if(lab)lab.style.left=parseFloat(d.b.style.left)+d.labOff+'px';
+    const nt=slotText({s:pad(Math.floor(d.st/60))+':'+pad(d.st%60),m:d.m});const sm=(lab||d.b).querySelector('small');if(sm)sm.textContent=nt;else if(lab&&lab.classList.contains('ulab'))lab.lastChild.textContent=nt;d.b.title=sm?.textContent||'';
     // keep the dragged block in view when it nears the edge of a scrolling bar
     const ln=$('lanes'),r=ln.getBoundingClientRect();if(e.clientX>r.right-30)ln.scrollLeft+=12;else if(e.clientX<r.left+30)ln.scrollLeft-=12;});
   const end=e=>{if(!d)return;const x=d;d=null;x.b.classList.remove('drag');
@@ -723,6 +788,8 @@ async function registerSched(){
 $('schf').onsubmit=async e=>{e.preventDefault();const u=$('schurl').value.trim();if(!/^(https|webcal):\/\//i.test(u)){schedLabel('Paste the full link');return}
   change(CFG,{kind:'cfg',url:u,deleted:false});$('schurl').value='';await syncSchedule(true);registerSched()};
 $('schnow').onclick=()=>syncSchedule(true);
+$('mSingle').onclick=()=>setBarMode('single');$('mRows').onclick=()=>setBarMode('rows');
+$('mSingle').setAttribute('aria-pressed',String(barMode==='single'));$('mRows').setAttribute('aria-pressed',String(barMode==='rows'));
 setInterval(()=>{if(K&&$('alertbtn').getAttribute('aria-pressed')==='true')saveAlertKeys()},60e3);
 $('schoff').onclick=()=>{if(!cfg())return;post('/todo/sched/del',{list:K.id}).catch(()=>{});change(CFG,{deleted:true});for(const t of Object.values(items))if(t.kind==='shift'&&!t.deleted&&t.date>=today&&!t.done)change(t.id,{deleted:true,byShift:true});schedLabel('Not connected')};
 
