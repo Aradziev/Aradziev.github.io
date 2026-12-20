@@ -123,13 +123,17 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .blk{position:absolute;border:0;border-radius:8px;padding:0 8px;display:flex;flex-direction:column;justify-content:center;gap:1px;overflow:hidden;text-align:left;font-family:inherit;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}
 .blk b{font:600 13px/1.2 Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .blk small{font-size:11.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;opacity:.85}
-.blk.plan{background:linear-gradient(180deg,#ffc6a6,#f7a77e);color:#2b160a;cursor:grab;touch-action:none}
+.blk.plan{background:linear-gradient(180deg,color-mix(in srgb,var(--c,#f7a77e) 78%,#fff),var(--c,#f7a77e));color:#141b2b;cursor:grab;touch-action:none}
 .blk.shift{background:rgba(167,182,207,.24);color:#fff;box-shadow:inset 3px 0 0 #a7b6cf,0 2px 8px rgba(0,0,0,.25)}
 .blab{position:absolute;display:flex;flex-direction:column;justify-content:center;gap:1px;pointer-events:none;white-space:nowrap;color:var(--ink);text-shadow:0 1px 4px rgba(0,0,0,.6)}
 .blab b{font:600 13px/1.2 Inter,sans-serif}.blab small{font-size:11.5px;line-height:1.2;color:var(--soft);font-variant-numeric:tabular-nums}
 .blk.drag{cursor:grabbing;z-index:3;box-shadow:0 0 0 2px #fff,0 8px 20px rgba(0,0,0,.5)}
 .now{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.6);z-index:2;pointer-events:none}
 .now::before{content:"";position:absolute;top:-4px;left:-4px;width:10px;height:10px;border-radius:50%;background:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:12px;color:var(--dusk)}
+.legend:empty{display:none}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;background:var(--c)}
 .dayhint{margin:8px 0 2px;font-size:13px;color:var(--dusk)}
 .task{flex-wrap:wrap}
 .clk,.onbar{width:36px;height:44px;flex:none;display:grid;place-items:center;color:var(--dusk)}
@@ -158,7 +162,7 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .sec h2 button{color:var(--rose);font-size:13px;padding:8px 10px}
 ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .task{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 2px;border-radius:14px;animation:in .3s ease}
-.task{background:rgba(14,24,48,.32);margin-bottom:6px}
+.task{background:rgba(14,24,48,.32);margin-bottom:6px;box-shadow:inset 3px 0 0 var(--c,transparent)}
 .task:hover{background:var(--panel)}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}
 .check{width:44px;height:44px;flex:none;display:grid;place-items:center}
@@ -231,6 +235,7 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
     <div class="lanes" id="lanes">
       <div class="tl" id="tl"><div class="axis" id="ticks"></div><div class="track" id="lplan"></div></div>
     </div>
+    <div class="legend" id="legend"></div>
     <p class="dayhint" id="dayhint">Tap 🕑 on a task to set how long it takes, then ⇡ to put it on your day. Drag blocks to move them.</p>
   </section>
   <form class="add" id="addf" autocomplete="off">
@@ -383,7 +388,7 @@ function make(){
   return li;
 }
 function fill(li,t,early){
-  li.dataset.id=t.id;
+  li.dataset.id=t.id;li.style.setProperty('--c',cat(t)[1]);
   li.classList.toggle('done',!!t.done&&!ticking.has(t.id));
   const tx=li.querySelector('.text');
   if(document.activeElement!==tx&&tx.textContent!==t.text)tx.textContent=t.text||'';
@@ -407,6 +412,22 @@ const spent=t=>(t.sessions||[]).reduce((s,[a,b])=>s+Math.max(0,b-a),0)+(t.run?Da
 const dur=ms=>{const m=Math.round(ms/60e3);return m<60?m+'m':Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'')};
 const clockDur=ms=>{const s=Math.floor(ms/1e3);return(s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60)};
 let barRange={lo:420,hi:1380};
+// Activity colors: picked from the task's words, so the bar and the list match without any setup.
+const CATS=[
+  ['Projects','#ffb38a',/\b(apps?|code|coding|build|website|site|homepage|write|study|design|budget|research|edit|claude)\b/i],
+  ['Chores','#7fd1c7',/\b(clean|vacuum|laundry|dish(es)?|trash|tidy|mop|sweep|organi[sz]e|wash|fold|chores?|bathroom|kitchen|yard|garden|water plants)\b/i],
+  ['Fitness','#ff7a88',/\b(work ?out|gym|run|jog|bench|lift|swim|dive|surf|spear|hike|bike|yoga|stretch|walk|apnea|kayak|training)\b/i],
+  ['Food','#f5c56b',/\b(eat|cook|meal|lunch|dinner|breakfast|groceries|grocery|snack|crock ?pot|prep)\b/i],
+  ['Errands','#b9a6f2',/\b(buy|shop|store|pick ?up|drop ?off|post office|bank|car|gas|return|appointment|pharmacy|errands?)\b/i],
+  ['People','#8cc3ff',/\b(call|text|email|mom|dad|friend|meet|date|visit|party|reply|message)\b/i],
+  ['Rest','#a8dba0',/\b(nap|sleep|rest|relax|meditate|shower|bath|read a book|movie|game)\b/i],
+];
+const PAL=CATS.map(c=>c[1]);
+function cat(t){
+  if(t.kind==='shift')return['Work','#a7b6cf'];
+  const tx=t.text||'';for(const c of CATS)if(c[2].test(tx))return[c[0],c[1]];
+  let h=0;for(const ch of tx.toLowerCase())h=(h*31+ch.charCodeAt(0))>>>0;return['Other',PAL[h%PAL.length]];
+}
 const barTitle=t=>t.kind==='shift'?(t.text||'Work').replace(/^Work\s+[^·]*·\s*/,'Work · '):(t.text||'');
 function renderDay(day){
   const sec=$('day');if(!sec)return;
@@ -437,7 +458,7 @@ function renderDay(day){
   if(isToday&&nowM>lo){const p=document.createElement('div');p.className='past';p.style.width=Math.min(W,X(nowM))+'px';tr.append(p)}
   for(const x of plan){
     const b=document.createElement('button'),w=x.w;
-    b.className='blk '+(x.t.kind==='shift'?'shift':'plan')+(x.out?' mini':'');
+    b.className='blk '+(x.t.kind==='shift'?'shift':'plan')+(x.out?' mini':'');if(x.t.kind!=='shift')b.style.setProperty('--c',cat(x.t)[1]);
     Object.assign(b.style,{left:X(x.a)+1+'px',width:w+'px',top:3+x.r*RH+'px',height:RH-6+'px'});
     const t1=document.createElement('b'),t2=document.createElement('small');t1.textContent=barTitle(x.t);t2.textContent=slotText(x.t.slot);
     b.title=barTitle(x.t)+' · '+slotText(x.t.slot);b.dataset.id=x.t.id;b.setAttribute('aria-label',b.title);
@@ -457,6 +478,8 @@ function renderDay(day){
   const pm=plan.reduce((a,x)=>a+x.b-x.a,0);
   $('daysum').textContent=pm?'Planned '+dur(pm*6e4):'';
   $('dayhint').classList.toggle('hidden',plan.length>0);
+  const lg=$('legend'),seen=new Map();for(const x of plan){const[c,col]=cat(x.t);if(!seen.has(c))seen.set(c,col)}
+  lg.innerHTML='';for(const[c,col]of seen){const sp=document.createElement('span'),i=document.createElement('i');i.style.setProperty('--c',col);sp.append(i,c);lg.append(sp)}
 }
 // Put a task on the bar at the first free gap: from now (rounded up to 15 min) on today, 9 AM on other days.
 function placeOnBar(t){
