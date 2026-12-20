@@ -2,115 +2,193 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chicken marinara recipe card</title>
-<meta name="claude:search" content="A simple one-page recipe card for slow cooker chicken marinara with ground chicken, jarred marinara, shredded carrots and cream cheese. Lists ingredients, tools, steps, how to freeze and defrost portions, and how to heat a meal with pasta and parmesan, with photos of the finished dish, ingredients, tools and meal prep containers on a tomato-red and white page. A crockpot recipe card for meal prep.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crockpot Chicken Marinara</title>
+<meta name="description" content="Slow cooker chicken marinara for meal prep: ground chicken, marinara, shredded carrots and cream cheese, 7 hours on low, portioned and frozen. Ingredients, tools, steps, food safety, reheating and per-meal calories and protein.">
+<meta name="theme-color" content="#9b1c11">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.webp" type="image/webp">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1312);--ink:light-dark(#221816,#f3e9e5);--soft:light-dark(#6e5d58,#bfaea8);--panel:light-dark(#fbf4f1,#241a18);--red:#9b1c11}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1312);--ink:light-dark(#221816,#f3e9e5);--soft:light-dark(#6e5d58,#bfaea8);--panel:light-dark(#fbf4f1,#241a18);--line:light-dark(#eadedb,#3a2c29);--red:#9b1c11;--accent:light-dark(#9b1c11,#ff9b85)}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
 h2{font-size:clamp(28px,4vw,38px);margin-bottom:14px}
 .band{padding:clamp(32px,5vw,64px) max(5vw,16px)}
 .wrap{max-width:980px;margin:0 auto}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<style>
-.hero{background:radial-gradient(120% 90% at 75% 40%,#b5271a,var(--red) 45%,#7a130b);color:#fff5f0}
+.hero{background:radial-gradient(120% 90% at 75% 40%,#b5271a,var(--red) 45%,#7a130b);color:#fff5f0;padding-top:max(16px,env(safe-area-inset-top))}
+.home{display:inline-block;color:#ffd9cc;text-decoration:none;font-size:15px;margin-bottom:18px}
+.home:hover{color:#fff}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(16px,4vw,48px);align-items:center}
 .hero h1{font-size:clamp(40px,6vw,60px)}
 .hero p{color:#ffe3d9;font-size:18px;margin:16px 0 0;max-width:38ch}
 .hero .meta{margin-top:20px;font-weight:600;color:#fff}
 .hero img{width:100%;height:auto;display:block;border-radius:18px;box-shadow:0 24px 50px rgba(40,0,0,.45)}
 @media(max-width:720px){.hero .wrap{grid-template-columns:1fr}.hero .art{order:-1;max-width:480px;margin:0 auto;width:100%}}
-</style>
-<header class="band hero"><div class="wrap">
-<div><h1>Crockpot chicken marinara</h1>
-<p>Ground chicken, marinara and shredded carrots cooked low all day, then finished with melted cream cheese. Great for meal prep.</p>
-<div class="meta">7 hours on low · 15 min hands-on · makes 6 to 10 meals</div></div>
-<div class="art"><img src="img/crockpot.webp" alt="Slow cooker full of creamy chicken marinara with shredded carrots, wooden spoon on the rim" width="1248" height="832"></div>
-</div></header>
-
-<style>
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:clamp(24px,4vw,48px)}
 .ph{width:100%;height:auto;display:block;border-radius:16px;margin-bottom:22px}
+.scale{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 10px;font-size:15px;color:var(--soft)}
+.scale button,.seg button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:5px 12px;font-size:14px}
+.scale button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 ul.list{list-style:none;margin:0;padding:0}
-ul.list li{display:flex;gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid light-dark(#eadedb,#3a2c29)}
-ul.list b{flex:none;width:6.2em;font:400 22px/1.1 "DM Serif Display",Georgia,serif;color:light-dark(var(--red),#ff9b85)}
-ul.list span small{display:block;color:var(--soft);font-size:15px}
-</style>
-<section class="band"><div class="wrap two">
-<div><img class="ph" src="img/ingredients.webp" alt="Raw ground chicken, two jars of marinara, carrots and shredded carrot, and two blocks of cream cheese on a wooden counter" width="1248" height="832"><h2>Ingredients</h2><ul class="list">
-<li><b>4 lb</b><span>ground organic chicken</span></li>
-<li><b>2 jars</b><span>Rao's marinara<small>24 oz each</small></span></li>
-<li><b>400 g</b><span>carrots, shredded<small>about 4 to 5 medium</small></span></li>
-<li><b>1–2</b><span>blocks cream cheese<small>standard 8 oz blocks, cubed. 1 for lighter, 2 for creamier</small></span></li>
-</ul></div>
-<div><img class="ph" src="img/tools3.webp" alt="A wire potato masher next to a white rotary grater fully enclosed in plastic, on a suction base, with a bowl of shredded carrot" width="1248" height="832"><h2>Tools</h2><ul class="list">
-<li><b>Crockpot</b><span>6 quart or bigger</span></li>
-<li><b>Containers</b><span>6 to 10 freezer-safe meal prep containers</span></li>
-<li><b>Grater</b><span>rotary hand-crank grater with the drum enclosed in plastic and a suction base that locks to the counter (like the Geedel)<small>Skip the handheld kind you squeeze while cranking. Those can shed bits of plastic.</small></span></li>
-<li><b>Masher</b><span>wire potato masher, for mixing everything together and breaking up the chicken</span></li>
-</ul></div>
-</div></section>
-
-
-
-<style>
+ul.list li{display:flex;gap:14px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}
+ul.list li label{display:flex;gap:14px;align-items:baseline;flex:1;cursor:pointer}
+ul.list input{width:20px;height:20px;accent-color:var(--red);flex:none;transform:translateY(3px)}
+ul.list li.got span{text-decoration:line-through;color:var(--soft)}
+ul.list b{flex:none;width:6.6em;font:400 22px/1.1 "DM Serif Display",Georgia,serif;color:var(--accent)}
+ul.list small{display:block;color:var(--soft);font-size:15px}
+.clr{margin-top:10px;border:0;background:none;color:var(--soft);text-decoration:underline;font-size:14px;padding:6px 0}
 ol.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:18px}
 ol.steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px}
 ol.steps li::before{content:counter(s);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff;font:400 22px/1 "DM Serif Display",Georgia,serif}
 ol.steps h3{margin:6px 0 2px;font-size:18px}
 ol.steps p{margin:0;color:var(--soft)}
-</style>
-<section class="band"><div class="wrap">
-<h2>Steps</h2>
-<ol class="steps">
-<li><div><h3>Shred the carrots</h3><p>Run the carrots through the rotary grater. No need to peel them.</p></div></li>
-<li><div><h3>Pour in the sauce</h3><p>Empty both jars of marinara into the crockpot first.</p></div></li>
-<li><div><h3>Add the chicken and carrots, then mash</h3><p>Add the raw ground chicken and the shredded carrots. Use the wire potato masher to mix it all together, breaking the chicken into small crumbles as you go.</p></div></li>
-<li><div><h3>Cook on low for 7 hours</h3><p>If you're home, give it another mash and stir after about 2 hours to keep the chicken crumbly.</p></div></li>
-<li><div><h3>Melt in the cream cheese</h3><p>Stir in the cubed cream cheese, cover for about 20 minutes, then work it through with the masher until smooth.</p></div></li>
-<li><div><h3>Portion and freeze</h3><p>Divide it into 6 to 10 containers. Keep one in the fridge and freeze the rest.</p></div></li>
-</ol></div></section>
-
-<style>
+.safe{margin-top:26px;border-left:4px solid var(--red);background:var(--panel);border-radius:0 14px 14px 0;padding:16px 18px}
+.safe h3{margin:0 0 6px;font-size:18px}
+.safe ul{margin:0;padding-left:20px;color:var(--soft)}
+.safe li{margin:4px 0}
+.safe b{color:var(--ink)}
 .note{background:var(--red);color:#ffe3d9}
 .note .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}
 .note h3{font:400 24px/1.1 "DM Serif Display",Georgia,serif;color:#fff;margin:0 0 6px}
 .note p{margin:0}
 .note .wide{grid-column:1/-1;margin:0 0 4px}
-</style>
-<section class="band note"><div class="wrap"><img class="ph wide" src="img/mealprep2.webp" alt="Chicken marinara portioned into glass meal prep containers" width="1248" height="832">
-<div><h3>Defrosting</h3><p>The day before you want one, move a container from the freezer to the fridge. It thaws in about 24 hours.</p></div>
-<div><h3>Storing it</h3><p>A thawed or fresh container keeps 3 to 4 days in the fridge. Frozen ones are best within about 3 months.</p></div>
-</div></section>
-<style>
 .daily{background:var(--panel)}
 .daily .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:start}
-.daily .lede{color:var(--soft);margin:0 0 20px}
-@media(max-width:760px){.daily .wrap{grid-template-columns:1fr}.daily .ph{position:static}}
+.daily .lede{color:var(--soft);margin:0 0 16px}
+.seg{display:flex;gap:6px;margin:0 0 18px}
+@media(max-width:760px){.daily .wrap{grid-template-columns:1fr}}
+.macros{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+@media(max-width:560px){.macros{grid-template-columns:1fr 1fr}}
+.macros div{border:1px solid var(--line);border-radius:14px;padding:12px}
+.macros b{display:block;font:400 30px/1 "DM Serif Display",Georgia,serif;color:var(--accent)}
+.macros small{color:var(--soft);font-size:14px}
+.opts{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;font-size:15px;color:var(--soft)}
+.opts .seg{margin:0}
+.fine{font-size:14px;color:var(--soft);margin-top:10px}
 </style>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+<div><a class="home" href="../">← aradziev</a><h1>Crockpot chicken marinara</h1>
+<p>Ground chicken, marinara and shredded carrots cooked low all day, then finished with melted cream cheese. Great for meal prep.</p>
+<div class="meta">7 hours on low · 15 min hands-on · makes 6 to 10 meals</div></div>
+<div class="art"><img src="img/crockpot.webp" alt="Slow cooker full of creamy chicken marinara with shredded carrots, wooden spoon on the rim" width="1248" height="832"></div>
+</div></header>
+
+<section class="band"><div class="wrap two">
+<div><img class="ph" src="img/ingredients.webp" alt="Raw ground chicken, two jars of marinara, carrots and shredded carrot, and two blocks of cream cheese on a wooden counter" width="1248" height="832"><h2>Ingredients</h2>
+<div class="scale" role="group" aria-label="Batch size">Batch: <button type="button" data-k="0.5">½×</button><button type="button" data-k="1">1×</button><button type="button" data-k="1.5">1½×</button><button type="button" data-k="2">2×</button></div>
+<ul class="list" id="ing"></ul>
+<button type="button" class="clr" id="clr">Clear checkmarks</button>
+</div>
+<div><img class="ph" src="img/tools3.webp" alt="A wire potato masher next to a white rotary grater fully enclosed in plastic, on a suction base, with a bowl of shredded carrot" width="1248" height="832"><h2>Tools</h2><ul class="list">
+<li><b>Crockpot</b><span>6 quart or bigger<small id="potNote">A double batch needs about 8 quarts.</small></span></li>
+<li><b>Containers</b><span>6 to 10 freezer-safe meal prep containers</span></li>
+<li><b>Grater</b><span>rotary hand-crank grater with the drum enclosed in plastic and a suction base that locks to the counter (like the Geedel)<small>Skip the handheld kind you squeeze while cranking. Those can shed bits of plastic.</small></span></li>
+<li><b>Masher</b><span>wire potato masher, for mixing everything together and breaking up the chicken</span></li>
+<li><b>Thermometer</b><span>instant-read meat thermometer<small>The only sure way to know ground chicken is done.</small></span></li>
+</ul></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Steps</h2>
+<ol class="steps">
+<li><div><h3>Shred the carrots</h3><p>Run the carrots through the rotary grater. No need to peel them.</p></div></li>
+<li><div><h3>Pour in the sauce</h3><p>Empty the marinara into the crockpot first.</p></div></li>
+<li><div><h3>Add the chicken and carrots, then mash</h3><p>Add the raw ground chicken (thawed, never frozen) and the shredded carrots. Use the wire potato masher to mix it all together, breaking the chicken into small crumbles as you go. Wash the masher in hot soapy water before you use it again.</p></div></li>
+<li><div><h3>Cook on low for 7 hours</h3><p>If you're home, give it another mash and stir after about 2 hours to keep the chicken crumbly. Before the cream cheese goes in, check the thickest clump of chicken reads at least 165°F.</p></div></li>
+<li><div><h3>Melt in the cream cheese</h3><p>Stir in the cubed cream cheese, cover for about 20 minutes, then work it through with the masher until smooth.</p></div></li>
+<li><div><h3>Portion and freeze</h3><p>Divide it into 6 to 10 containers. Let them cool uncovered for a few minutes, then lid them and get them into the fridge or freezer within 2 hours of turning the crockpot off. Keep one in the fridge and freeze the rest.</p></div></li>
+</ol>
+<div class="safe"><h3>Food safety</h3><ul>
+<li><b>Start with thawed chicken.</b> Frozen meat in a slow cooker stays in the unsafe temperature range too long.</li>
+<li><b>Done means 165°F</b> in the middle of the chicken, checked with a thermometer.</li>
+<li><b>Cool fast:</b> into the fridge or freezer within 2 hours. Shallow containers cool quicker than one big pot.</li>
+<li><b>Reheat to steaming hot (165°F)</b>, and only reheat each container once. Don't reheat in the crockpot; it warms too slowly.</li>
+</ul></div>
+</div></section>
+
+<section class="band note"><div class="wrap"><img class="ph wide" src="img/mealprep2.webp" alt="Chicken marinara portioned into glass meal prep containers" width="1248" height="832">
+<div><h3>Defrosting</h3><p>The day before you want one, move a container from the freezer to the fridge. It thaws in about 24 hours. Forgot? Use the microwave's defrost setting, then heat it right away.</p></div>
+<div><h3>Storing it</h3><p>A thawed or fresh container keeps 3 to 4 days in the fridge. Frozen ones are best within about 3 months.</p></div>
+</div></section>
+
 <section class="band daily"><div class="wrap">
 <div><h2>Heating up a meal</h2>
 <p class="lede">For each day you eat it. Use the container you thawed in the fridge.</p>
-<ol class="steps">
-<li><div><h3>Boil water</h3><p>Set a pot of water on the stove and wait for it to boil.</p></div></li>
-<li><div><h3>Add the pasta</h3><p>Put in 50 g of pasta noodles. Check the package directions for how long to cook them.</p></div></li>
-<li><div><h3>Shred the parmesan</h3><p>While the pasta cooks, shred 30 to 60 g of parmesan.</p></div></li>
-<li><div><h3>Drain the pasta</h3><p>Pour the pasta into a strainer.</p></div></li>
-<li><div><h3>Heat up the sauce</h3><p>Warm one container of the marinara until it's hot all the way through.</p></div></li>
-<li><div><h3>Mix and top</h3><p>Mix the sauce and pasta together, then put the parmesan on top.</p></div></li>
-<li><div><h3>Ready to eat</h3><p>Enjoy.</p></div></li>
+<div class="seg" role="group" aria-label="How to heat"><button type="button" data-h="stove" aria-pressed="true">With pasta on the stove</button><button type="button" data-h="micro" aria-pressed="false">Microwave only</button></div>
+<ol class="steps" id="stove">
+<li><div><h3>Boil salted water</h3><p>Set a pot of water on the stove with a good pinch of salt and wait for it to boil.</p></div></li>
+<li><div><h3>Add the pasta</h3><p>Put in 50 g of pasta noodles (about ½ cup of short pasta). Check the package for how long to cook them.</p></div></li>
+<li><div><h3>Shred the parmesan</h3><p>While the pasta cooks, shred 30 to 60 g of parmesan (about ⅓ to ⅔ cup).</p></div></li>
+<li><div><h3>Heat the sauce</h3><p>Warm one container of the marinara in a pan or the microwave until it's steaming hot all the way through.</p></div></li>
+<li><div><h3>Drain, mix and top</h3><p>Drain the pasta, mix it with the sauce, then put the parmesan on top.</p></div></li>
+</ol>
+<ol class="steps" id="micro" hidden>
+<li><div><h3>Loosen the lid</h3><p>Prop the lid on the container (or cover with a paper towel) so steam can escape. Glass only; don't microwave plastic lids.</p></div></li>
+<li><div><h3>Heat 2 minutes, stir</h3><p>Microwave on high for 2 minutes, then stir so the middle gets heat too.</p></div></li>
+<li><div><h3>Heat 1 to 2 minutes more</h3><p>Until it's steaming hot all the way through. Let it sit a minute.</p></div></li>
+<li><div><h3>Top and eat</h3><p>Shred parmesan on top. Good over rice, microwaved pasta, or on its own.</p></div></li>
 </ol></div>
 <img class="ph" src="img/bowl.webp" alt="A bowl of pasta with chicken marinara topped with shredded parmesan" width="1248" height="832">
 </div></section>
 
+<section class="band"><div class="wrap">
+<h2>Per meal</h2>
+<div class="opts">
+  <span>Meals from a 1× batch</span><div class="seg" role="group" aria-label="Meals per batch" id="mealsSeg"><button type="button" data-m="6">6</button><button type="button" data-m="8">8</button><button type="button" data-m="10">10</button></div>
+  <span>Cream cheese</span><div class="seg" role="group" aria-label="Cream cheese blocks" id="ccSeg"><button type="button" data-c="1">1 block</button><button type="button" data-c="2">2 blocks</button></div>
+  <span>With</span><div class="seg" role="group" aria-label="Sides" id="sideSeg"><button type="button" data-s="sauce">Sauce only</button><button type="button" data-s="full">50 g pasta + 45 g parm</button></div>
+</div>
+<div class="macros" id="macros"></div>
+<p class="fine">Estimates from typical label values: ground chicken 160 kcal and 21 g protein per 4 oz, Rao's marinara 100 kcal per ½ cup, regular cream cheese 100 kcal per oz, dry pasta 360 kcal per 100 g, parmesan 390 kcal per 100 g. Your brands will differ a little.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const frac=x=>{const w=Math.floor(x+1e-9),r=x-w;const f=Math.abs(r-.5)<.01?'½':Math.abs(r-.25)<.01?'¼':Math.abs(r-.75)<.01?'¾':'';return (w||!f?String(w):'')+f};
+let k=store.get('mar-k',1),got=store.get('mar-got',{});
+const ING=[
+ {id:'chicken',amt:x=>`${frac(4*x)} lb`,txt:'ground organic chicken',sm:x=>`about ${(1.81*x).toFixed(1)} kg · thawed in the fridge`},
+ {id:'sauce',amt:x=>`${frac(2*x)} jar${2*x>1?'s':''}`,txt:"Rao's marinara",sm:x=>`24 oz each (${frac(2*x)} × 680 g)`},
+ {id:'carrot',amt:x=>`${Math.round(400*x)} g`,txt:'carrots, shredded',sm:x=>`about ${frac(Math.round(4.5*x*2)/2)} medium · ${frac(Math.round(3*x*2)/2)} cups shredded`},
+ {id:'cc',amt:x=>`${frac(x)}–${frac(2*x)}`,txt:'blocks cream cheese',sm:()=>'standard 8 oz blocks, cubed. Fewer for lighter, more for creamier'},
+];
+function renderIng(){
+  $('ing').innerHTML=ING.map(i=>`<li class="${got[i.id]?'got':''}"><label><input type="checkbox" data-i="${i.id}"${got[i.id]?' checked':''} aria-label="Got ${i.txt}"><b>${i.amt(k)}</b><span>${i.txt}<small>${i.sm(k)}</small></span></label></li>`).join('');
+  document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.k===k)));
+  $('potNote').hidden=k<2;
+}
+document.querySelector('.scale').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;k=+b.dataset.k;store.set('mar-k',k);renderIng()};
+$('ing').onchange=e=>{const i=e.target.dataset.i;if(!i)return;got[i]=e.target.checked;store.set('mar-got',got);renderIng()};
+$('clr').onclick=()=>{got={};store.set('mar-got',got);renderIng()};
+document.querySelector('.daily .seg').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;document.querySelectorAll('[data-h]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('stove').hidden=b.dataset.h!=='stove';$('micro').hidden=b.dataset.h!=='micro'};
+// per-meal nutrition (whole batch at 1×, then divided)
+let meals=store.get('mar-meals',8),cc=store.get('mar-cc',1),side=store.get('mar-side','full');
+function renderMac(){
+  const t={kcal:2560+1080+164+800*cc,p:336+22+4+16*cc,f:128+76+80*cc,c:66+38+12*cc};
+  const add=side==='full'?{kcal:180+176,p:6.5+16,f:0.8+11.6,c:37+1.5}:{kcal:0,p:0,f:0,c:0};
+  const per=x=>Math.round(t[x]/meals+add[x]);
+  $('macros').innerHTML=`<div><b>${per('kcal')}</b><small>calories</small></div><div><b>${per('p')} g</b><small>protein</small></div><div><b>${per('f')} g</b><small>fat</small></div><div><b>${per('c')} g</b><small>carbs</small></div>`;
+  document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.m===meals)));
+  document.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.c===cc)));
+  document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===side)));
+}
+$('mealsSeg').onclick=e=>{const b=e.target.closest('[data-m]');if(b){meals=+b.dataset.m;store.set('mar-meals',meals);renderMac()}};
+$('ccSeg').onclick=e=>{const b=e.target.closest('[data-c]');if(b){cc=+b.dataset.c;store.set('mar-cc',cc);renderMac()}};
+$('sideSeg').onclick=e=>{const b=e.target.closest('[data-s]');if(b){side=b.dataset.s;store.set('mar-side',side);renderMac()}};
+renderIng();renderMac();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
 </body>
 </html>
