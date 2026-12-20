@@ -67,7 +67,7 @@ if (cmd === 'log') {
   const r = await logEntries(JSON.parse((await import('node:fs')).readFileSync(a, 'utf8')));
   console.log('logged', r.length, 'entries');
 } else if (cmd === 'list') {
-  const items = Object.values(await all()).filter(t => !t.deleted && (!a || t.date === a))
+  const items = Object.values(await all()).filter(t => !t.deleted && t.kind !== 'cfg' && (!a || t.date === a))
     .sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : (y.star ? 1 : 0) - (x.star ? 1 : 0) || x.order - y.order);
   for (const t of items) console.log(t.kind === 'log' ? `${t.date}  [log] ${t.title}: ${(t.notes || []).join(' | ')}   (${t.id})` : `${t.date}  ${t.done ? '[x]' : '[ ]'}${t.star ? ' *' : '  '} ${t.text}   (${t.id})`);
   if (!items.length) console.log('(empty)');

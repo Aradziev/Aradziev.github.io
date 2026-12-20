@@ -14,7 +14,7 @@ One small backend for the site's apps. Free Cloudflare plan covers it.
 | `POST /push/cancel` `{subscription}` | app | Cancel it. |
 | `POST /sync/push` `{id, app, data}` | app | Store an app's backup. The phone encrypts it with its sync key first, so only ciphertext is stored. |
 | `POST /sync/pull` `{id, app}` | app | Read the backup back (only a phone with the key can decrypt it). |
-| `POST /todo/pull` `{list, since}` · `POST /todo/push` `{list, rows}` | app | Private daily to-do list. Each task is encrypted on the device with a key from your private code; the server stores only ciphertext. |
+| `POST /todo/pull` `{list, since}` · `POST /todo/push` `{list, rows}` · `POST /todo/ics` `{list, url}` | app | Private daily to-do list. Each task is encrypted on the device with a key from your private code; the server stores only ciphertext. `/todo/ics` fetches your Restaurant365 calendar link so the app can add shifts (nothing stored). |
 | `GET /tiles/<path>` | anyone | Depth-map tiles from R2 (off until R2 is turned on). |
 
 Owner = header `Authorization: Bearer <OWNER_CODE>`.

@@ -57,6 +57,18 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .week u s{display:block;height:100%;background:var(--rose)}
 .install{margin-top:28px;padding:12px 16px;border:1px solid var(--line);color:var(--soft);font-size:14px;display:none}
 .install:hover{border-color:var(--rose);color:var(--ink)}
+.sched{margin-top:20px;border-top:1px solid var(--line);padding-top:14px;color:var(--soft);font-size:14px}
+.sched summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;color:var(--ink);font-size:15px}
+.sched summary::-webkit-details-marker{display:none}
+.sched summary span{color:var(--dusk);font-size:13px}
+.sched p{margin:4px 0 12px;color:var(--dusk)}
+.sched form{display:flex;gap:6px}
+.sched input{flex:1;font:16px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:0}
+.sched input:focus{border-color:var(--rose)}
+.sched form button{padding:0 16px;background:var(--rose);color:#1a0f1f;font-weight:600;min-height:44px}
+.schb{display:flex;gap:4px;margin-top:6px}
+.schb button{padding:10px 10px;color:var(--rose);font-size:13px}
+.schb button:hover{background:var(--panel)}
 </style>
 <main class="app">
 <section class="side">
@@ -76,6 +88,12 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
   </div>
   <nav class="week" id="week" aria-label="This week"></nav>
   <button class="install" id="install">Install app</button>
+  <details class="sched" id="sched">
+    <summary>Work schedule <span id="schs">Not connected</span></summary>
+    <p>In the Restaurant365 app: More › My schedule › Create › Connect calendar › Copy calendar link. Paste it here and your shifts are added to each day automatically.</p>
+    <form id="schf" autocomplete="off"><input id="schurl" type="url" inputmode="url" placeholder="Paste calendar link" aria-label="Calendar link"><button>Save</button></form>
+    <div class="schb"><button type="button" id="schnow">Sync now</button><button type="button" id="schoff">Disconnect</button></div>
+  </details>
 </section>
 
 <style>
@@ -210,7 +228,7 @@ let items={},dirty=new Set(),seq=0,K=null,online=false;
 try{items=JSON.parse(ls.get('todo-items')||'{}')||{};dirty=new Set(JSON.parse(ls.get('todo-dirty')||'[]'));seq=+ls.get('todo-seq')||0}catch{items={}}
 let today=ymd(new Date()),view=today,newStar=false,ticking=new Set();
 const save=()=>{ls.set('todo-items',JSON.stringify(items));ls.set('todo-dirty',JSON.stringify([...dirty]));ls.set('todo-seq',String(seq))};
-const live=()=>Object.values(items).filter(t=>!t.deleted);
+const live=()=>Object.values(items).filter(t=>!t.deleted&&t.kind!=='cfg');
 
 /* ---- keys: everything is derived from your private code, which never leaves the device ---- */
 async function derive(code){
@@ -283,6 +301,7 @@ function fill(li,t,early){
   const meta=[];
   if(early)meta.push('from '+parse(t.date).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}));
   if(t.by==='claude')meta.push('added by Claude');
+  if(t.by==='schedule')meta.push('from your schedule');
   li.querySelector('.meta').textContent=meta.join(' · ');
   const st=li.querySelector('.star');st.classList.toggle('on',!!t.star);st.setAttribute('aria-pressed',!!t.star);
   li.querySelector('.move').classList.toggle('hidden',!early);
@@ -403,6 +422,55 @@ $('donetog').onclick=()=>{const c=$('donesec').classList.toggle('closed');$('don
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!document.activeElement.isContentEditable){e.preventDefault();$('new').focus()}});
 setInterval(()=>{const n=ymd(new Date());if(n!==today){if(view===today)view=n;today=n;render()}},30000);
 
+/* ---- work schedule: Restaurant365 calendar link -> one task per shift ---- */
+const CFG='cfg-schedule';
+const cfg=()=>{const c=items[CFG];return c&&!c.deleted?c:null};
+function schedLabel(txt){$('schs').textContent=txt}
+function parseICS(txt){
+  const lines=txt.replace(/\r?\n[ \t]/g,'').split(/\r?\n/),evs=[];let e=null;
+  for(const l of lines){
+    if(l==='BEGIN:VEVENT')e={};
+    else if(l==='END:VEVENT'){if(e)evs.push(e);e=null}
+    else if(e){const i=l.indexOf(':');if(i<0)continue;const k=l.slice(0,i),v=l.slice(i+1);const name=k.split(';')[0];e[name]={v,p:k};}
+  }
+  const un=s=>s.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').trim();
+  const when=f=>{if(!f)return null;const m=f.v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?/);if(!m)return null;
+    if(!m[4])return{d:new Date(+m[1],m[2]-1,+m[3]),allDay:true};
+    return{d:m[7]?new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6])):new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]),allDay:false}};
+  return evs.filter(e=>e.UID&&e.DTSTART&&!/CANCELLED/i.test(e.STATUS?.v||'')).map(e=>({uid:e.UID.v,start:when(e.DTSTART),end:when(e.DTEND),summary:un(e.SUMMARY?.v||''),loc:un(e.LOCATION?.v||'')})).filter(e=>e.start);
+}
+const tm=d=>d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}).replace(':00','');
+async function hid(s){return'r'+b64u(await crypto.subtle.digest('SHA-256',enc.encode('shift:'+s))).replace(/[^A-Za-z0-9]/g,'').slice(0,18)}
+let schedBusy=false;
+async function syncSchedule(force){
+  const c=cfg();if(!c){schedLabel('Not connected');return}
+  if(schedBusy)return;
+  if(!force&&Date.now()-(+ls.get('todo-sched-at')||0)<20*60e3){schedLabel('Connected');return}
+  schedBusy=true;schedLabel('Syncing…');
+  try{
+    const r=await post('/todo/ics',{list:K.id,url:c.url});
+    const evs=parseICS(r.ics),from=shift(today,-1),seen=new Set();
+    for(const e of evs){
+      const date=ymd(e.start.d);if(date<from)continue;
+      const id=await hid(e.uid);seen.add(id);
+      const extra=e.summary&&!/^(shift|work)$/i.test(e.summary)?' · '+e.summary:'';
+      const text=e.start.allDay?'Work'+extra:`Work ${tm(e.start.d)}${e.end&&!e.end.allDay?' – '+tm(e.end.d):''}${extra}`;
+      const cur=items[id],base={auto:text,date,kind:'shift',byShift:false,deleted:false,order:e.start.d.getTime(),by:'schedule'};
+      if(!cur||cur.deleted&&cur.byShift)change(id,{...base,text,done:false,star:false,createdAt:Date.now()});
+      else if(cur.deleted)continue; // you deleted this shift yourself: leave it gone
+      else if(cur.auto!==text||cur.date!==date)change(id,{...base,text:cur.text===cur.auto?text:cur.text});
+    }
+    for(const t of Object.values(items))if(t.kind==='shift'&&!t.deleted&&t.date>=today&&!seen.has(t.id))change(t.id,{deleted:true,byShift:true});
+    ls.set('todo-sched-at',String(Date.now()));
+    schedLabel('Synced '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}));
+  }catch(e){schedLabel('Couldn’t read the link')}
+  schedBusy=false;
+}
+$('schf').onsubmit=e=>{e.preventDefault();const u=$('schurl').value.trim();if(!/^(https|webcal):\/\//i.test(u)){schedLabel('Paste the full link');return}
+  change(CFG,{kind:'cfg',url:u,deleted:false});$('schurl').value='';syncSchedule(true)};
+$('schnow').onclick=()=>syncSchedule(true);
+$('schoff').onclick=()=>{if(!cfg())return;change(CFG,{deleted:true});for(const t of Object.values(items))if(t.kind==='shift'&&!t.deleted&&t.date>=today&&!t.done)change(t.id,{deleted:true,byShift:true});schedLabel('Not connected')};
+
 /* ---- install as an app (Android / desktop Chrome) ---- */
 let bip=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;$('install').style.display='block'});
@@ -415,7 +483,8 @@ async function start(code){
   status('Connecting…');
   K=await derive(code);
   $('gate').classList.add('hidden');
-  render();pull();schedulePush(0);
+  render();pull().then(()=>syncSchedule());schedulePush(0);
+  setInterval(()=>{if(document.visibilityState==='visible')syncSchedule()},5*60e3);
   setInterval(()=>{if(document.visibilityState==='visible')pull()},5000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
   addEventListener('online',()=>{pull();schedulePush(0)});

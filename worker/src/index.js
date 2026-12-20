@@ -16,6 +16,7 @@
 //   POST /sync/pull                 {id, app} read it back (data is ciphertext; only the phone can decrypt)
 //   POST /todo/pull                 {list, since} encrypted to-do rows changed since a server seq
 //   POST /todo/push                 {list, rows:[{tid, updated, blob}]} store rows (newest edit wins)
+//   POST /todo/ics                  {list, url} fetch a work-schedule calendar feed (ICS) for the Today app
 //
 // Every morning (cron in wrangler.toml) the Worker reads the dive forecast and sends one empty
 // push to each Dive Forecast subscriber when a day this week newly reaches their rating.
@@ -308,6 +309,18 @@ async function todo(req, env, p, cors) {
     const since = Math.max(0, +b.since || 0);
     const r = await env.DB.prepare('SELECT tid, updated, seq, blob FROM todo_items WHERE list=? AND seq>? ORDER BY seq LIMIT 2000').bind(list, since).all();
     return json({ ok: true, rows: r.results || [], now: Date.now() }, 200, cors);
+  }
+  if (p === '/todo/ics') {
+    // Fetches the user's schedule feed (e.g. Restaurant365 "Copy calendar link") so the app can read it;
+    // browsers can't fetch it directly. Nothing is stored here.
+    let u; try { u = new URL(String(b.url || '')); } catch { return json({ error: 'url' }, 400, cors); }
+    if (u.protocol === 'webcal:') u = new URL('https:' + u.href.slice(7));
+    if (u.protocol !== 'https:' || /^(localhost|127\.|10\.|192\.168\.|169\.254\.)/.test(u.hostname)) return json({ error: 'url' }, 400, cors);
+    const r = await fetch(u.href, { headers: { 'User-Agent': 'aradziev-today/1', Accept: 'text/calendar,*/*' }, redirect: 'follow', signal: AbortSignal.timeout(15000) });
+    if (!r.ok) return json({ error: 'feed HTTP ' + r.status }, 502, cors);
+    const ics = (await r.text()).slice(0, 3 * 1024 * 1024);
+    if (!ics.includes('BEGIN:VCALENDAR')) return json({ error: 'not a calendar feed' }, 502, cors);
+    return json({ ok: true, ics }, 200, cors);
   }
   if (p === '/todo/push') {
     const rows = Array.isArray(b.rows) ? b.rows.slice(0, TODO_ROWS_MAX) : [];
