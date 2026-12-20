@@ -8,7 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Workout">
-<link rel="preload" href="img/plates.webp" as="image">
+<link rel="preload" href="img/plates.webp?v=2" as="image" media="(max-aspect-ratio:1/1)">
+<link rel="preload" href="img/plates-wide.webp" as="image" media="(min-aspect-ratio:1/1)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.webp" type="image/webp">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -20,7 +21,8 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);min-height:100vh;color:var(--ink);font:400 16px/1.5 var(--sans);overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-body::before{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:-2;pointer-events:none;background:#0d0b08 url(img/plates.webp) center/cover}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:-2;pointer-events:none;background:#0d0b08 url(img/plates.webp?v=2) center/cover}
+@media (min-aspect-ratio:1/1){body::before{background-image:url(img/plates-wide.webp)}}
 body::after{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(8,6,4,.35) 0,rgba(8,6,4,.55) 220px,rgba(8,6,4,.7) 100%)}
 .metal{background:var(--G);-webkit-background-clip:text;background-clip:text;color:transparent}
 h1,h2{font-family:var(--serif);font-weight:400;margin:0;background:var(--G);-webkit-background-clip:text;background-clip:text;color:transparent;width:fit-content}

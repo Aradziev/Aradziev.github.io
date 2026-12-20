@@ -1,6 +1,6 @@
 // Tideline service worker: the app opens offline; tides already viewed or saved ahead come from localStorage. Bump CACHE when files change.
-const CACHE = 'tideline-v21';
-const SHELL = ["./", "index.html", "app.js?v=18", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png", "icon-192.webp", "img/sky-day-tall.webp", "img/sky-day-wide.webp", "img/sky-dusk-tall.webp", "img/sky-dusk-wide.webp", "img/sky-night-tall.webp", "img/sky-night-wide.webp", "img/water-surface-tall.webp", "img/water-surface-wide.webp"];
+const CACHE = 'tideline-v22';
+const SHELL = ["./", "index.html", "app.js?v=20", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png", "icon-192.webp", "img/sky-day-tall.webp", "img/sky-day-wide.webp", "img/sky-dusk-tall.webp", "img/sky-dusk-wide.webp", "img/sky-night-tall.webp", "img/sky-night-wide.webp", "img/water-surface-tall.webp", "img/water-surface-wide.webp"];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

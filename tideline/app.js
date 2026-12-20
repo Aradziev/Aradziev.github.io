@@ -301,7 +301,7 @@ const pickVer = (wide, tall) => (innerWidth >= innerHeight ? wide : tall);
 const SKY_SRC = { night: "sky-night", day: "sky-day", dusk: "sky-dusk" }, SKY_IMG = {};
 function loadSkies() {
   for (const k in SKY_SRC) {
-    const src = "img/" + SKY_SRC[k] + pickVer("-wide", "-tall") + ".webp?v=6";
+    const src = "img/" + SKY_SRC[k] + pickVer("-wide", "-tall") + ".webp?v=7";
     if (SKY_IMG[k] && SKY_IMG[k].src.endsWith(src.slice(4))) continue;
     const im = new Image(); im.onload = () => { SKY_IMG[k] = im; lastSky = ""; draw(); }; im.src = src;
     if (!SKY_IMG[k]) SKY_IMG[k] = im;
@@ -357,7 +357,7 @@ const xOf = t => W / 2 + (t - center) * pxPerMs;
 const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
 let WATER_IMG = new Image();
 function loadWater() {
-  const src = "img/water-surface" + pickVer("-wide", "-tall") + ".webp?v=4";
+  const src = "img/water-surface" + pickVer("-wide", "-tall") + ".webp?v=5";
   if (WATER_IMG.src.endsWith(src.slice(4))) return;
   const im = new Image(); im.onload = () => { WATER_IMG = im; draw(); }; im.src = src;
   if (!WATER_IMG.src) WATER_IMG = im;
@@ -417,7 +417,7 @@ function draw(forceReadout) {
   for (const e of EX) {
     const x0 = xOf(e.t); if (x0 < -60 || x0 > W + 60) continue;
     const x = Math.min(Math.max(x0, 34), W - 34); // keep labels whole at the screen edges
-    const y = yOf(e.h); ctx.globalAlpha = Math.abs(x0 - W / 2) < 46 ? 0.25 : 1;
+    const y = yOf(e.h); ctx.globalAlpha = (Math.abs(x0 - W / 2) < 46 ? 0.25 : 1) * Math.max(0, 1 - Math.abs(x0 - x) / 34); // labels sliding off the edge fade out
     const ft = e.h.toFixed(1) + " ft", tm = fmtTime.format(e.t);
     if (e.hi) { ctx.fillStyle = "#e7f1f4"; ctx.font = "500 14px " + MONO; ctx.fillText(ft, x, y - 44); ctx.fillStyle = "rgba(231,241,244,0.78)"; ctx.font = "400 12px " + MONO; ctx.fillText(tm, x, y - 28); }
     else { ctx.fillStyle = e.h < 0 ? "#ffc861" : "#e7f1f4"; ctx.font = "500 14px " + MONO; ctx.fillText(ft, x, y + 26); ctx.fillStyle = "rgba(231,241,244,0.7)"; ctx.font = "400 12px " + MONO; ctx.fillText(tm, x, y + 42); }
