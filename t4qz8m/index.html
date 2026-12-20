@@ -489,7 +489,14 @@ function parseICS(txt){
     return{d:m[7]?new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6])):new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]),allDay:false}};
   return evs.filter(e=>e.UID&&e.DTSTART&&!/CANCELLED/i.test(e.STATUS?.v||'')).map(e=>({uid:e.UID.v,start:when(e.DTSTART),end:when(e.DTEND),summary:un(e.SUMMARY?.v||''),loc:un(e.LOCATION?.v||'')})).filter(e=>e.start);
 }
-const tm=d=>{const h=d.getHours(),m=d.getMinutes();return`${h%12||12}${m?':'+pad(m):''} ${h<12?'AM':'PM'}`}; // same wording as the 4 AM check
+// Same wording as the 4 AM check in the worker: "Work 4–7 PM · Server · Downtown"
+const hh=([h,m])=>`${h%12||12}${m?':'+pad(m):''}`,ap=([h])=>h<12?'AM':'PM';
+function shiftText(st,en,summary){
+  const parts=(summary||'').split(/\s+-\s+/).map(x=>x.trim()).filter(x=>x&&!/^(shift|work)$/i.test(x));
+  const what=parts.length>1?[parts[parts.length-1],...parts.slice(0,-1)].join(' · '):parts.join('');
+  const when=!st?'':!en?`${hh(st)} ${ap(st)}`:ap(st)===ap(en)?`${hh(st)}–${hh(en)} ${ap(en)}`:`${hh(st)} ${ap(st)}–${hh(en)} ${ap(en)}`;
+  return['Work',when].filter(Boolean).join(' ')+(what?' · '+what:'');
+}
 async function hid(s){return'r'+b64u(await crypto.subtle.digest('SHA-256',enc.encode('shift:'+s))).replace(/[^A-Za-z0-9]/g,'').slice(0,18)}
 let schedBusy=false;
 async function syncSchedule(force){
@@ -503,8 +510,7 @@ async function syncSchedule(force){
     for(const e of evs){
       const date=ymd(e.start.d);if(date<from)continue;
       const id=await hid(e.uid);seen.add(id);
-      const extra=e.summary&&!/^(shift|work)$/i.test(e.summary)?' · '+e.summary:'';
-      const text=e.start.allDay?'Work'+extra:`Work ${tm(e.start.d)}${e.end&&!e.end.allDay?' – '+tm(e.end.d):''}${extra}`;
+      const text=shiftText(e.start.allDay?null:[e.start.d.getHours(),e.start.d.getMinutes()],e.end&&!e.end.allDay?[e.end.d.getHours(),e.end.d.getMinutes()]:null,e.summary);
       const cur=items[id],base={auto:text,date,kind:'shift',byShift:false,deleted:false,order:e.start.d.getTime(),by:'schedule'};
       if(!cur||cur.deleted&&cur.byShift)change(id,{...base,text,done:false,star:false,createdAt:Date.now()});
       else if(cur.deleted)continue; // you deleted this shift yourself: leave it gone

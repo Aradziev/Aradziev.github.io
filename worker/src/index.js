@@ -337,9 +337,11 @@ async function todo(req, env, p, cors) {
     try { await importPub(pub); } catch { return json({ error: 'pub' }, 400, cors); }
     await env.DB.prepare("INSERT INTO todo_sched (list,url,pub,seen) VALUES (?,?,?,'{}') ON CONFLICT(list) DO UPDATE SET url=excluded.url, pub=excluded.pub, seen=CASE WHEN todo_sched.pub=excluded.pub AND todo_sched.url=excluded.url THEN todo_sched.seen ELSE '{}' END")
       .bind(list, url, pub).run();
-    if (Array.isArray(b.known)) { // shifts the app already has, so the first check doesn't rewrite them
-      const seen = {}; for (const k of b.known.slice(0, 500)) if (k && k.tid) seen[String(k.tid)] = { a: String(k.a || ''), d: String(k.d || '') };
-      await env.DB.prepare("UPDATE todo_sched SET seen=? WHERE list=? AND seen='{}'").bind(JSON.stringify(seen), list).run();
+    if (Array.isArray(b.known)) { // shifts the app already has, so the 4 AM check doesn't rewrite them
+      const r = await env.DB.prepare('SELECT seen FROM todo_sched WHERE list=?').bind(list).first();
+      const seen = JSON.parse(r?.seen || '{}');
+      for (const k of b.known.slice(0, 500)) if (k && k.tid) seen[String(k.tid)] = { a: String(k.a || ''), d: String(k.d || '') };
+      await env.DB.prepare('UPDATE todo_sched SET seen=? WHERE list=?').bind(JSON.stringify(seen), list).run();
     }
     return json({ ok: true }, 200, cors);
   }
@@ -391,8 +393,7 @@ async function schedOne(env, row) {
   for (const e of parseICS(ics)) {
     const date = e.start.date; if (date < fromLA) continue;
     const tid = await shiftId(e.uid); live.add(tid);
-    const extra = e.summary && !/^(shift|work)$/i.test(e.summary) ? ' · ' + e.summary : '';
-    const text = e.start.allDay ? 'Work' + extra : `Work ${e.start.time}${e.end && !e.end.allDay ? ' – ' + e.end.time : ''}${extra}`;
+    const text = shiftText(e.start.allDay ? null : e.start.hm, e.end && !e.end.allDay ? e.end.hm : null, e.summary);
     const prev = seen[tid];
     if (prev && prev.a === text && prev.d === date) continue;
     writes.push({ tid, t: { text, auto: text, date, kind: 'shift', byShift: false, deleted: false, done: false, star: false, order: e.start.ms || order++, createdAt: now, by: 'schedule' } });
@@ -425,7 +426,14 @@ function laParts(d) {
   return { date: `${o.year}-${o.month}-${o.day}`, hour: +o.hour, minute: +o.minute };
 }
 const laDate = d => laParts(d).date;
-const clock = (h, m) => `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`;
+// Same wording as the Today app: "Work 4–7 PM · Server · Downtown"
+const hh = ([h, m]) => `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''}`, ap = ([h]) => h < 12 ? 'AM' : 'PM';
+function shiftText(st, en, summary) {
+  const parts = (summary || '').split(/\s+-\s+/).map(x => x.trim()).filter(x => x && !/^(shift|work)$/i.test(x));
+  const what = parts.length > 1 ? [parts[parts.length - 1], ...parts.slice(0, -1)].join(' · ') : parts.join('');
+  const when = !st ? '' : !en ? `${hh(st)} ${ap(st)}` : ap(st) === ap(en) ? `${hh(st)}–${hh(en)} ${ap(en)}` : `${hh(st)} ${ap(st)}–${hh(en)} ${ap(en)}`;
+  return ['Work', when].filter(Boolean).join(' ') + (what ? ' · ' + what : '');
+}
 function parseICS(txt) {
   const lines = txt.replace(/\r?\n[ \t]/g, '').split(/\r?\n/), evs = []; let e = null;
   for (const l of lines) {
@@ -437,8 +445,8 @@ function parseICS(txt) {
   const when = v => {
     const m = (v || '').match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?/); if (!m) return null;
     if (!m[4]) return { date: `${m[1]}-${m[2]}-${m[3]}`, allDay: true };
-    if (m[7]) { const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6])), p = laParts(d); return { date: p.date, time: clock(p.hour, p.minute), ms: d.getTime(), allDay: false }; }
-    return { date: `${m[1]}-${m[2]}-${m[3]}`, time: clock(+m[4], +m[5]), allDay: false }; // wall-clock time, taken as Pacific
+    if (m[7]) { const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6])), p = laParts(d); return { date: p.date, hm: [p.hour, p.minute], ms: d.getTime(), allDay: false }; }
+    return { date: `${m[1]}-${m[2]}-${m[3]}`, hm: [+m[4], +m[5]], allDay: false }; // wall-clock time, taken as Pacific
   };
   return evs.filter(e => e.UID && e.DTSTART && !/CANCELLED/i.test(e.STATUS || ''))
     .map(e => ({ uid: e.UID, start: when(e.DTSTART), end: when(e.DTEND), summary: un(e.SUMMARY) })).filter(e => e.start);
