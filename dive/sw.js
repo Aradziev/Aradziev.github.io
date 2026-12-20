@@ -39,7 +39,7 @@ self.addEventListener('fetch', e => {
 });
 
 // Good-day alerts: the Cloudflare backend sends an empty push after the morning forecast when
-// today or tomorrow reaches the rating you picked. The text is built here from the latest forecast.
+// a day this week newly reaches the rating you picked. The text is built here from the latest forecast.
 const WIN = /(\d{1,2}):(\d{2})\s*(AM|PM)?\s*[\u2013-]\s*(\d{1,2}):(\d{2})\s*(AM|PM)/i;
 const localISO = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 async function goodDay() {
@@ -49,11 +49,15 @@ async function goodDay() {
   const now = new Date(), today = localISO(now), tmr = localISO(new Date(now.getTime() + 864e5));
   const mins = now.getHours() * 60 + now.getMinutes();
   const vm = v => { const p = String(v || '').split(/[-\u2013]/).map(Number); return p[1] ? (p[0] + p[1]) / 2 : p[0] || 0; };
-  const rows = (d.outlook || []).filter(r => (r.date === today || r.date === tmr) && +r.rank >= 1 && +r.rank <= 3 && +r.score >= thr)
+  const rows = (d.outlook || []).filter(r => r.date >= today && +r.rank >= 1 && +r.rank <= 3 && +r.score >= thr)
     .filter(r => { if (r.date !== today) return true; const m = String(r.best_time || '').replace('\u2248', '').match(WIN);
       if (!m) return true; const h = (+m[4] % 12) + (m[6].toUpperCase() === 'PM' ? 12 : 0); return mins < h * 60 + +m[5]; })
     .sort((a, b) => b.score - a.score || vm(b.vis_ft) - vm(a.vis_ft) || (a.date < b.date ? -1 : 1));
-  return rows[0] ? { r: rows[0], today } : null;
+  if (!rows[0]) return null;
+  const days = new Set(rows.map(r => r.date));
+  const r = rows[0];
+  const when = r.date === today ? 'today' : r.date === tmr ? 'tomorrow' : r.day.replace(/ \d+\/\d+$/, '') + ' ' + (r.day.match(/\d+\/\d+$/) || [''])[0];
+  return { r, when, others: days.size - 1 };
 }
 self.addEventListener('push', e => {
   e.waitUntil((async () => {
@@ -62,8 +66,9 @@ self.addEventListener('push', e => {
       const g = await goodDay();
       if (g) {
         const r = g.r;
-        title = `${r.spot}: ${r.score}/5 ${r.date === g.today ? 'today' : 'tomorrow'}`;
-        body = `${r.vis_ft} ft visibility, ${String(r.surge || '').toLowerCase()} surge${r.best_time ? '. Go ' + r.best_time : ''}.`;
+        title = `${r.spot}: ${r.score}/5 ${g.when.startsWith('to') ? g.when : 'on ' + g.when}`;
+        body = `${r.vis_ft} ft visibility, ${String(r.surge || '').toLowerCase()} surge${r.best_time ? '. Go ' + r.best_time : ''}.`
+          + (g.others ? ` ${g.others} other good day${g.others > 1 ? 's' : ''} this week.` : '');
       }
     } catch {}
     await self.registration.showNotification(title, { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'dive-good-day', renotify: true });

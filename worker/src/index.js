@@ -14,7 +14,7 @@
 //   GET  /tiles/<path>              depth-map tiles from R2 (once R2 is on)
 //
 // Every morning (cron in wrangler.toml) the Worker reads the dive forecast and sends one empty
-// push to each Dive Forecast subscriber whose rating threshold is met today or tomorrow.
+// push to each Dive Forecast subscriber when a day this week newly reaches their rating.
 //
 // Owner routes need header  Authorization: Bearer <OWNER_CODE>  (a Worker secret).
 
@@ -143,7 +143,7 @@ async function push(req, env, p, cors) {
       return json({ ok: true }, 200, cors);
     }
     const t = num(b.threshold, 1, 5) ?? 3;
-    await env.DB.prepare('INSERT OR REPLACE INTO push_subs (id,endpoint,app,created_at,threshold) VALUES (?,?,?,?,?)')
+    await env.DB.prepare('INSERT OR REPLACE INTO push_subs (id,endpoint,app,created_at,threshold,alerted_days) VALUES (?,?,?,?,?,NULL)')
       .bind(id, ep, 'dive', new Date().toISOString(), t).run();
     return json({ ok: true, threshold: t }, 200, cors);
   }
@@ -151,30 +151,42 @@ async function push(req, env, p, cors) {
 }
 
 // ---------- morning good-day alerts (Dive Forecast) ----------
-// Best top-3 rating for today (if its best-time window hasn't ended) and tomorrow, Pacific time.
+// After each morning forecast, every subscriber gets one push if any day still ahead in the forecast
+// (today included, if its best-time window hasn't ended) reaches their rating and they haven't
+// already been alerted about that day. A day that drops below and comes back alerts again.
 async function diveAlerts(env) {
   const r = await fetch('https://aradziev.github.io/dive/data/forecast.json?t=' + Date.now(), { cf: { cacheTtl: 0 } });
   if (!r.ok) return 'forecast ' + r.status;
   const d = await r.json();
-  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' });
-  const today = fmt.format(new Date()), tmr = fmt.format(new Date(Date.now() + 864e5));
-  const genDay = d.generated_at ? fmt.format(new Date(d.generated_at)) : '';
-  if (genDay !== today) return 'no forecast yet today';
+  const tz = 'America/Los_Angeles';
+  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const today = fmt.format(new Date());
+  if (!d.generated_at || fmt.format(new Date(d.generated_at)) !== today) return 'no forecast yet today';
   const seen = await env.DB.prepare("SELECT v FROM config WHERE k='dive-alerted'").first();
   if (seen && seen.v === d.generated_at) return 'already sent';
-  const best = Math.max(0, ...(d.outlook || []).filter(x => (x.date === today || x.date === tmr) && +x.rank >= 1 && +x.rank <= 3).map(x => +x.score || 0));
   await env.DB.prepare("INSERT OR REPLACE INTO config (k,v) VALUES ('dive-alerted',?)").bind(d.generated_at).run();
-  if (!best) return 'no rows';
-  const { results } = await env.DB.prepare("SELECT endpoint FROM push_subs WHERE app='dive' AND COALESCE(threshold,3)<=?").bind(best).all();
+  // Best top-3 rating per day still ahead.
+  const best = {};
+  for (const x of d.outlook || []) {
+    if (!(x.date >= today) || !(+x.rank >= 1 && +x.rank <= 3)) continue;
+    best[x.date] = Math.max(best[x.date] || 0, +x.score || 0);
+  }
+  const { results } = await env.DB.prepare("SELECT id,endpoint,COALESCE(threshold,3) t,alerted_days FROM push_subs WHERE app='dive'").all();
   let sent = 0;
   for (const s of results) {
+    const good = Object.keys(best).filter(k => best[k] >= s.t).sort();
+    let had = []; try { had = JSON.parse(s.alerted_days || '[]'); } catch {}
+    const fresh = good.filter(k => !had.includes(k));
+    // Remember only days still good, so a day that dips and recovers alerts again.
+    await env.DB.prepare('UPDATE push_subs SET alerted_days=? WHERE id=?').bind(JSON.stringify(good), s.id).run();
+    if (!fresh.length) continue;
     try {
       const res = await sendPush(env, s.endpoint);
-      if (res.status === 404 || res.status === 410) await env.DB.prepare('DELETE FROM push_subs WHERE endpoint=?').bind(s.endpoint).run();
+      if (res.status === 404 || res.status === 410) await env.DB.prepare('DELETE FROM push_subs WHERE id=?').bind(s.id).run();
       else if (res.ok) sent++;
     } catch {}
   }
-  return `best ${best}, sent ${sent}`;
+  return `days ${JSON.stringify(best)}, sent ${sent}`;
 }
 
 // One per phone: holds the next alert time and fires it with an alarm.

@@ -271,7 +271,7 @@ background:#0b1b2b url(img/abalone-top.webp) center/cover}
   <section id="notify" hidden aria-labelledby="notH">
     <h2 id="notH">Good-day alerts</h2>
     <div class="card2">
-      <p id="notTxt">Get one notification in the morning when the forecast has a good dive today or tomorrow.</p>
+      <p id="notTxt">Get a notification in the morning when any day this week reaches your rating. Each good day alerts you once.</p>
       <div class="row2">
         <label class="small" for="notThr" style="font-weight:700">Alert me at</label>
         <select id="notThr"><option value="3">3+ (Good)</option><option value="3.5">3.5+</option><option value="4">4+ (Great)</option></select>
@@ -777,7 +777,7 @@ async function notifyUI(){
   $('notify').hidden=false;
   const on=store.get('dive-notify','');$('notThr').value=on||'3';
   $('notGo').textContent=on?'Turn off alerts':'Turn on alerts';$('notGo').className='logbtn'+(on?' sec':'');
-  $('notTxt').textContent=on?`Alerts are on: one notification in the morning when today or tomorrow is ${on}+ somewhere.`:'Get one notification in the morning when the forecast has a good dive today or tomorrow.';
+  $('notTxt').textContent=on?`Alerts are on: you'll hear in the morning when any day this week reaches ${on}+ somewhere (once per day).`:'Get a notification in the morning when any day this week reaches your rating. Each good day alerts you once.';
 }
 async function saveThreshold(t){try{const c=await caches.open('dive-settings');await c.put('notify-threshold',new Response(String(t)))}catch{}}
 $('notGo').onclick=async()=>{
