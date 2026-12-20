@@ -49,8 +49,15 @@ body { background: var(--bg); color: var(--ink); font-family: var(--display); ov
 .cond-toggle svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; transition: transform .2s; }
 .cond-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .cond-toggle:focus-visible { outline: 2px solid var(--buoy); outline-offset: 2px; }
-.cond { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; font-family: var(--mono); font-size: 13px; padding-top: 4px; }
+.cond { background: rgba(4,13,18,.38); border-radius: 12px; padding: 10px 12px !important; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; font-family: var(--mono); font-size: 13px; padding-top: 4px; }
 .cond > div { min-width: 0; }
+.cond .links { grid-column: 2 / -1; display: flex; gap: 14px; align-items: end; flex-wrap: wrap; }
+.cond .links a { color: var(--buoy); font-size: 12px; }
+.trend { color: var(--ink) !important; }
+.zoom { display: none; position: absolute; right: max(10px, env(safe-area-inset-right, 0px)); top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.zoom button { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: rgba(4,13,18,.6); color: var(--ink); font: 500 18px var(--mono); cursor: pointer; }
+.home-btn { color: var(--ink-dim); }
+@media (pointer: fine) { .zoom { display: flex; } }
 .cond b { display: block; color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
 .cond .k { display: block; text-transform: uppercase; font-size: 9.5px; letter-spacing: 0.1em; color: var(--ink-dim); margin-bottom: 2px; }
 .cond .s { display: block; font-size: 11px; color: var(--ink-dim); margin-top: 1px; }
@@ -58,7 +65,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--display); ov
 .chart:active { cursor: grabbing; }
 #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .hint, .status { position: absolute; left: 50%; transform: translateX(-50%); font-family: var(--mono); font-size: 11px; pointer-events: none; white-space: nowrap; }
-.hint { bottom: 36px; opacity: .6; transition: opacity .6s; }
+.hint { top: 12px; opacity: .7; transition: opacity .6s; }
 .status { top: 10px; background: rgba(4,13,18,0.85); border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px; color: var(--ink); }
 .status.err { color: #ffb4a2; }
 .bar { display: flex; align-items: center; gap: 8px; padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--bar); border-top: 1px solid var(--line); }
@@ -111,6 +118,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--display); ov
     <div class="height-wrap">
       <div class="height"><span id="h">—</span><small>ft</small></div>
       <div class="time" id="t">—</div>
+      <div class="next trend" id="trend"></div>
       <div class="next" id="next">Loading tides…</div>
     </div>
     <button class="cond-toggle" id="condToggle" aria-expanded="false" aria-controls="cond">
@@ -127,14 +135,18 @@ body { background: var(--bg); color: var(--ink); font-family: var(--display); ov
       <div><span class="k">Swell</span><b id="swell">—</b><span class="s" id="seas"></span></div>
       <div><span class="k">Swell from</span><b id="swellDir">—</b></div>
       <div><span class="k" id="waterK">Water</span><b id="water">—</b></div>
+      <div><span class="k">Tide range</span><b id="range">—</b><span class="s">today</span></div>
+      <div class="links" id="sdLinks" hidden><a href="../dive/">Dive Forecast</a><a id="depthLink" href="../depth/">Depth map</a></div>
     </div>
   </section></div>
   <div class="chart" id="chart">
     <canvas id="c"></canvas>
     <div class="status" id="status" hidden></div>
     <div class="hint" id="hint">← swipe through time →</div>
+    <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
   </div>
   <footer class="bar gutter"><div class="bar-inner" style="display:flex;align-items:center;gap:8px">
+    <a class="icon-btn home-btn" href="../" aria-label="All apps (aradziev)"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg></a>
     <button class="icon-btn" id="fav" aria-pressed="false" aria-label="Save station"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
     <button id="stationBtn" aria-label="Change station"><strong id="stName">La Jolla</strong><span id="stMeta">NOAA 9410230 · MLLW</span></button>
     <button class="icon-btn" id="calBtn" aria-label="Jump to date"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg></button>
@@ -152,11 +164,10 @@ body { background: var(--bg); color: var(--ink); font-family: var(--display); ov
     <input type="search" id="q" placeholder="Beach, town, address or station" autocomplete="off" enterkeyhint="search">
     <button class="close" id="closeSheet">Close</button>
   </div>
-  <div class="gutter" style="display:flex"><button class="locate" id="locate">Use my location instead</button></div>
+  <div class="gutter" style="display:flex"><button class="locate" id="locate">Use my location</button></div>
   <div class="list gutter" id="list"></div>
   <div class="foot gutter">Tide predictions: NOAA CO-OPS (MLLW, feet). Wind, swell and temperature: Open-Meteo. Place search: Photon (OpenStreetMap data). Not for navigation.</div>
 </div>
-<script src="fallback.js?v=13"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

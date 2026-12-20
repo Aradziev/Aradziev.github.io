@@ -2,6 +2,7 @@
 # Routes:  /dive/*  crowd dive logs (review queue)
 #          /push/*  Workout App rest-timer notifications
 #          /tiles/* depth-map tiles (needs R2, see README)
+#          /sync/*  encrypted cloud backup for Workout App, Apnea Tables, Tip Calculator
 name = "aradziev-api"
 main = "src/index.js"
 compatibility_date = "2026-12-01"

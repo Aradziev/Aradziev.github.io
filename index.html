@@ -119,7 +119,7 @@ html.bgonly .scn .ic-pic{display:none}html.bgonly .scn .ic-back{display:block}
   </div>
 
   <section class="priv" id="priv" hidden>
-    <h3>Private <small>Only visible with your code</small></h3>
+    <h3>Private <small>Only visible with your code</small><button type="button" class="key" id="lockBtn" style="margin-left:auto;padding:0;min-height:0;font-size:14px">Lock</button></h3>
     <div class="apps" id="privApps"></div>
   </section>
 
@@ -183,10 +183,14 @@ $('keyBtn').onclick=()=>{const f=$('keyF');f.hidden=!f.hidden;$('keyBtn').setAtt
 $('keyF').onsubmit=async e=>{
   e.preventDefault();const code=$('keyIn').value.trim();if(!code)return;
   $('keyMsg').textContent='Checking…';
-  try{const a=await unlock(code);try{localStorage.setItem('pk',code)}catch(_){}$('keyMsg').textContent='';show(a)}
+  try{const a=await unlock(code);try{localStorage.setItem('pk',code);localStorage.setItem('pk-at',String(Date.now()))}catch(_){}$('keyMsg').textContent='';show(a)}
   catch(_){$('keyMsg').textContent='Wrong code'}
 };
-let saved=null;try{saved=localStorage.getItem('pk')}catch(_){}
+/* The code is remembered on this device for 30 days, then asked for again. Lock forgets it now,
+   including the private apps' own remembered unlock. */
+function forget(){try{['pk','pk-at','staticrypt_passphrase','staticrypt_expiration'].forEach(k=>localStorage.removeItem(k))}catch(_){}}
+$('lockBtn').onclick=()=>{forget();$('privApps').innerHTML='';$('priv').hidden=true;$('keyBtn').hidden=false;$('keyIn').value=''};
+let saved=null;try{saved=localStorage.getItem('pk');const at=+localStorage.getItem('pk-at')||0;if(saved&&!at)localStorage.setItem('pk-at',String(Date.now()));else if(saved&&Date.now()-at>30*864e5){forget();saved=null}}catch(_){}
 if(saved)unlock(saved).then(show).catch(()=>{try{localStorage.removeItem('pk')}catch(_){}});
 }
 </script>

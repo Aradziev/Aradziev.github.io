@@ -4,398 +4,230 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#04141c">
-<meta name="description" content="Fish you can legally spear from San Diego beaches, reef to kelp: photos, CDFW size and bag limits, where to find them and how they eat.">
+<meta name="description" content="Fish you can legally spear from San Diego beaches, reef to kelp: photos, CDFW size and bag limits, where to find them, what not to confuse them with, and how they eat.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.webp" type="image/webp">
 <link rel="apple-touch-icon" href="icon-180.png">
-
 <title>San Diego Shore-Dive Spearfishing Field Guide</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800;900&family=Roboto+Condensed:wght@400;500;700&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <style>
-  :root{--abyss:#04141c;--deep:#0a2430;--slate:#123544;--panel:#0e2b38;--line:#1f4d5e;--foam:#e8f1f2;--mist:#9db8c0;--sand:#d8c9a3;--buoy:#ff7a3d;--caution:#ffd23f;--kelp:#6fae8d;--danger:#e5484d;}
+  :root{--abyss:#04141c;--deep:#0a2430;--panel:#0e2b38;--line:#1f4d5e;--foam:#e8f1f2;--mist:#a9c3cb;--buoy:#ff7a3d;--caution:#ffd23f;--kelp:#6fae8d;--danger:#e5484d}
   *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
   body{background:var(--abyss);color:var(--foam);font-family:'Roboto Condensed',sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
-  .page{width:100%;max-width:1100px;margin:0 auto;padding:48px 44px 64px;background:radial-gradient(120% 80% at 50% -10%, #0d2c3a 0%, var(--abyss) 60%);position:relative}
-  .page + .page{border-top:2px solid var(--line)}
-  .eyebrow{font-family:'Archivo',sans-serif;font-weight:600;letter-spacing:.42em;text-transform:uppercase;font-size:.72rem;color:var(--buoy);margin-bottom:14px}
-  h1{font-family:'Archivo',sans-serif;font-weight:900;font-size:clamp(2.4rem,6vw,4.4rem);line-height:.94;letter-spacing:-.01em;text-transform:uppercase;color:var(--foam)}
+  body::before{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(4,20,28,.25),rgba(4,20,28,.55)),#04141c url(bg/kelp-tall.webp) center/cover}
+  @media (min-aspect-ratio:1/1){body::before{background-image:linear-gradient(180deg,rgba(4,20,28,.25),rgba(4,20,28,.55)),url(bg/kelp-wide.webp)}}
+  .page{position:relative;z-index:1;width:100%;max-width:1100px;margin:0 auto;padding:24px 44px 64px}
+  @media (max-width:720px){.page{padding:18px 16px 48px}}
+  .shadow,.eyebrow,h1,.subhead,.metastrip,.sectlabel,.footer,.credits,.home{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(0,8,16,.7)}
+  .home{display:inline-block;color:var(--mist);text-decoration:none;font-size:.9rem;margin-bottom:18px}
+  .home:hover{color:var(--foam)}
+  .eyebrow{font-family:'Archivo',sans-serif;font-weight:600;letter-spacing:.32em;text-transform:uppercase;font-size:.72rem;color:var(--buoy);margin-bottom:14px}
+  h1{font-family:'Archivo',sans-serif;font-weight:900;font-size:clamp(2.4rem,6vw,4.4rem);line-height:.94;letter-spacing:-.01em;text-transform:uppercase}
   h1 .hl{color:var(--caution)}
   .subhead{font-family:'Spectral',serif;font-style:italic;font-size:1.15rem;color:var(--mist);margin-top:18px;max-width:62ch}
-  .metastrip{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:26px;padding-top:20px;border-top:1px solid var(--line);font-family:'Archivo',sans-serif;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mist)}
+  .metastrip{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line);font-family:'Archivo',sans-serif;font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mist)}
   .metastrip b{color:var(--foam);font-weight:700}
-  .depthbar{position:absolute;top:0;left:0;width:14px;height:100%;background:linear-gradient(180deg,#1c4a5c,#04121a);display:flex;flex-direction:column;justify-content:space-between;padding:8px 0;z-index:2}
-  .depthbar span{font-family:'Archivo',sans-serif;font-size:.5rem;color:var(--mist);writing-mode:vertical-rl;text-align:center;letter-spacing:.2em}
-  .sectlabel{display:flex;align-items:baseline;gap:14px;margin:44px 0 22px}
+  .metastrip .due{color:var(--caution)}
+  a{color:#9fd3e3}
+  /* filter bar */
+  .filters{position:sticky;top:0;z-index:5;margin:26px -8px 10px;padding:10px 8px;background:rgba(4,20,28,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .chip{flex:none;font-family:'Archivo',sans-serif;font-weight:700;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mist);cursor:pointer}
+  .chip[aria-pressed=true]{background:var(--kelp);border-color:var(--kelp);color:var(--abyss)}
+  .chip.sort[aria-pressed=true]{background:var(--caution);border-color:var(--caution)}
+  .sep{flex:none;width:1px;background:var(--line);margin:2px 4px}
+  .count{font-size:.85rem;color:var(--mist);margin:0 0 14px}
+  .jump{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;margin:-4px 0 18px}
+  .jump a{color:var(--mist)}
+  .sectlabel{display:flex;align-items:baseline;gap:14px;margin:44px 0 18px;scroll-margin-top:70px}
   .sectlabel .num{font-family:'Archivo',sans-serif;font-weight:900;font-size:1.1rem;color:var(--buoy)}
   .sectlabel h2{font-family:'Archivo',sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:1.35rem}
   .sectlabel .rule{flex:1;height:1px;background:var(--line);align-self:center}
-  .card{background:linear-gradient(160deg,var(--panel),var(--deep));border:1px solid var(--line);border-radius:4px;overflow:hidden;position:relative;margin-bottom:22px}
-  .card-head{padding:16px 20px 12px}
-  .badge{position:absolute;top:14px;right:16px;font-family:'Archivo',sans-serif;font-weight:700;font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;padding:5px 9px;border-radius:2px;z-index:1}
+  /* cards */
+  .card{background:linear-gradient(160deg,var(--panel),var(--deep));border:1px solid var(--line);border-radius:6px;overflow:hidden;position:relative;margin-bottom:22px;box-shadow:0 2px 18px rgba(0,8,16,.5);scroll-margin-top:70px}
+  .card-head{padding:16px 20px 12px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .badge{font-family:'Archivo',sans-serif;font-weight:700;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;padding:5px 9px;border-radius:3px;white-space:nowrap}
   .badge.easy{background:var(--kelp);color:var(--abyss)}
+  .badge.open{background:transparent;color:var(--kelp);border:1px solid var(--kelp)}
+  .badge.closed{background:transparent;color:var(--danger);border:1px solid var(--danger)}
   .badge.season{background:transparent;color:var(--caution);border:1px solid var(--caution)}
   .badge.trophy{background:var(--buoy);color:var(--abyss)}
-  .habitat{display:inline-block;margin-top:8px;font-family:'Archivo',sans-serif;font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mist);border:1px solid var(--line);padding:3px 7px;border-radius:2px}
-  .where{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:12px 20px;border-top:1px solid var(--line)}
-  .where .wlab{font-family:'Archivo',sans-serif;font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--buoy);margin-right:6px}
-  .zone{font-family:'Archivo',sans-serif;font-size:.62rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:4px 9px;border-radius:2px;border:1px solid #1c4453;color:#3f6370}
-  .zone.on{background:var(--kelp);border-color:var(--kelp);color:var(--abyss)}
-  .where p{flex-basis:100%;font-size:.86rem;color:var(--foam);margin-top:6px;line-height:1.45}
-  .credits{font-size:.7rem;color:#6f8f99;margin-top:8px;line-height:1.5}
-  .credits a{color:#8fb0b9}
-  .commonname{font-family:'Archivo',sans-serif;font-weight:800;font-size:1.5rem;padding-right:150px;text-transform:uppercase;letter-spacing:.01em;line-height:1.05}
+  .commonname{font-family:'Archivo',sans-serif;font-weight:800;font-size:1.5rem;text-transform:uppercase;line-height:1.05}
   .sciname{font-family:'Spectral',serif;font-style:italic;color:var(--mist);font-size:1rem;margin-top:3px}
-  .akaline{font-size:.82rem;color:var(--kelp);margin-top:6px;letter-spacing:.04em}
-  .photostrip{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;background:var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-  .photostrip .ph{aspect-ratio:3/2;overflow:hidden;background:#071c26}
-  .photostrip img{width:100%;height:100%;object-fit:contain;display:block;filter:saturate(1.05) contrast(1.02);background:#071c26}
+  .akaline{font-size:.85rem;color:var(--kelp);margin-top:6px;letter-spacing:.03em}
+  .photos{display:flex;gap:3px;overflow-x:auto;scroll-snap-type:x mandatory;background:var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line);scrollbar-width:thin}
+  .photos button{flex:0 0 calc((100% - 6px)/3);scroll-snap-align:start;aspect-ratio:4/3;border:0;padding:0;background:#071c26;cursor:zoom-in;overflow:hidden}
+  .photos img{width:100%;height:100%;object-fit:cover;display:block}
+  @media (max-width:720px){.photos button{flex-basis:82%}}
+  .swipe{display:none;font-size:.72rem;color:var(--mist);padding:4px 20px 0;text-align:right}
+  @media (max-width:720px){.swipe{display:block}}
   .stats{display:grid;grid-template-columns:1fr 1fr}
   .stat{padding:14px 20px}
   .stat:first-child{border-right:1px solid var(--line)}
-  .stat .lab{font-family:'Archivo',sans-serif;font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--buoy);margin-bottom:4px}
-  .stat .val{font-family:'Roboto Condensed',sans-serif;font-weight:700;font-size:1.5rem;color:var(--foam);line-height:1.05}
-  .stat .val small{display:block;font-weight:400;font-size:.76rem;color:var(--mist);letter-spacing:0;margin-top:3px}
-  .stat .val.none{color:var(--mist)}
-  .card-note{padding:12px 20px;border-top:1px solid var(--line);font-size:.88rem;color:var(--mist);background:#081f29}
-  .card-note b{color:var(--caution);font-weight:700}
+  .lab{font-family:'Archivo',sans-serif;font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--buoy);margin-bottom:4px}
+  .val{font-weight:700;font-size:1.5rem;line-height:1.05}
+  .val small{display:block;font-weight:400;font-size:.8rem;color:var(--mist);margin-top:3px}
+  .val.none{color:var(--mist)}
+  .where{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:12px 20px;border-top:1px solid var(--line)}
+  .wlab{font-family:'Archivo',sans-serif;font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--buoy);margin-right:6px}
+  .zone{font-family:'Archivo',sans-serif;font-size:.62rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:4px 9px;border-radius:3px;border:1px solid #2f6475;color:#86a9b4}
+  .zone.on{background:var(--kelp);border-color:var(--kelp);color:var(--abyss)}
+  .where p{flex-basis:100%;font-size:.9rem;margin-top:6px;line-height:1.45}
+  .card-note{padding:12px 20px;border-top:1px solid var(--line);font-size:.9rem;color:#c6d8de;background:#081f29}
+  .card-note b{color:var(--caution)}
+  .confuse{padding:10px 20px;border-top:1px solid var(--line);font-size:.88rem;color:#f2d0d1;background:rgba(229,72,77,.08)}
+  .confuse b{color:#ff9a9d}
   .eatbar{display:grid;grid-template-columns:1.9fr 1fr;border-top:1px solid var(--line)}
-  .eattext{padding:13px 20px;font-size:.86rem;color:var(--foam);border-right:1px solid var(--line);line-height:1.5}
+  .eattext{padding:13px 20px;font-size:.9rem;border-right:1px solid var(--line);line-height:1.5}
   .eatrate{padding:13px 20px;display:flex;flex-direction:column;justify-content:center}
-  .eatlab{display:block;font-family:'Archivo',sans-serif;font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--kelp);margin-bottom:6px}
+  .eatlab{display:block;font-family:'Archivo',sans-serif;font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--kelp);margin-bottom:6px}
   .ratewrap{display:flex;align-items:center;gap:12px}
   .pips{display:flex;gap:3px}
-  .pip{width:9px;height:16px;border-radius:1px;background:#123039;border:1px solid #1c4453}
+  .pip{width:9px;height:16px;border-radius:1px;background:#123039;border:1px solid #2a5562}
   .pip.on{background:var(--caution);border-color:var(--caution)}
   .ratenum{font-family:'Archivo',sans-serif;font-weight:900;font-size:1.35rem;color:var(--caution);line-height:1}
   .ratenum small{font-size:.7rem;color:var(--mist);font-weight:600}
-  .callout{background:#08202b;border-left:3px solid var(--buoy);padding:14px 18px;margin:20px 0 8px;font-size:.9rem;color:var(--mist);border-radius:0 4px 4px 0}
+  @media (max-width:720px){.commonname{font-size:1.3rem}.eatbar{grid-template-columns:1fr}.eattext{border-right:none;border-bottom:1px solid var(--line)}.badges{justify-content:flex-start}}
+  .callout{background:rgba(8,32,43,.9);border-left:3px solid var(--buoy);padding:14px 18px;margin:18px 0 8px;font-size:.92rem;color:#c6d8de;border-radius:0 4px 4px 0}
   .callout b{color:var(--foam)}
-  .prohibited{border:1px solid var(--danger);background:linear-gradient(160deg,#2a0e10,#1a0708);border-radius:4px;padding:22px 26px;margin-top:6px}
-  .prohibited h3{font-family:'Archivo',sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--danger);font-size:1.05rem;margin-bottom:6px;display:flex;align-items:center;gap:10px}
-  .prohibited h3::before{content:"\2715";display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border:2px solid var(--danger);border-radius:50%;font-size:.8rem}
-  .prohibited p{font-size:.9rem;color:#f2c9ca;margin-bottom:14px}
+  /* size table */
+  .tablewrap{overflow-x:auto;background:rgba(8,32,43,.92);border:1px solid var(--line);border-radius:6px}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid #173f4d;vertical-align:top}
+  th{font-family:'Archivo',sans-serif;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--buoy);white-space:nowrap}
+  td:first-child a{color:var(--foam);text-decoration:none;font-weight:700}
+  td.n{white-space:nowrap;font-weight:700}
+  tr:last-child td{border-bottom:0}
+  .diagram{margin-top:16px;background:rgba(8,32,43,.92);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+  .diagram svg{width:100%;height:auto;display:block;max-width:640px;margin:0 auto}
+  .diagram p{font-size:.86rem;color:var(--mist);margin-top:8px}
+  /* don't take */
+  .prohibited{border:1px solid var(--danger);background:linear-gradient(160deg,#2a0e10,#1a0708);border-radius:6px;padding:22px 26px}
+  .prohibited h3{font-family:'Archivo',sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--danger);font-size:1.05rem;margin-bottom:6px}
+  .prohibited p{font-size:.92rem;color:#f2c9ca;margin-bottom:14px}
   .prohib-list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 16px}
-  .prohib-list div{font-family:'Roboto Condensed',sans-serif;font-weight:500;font-size:.92rem;padding:7px 12px;background:#1f0a0b;border-left:2px solid var(--danger);color:var(--foam)}
-  .prohib-list small{display:block;color:#c98a8c;font-size:.72rem;font-weight:400}
+  .prohib-list div{font-weight:500;font-size:.95rem;padding:7px 12px;background:#1f0a0b;border-left:2px solid var(--danger)}
+  .prohib-list small{display:block;color:#d9a1a3;font-size:.78rem;font-weight:400}
+  @media (max-width:720px){.prohib-list{grid-template-columns:1fr 1fr}.prohibited{padding:18px 16px}}
   .rulegrid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
-  .rulebox{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px 20px}
+  @media (max-width:720px){.rulegrid{grid-template-columns:1fr}}
+  .rulebox{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px 20px;box-shadow:0 2px 18px rgba(0,8,16,.5)}
   .rulebox h4{font-family:'Archivo',sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:.82rem;color:var(--caution);margin-bottom:10px}
   .rulebox ul{list-style:none}
-  .rulebox li{font-size:.9rem;color:var(--foam);padding:6px 0 6px 20px;position:relative;border-bottom:1px dashed #17414f}
+  .rulebox li{font-size:.92rem;padding:6px 0 6px 20px;position:relative;border-bottom:1px dashed #17414f}
   .rulebox li:last-child{border-bottom:none}
   .rulebox li::before{content:"";position:absolute;left:0;top:12px;width:8px;height:8px;background:var(--buoy);border-radius:1px;transform:rotate(45deg)}
-  .rulebox li b{color:var(--foam);font-weight:700}
-  .rulebox li span{color:var(--mist)}
-  .footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-start;font-size:.78rem;color:var(--mist)}
-  .footer .src{max-width:64ch}
-  .footer .src b{color:var(--foam)}
-  .stamp{font-family:'Archivo',sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.1em;color:var(--line);font-size:1.4rem;text-align:right;line-height:1}
-  @media (max-width:720px){.page{padding:36px 22px 48px}.rulegrid{grid-template-columns:1fr}.prohib-list{grid-template-columns:1fr 1fr}.depthbar{display:none}.commonname{font-size:1.3rem;padding-right:0}.badge{position:static;display:inline-block;margin:14px 0 0 20px}.eatbar{grid-template-columns:1fr}.eattext{border-right:none;border-bottom:1px solid var(--line)}}
-  @media print{
-    html,body{background:#04141c !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .page{max-width:none;width:100%;page-break-after:always;break-after:page;background:#04141c !important}
-    .page:last-child{page-break-after:auto;break-after:auto}
-    .depthbar{display:none}
-    *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
-  }
-  @page{margin:0;size:letter}
-  /* Kelp forest photo fixed behind the guide: tall on phones, 21:9 on wide screens.
-     Pages go see-through so the kelp shows around the cards; cards stay solid so photos and limits read clearly. */
-  @media screen{
-    body::before{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:0;pointer-events:none;
-      background:linear-gradient(180deg,rgba(4,20,28,.25),rgba(4,20,28,.55)),#04141c url(bg/kelp-tall.webp) center/cover}
-    @media (min-aspect-ratio:1/1){body::before{background-image:linear-gradient(180deg,rgba(4,20,28,.25),rgba(4,20,28,.55)),url(bg/kelp-wide.webp)}}
-    .page{background:transparent;z-index:1}
-    .page + .page{border-top-color:rgba(31,77,94,.6)}
-    .eyebrow,h1,.subhead,.metastrip,.sectlabel,.footer,.credits{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(0,8,16,.7)}
-    .card,.rulebox,.prohibited{box-shadow:0 2px 18px rgba(0,8,16,.5)}
-    .callout{background:rgba(8,32,43,.88)}
-  }
+  .rulebox li span{color:#c6d8de}
+  .footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);font-size:.82rem;color:var(--mist)}
+  .footer b{color:var(--foam)}
+  .credits{font-size:.76rem;color:#93b0b9;margin-top:10px;line-height:1.55}
+  .credits a{color:#a9cbd4}
+  /* lightbox */
+  .lb{position:fixed;inset:0;z-index:20;background:rgba(2,8,12,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  .lb img{max-width:100vw;max-height:calc(100dvh - 110px);object-fit:contain;touch-action:pan-y}
+  .lb .cap{color:var(--mist);font-size:.88rem;padding:10px 16px;text-align:center}
+  .lb button{position:absolute;border:0;background:rgba(14,43,56,.8);color:var(--foam);width:46px;height:46px;border-radius:50%;font-size:1.3rem;cursor:pointer}
+  .lb .x{top:calc(12px + env(safe-area-inset-top));right:12px}
+  .lb .pv{left:10px;top:50%}.lb .nx{right:10px;top:50%}
+  button:focus-visible,a:focus-visible{outline:2px solid var(--caution);outline-offset:2px}
+  @media print{body::before,.filters,.home,.jump,.photos,.swipe{display:none}body{background:#04141c;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 <body>
-
-<section class="page">
-  <div class="depthbar"><span>SURFACE</span><span>REEF ZONE</span><span>&mdash;30 FT</span></div>
-  <div class="eyebrow">San Diego County &middot; Shore Reefs &amp; Kelp &middot; 2026 Season</div>
+<main class="page">
+  <a class="home" href="../">← aradziev</a>
+  <div class="eyebrow">San Diego County &middot; Shore Reefs &amp; Kelp</div>
   <h1>Shore-Dive<br><span class="hl">Spearfishing</span><br>Field Guide</h1>
-  <p class="subhead">The fish you can legally take on a breath-hold dive from San Diego's beaches — from the shallow rocky reefs out to the kelp beds and the sand edges between them. Real photos, sizes &amp; bag limits from current CDFW regulations, plus how each one eats.</p>
+  <p class="subhead">The fish you can legally take on a breath-hold dive from San Diego's beaches, from the shallow rocky reefs out to the kelp beds and the sand between them. Real photos, size and bag limits from current CDFW regulations, what not to confuse them with, and how each one eats.</p>
   <div class="metastrip">
     <div>Region &middot; <b>Southern (Pt. Conception &rarr; Mexico)</b></div>
-    <div>License &middot; <b>CA Sport Fishing Required (16+)</b></div>
-    <div>Method &middot; <b>Free-dive / spear (lobster by hand)</b></div>
-    <div>Regs checked &middot; <b>Nov 1, 2026</b></div>
+    <div>License &middot; <b>CA Sport Fishing (16+)</b></div>
+    <div>Regs checked &middot; <b>Dec 20, 2026</b></div>
+    <div id="recheck">Re-check by &middot; <b>Jan 15, 2027</b></div>
   </div>
 
-  <div class="sectlabel"><span class="num">01</span><h2>The Targets &mdash; Reef to Kelp</h2><span class="rule"></span></div>
+  <nav class="filters" aria-label="Filter the fish">
+    <button class="chip" data-f="all" aria-pressed="true">All</button>
+    <button class="chip" data-f="season">Open now</button>
+    <button class="chip" data-f="reef">Reef</button>
+    <button class="chip" data-f="kelp">Kelp</button>
+    <button class="chip" data-f="outer">Outer kelp</button>
+    <button class="chip" data-f="sand">Sand</button>
+    <span class="sep"></span>
+    <button class="chip sort" data-s="eat" aria-pressed="false">Best eating first</button>
+    <span class="sep"></span>
+    <a class="chip" href="#sizes" style="text-decoration:none">Size check</a>
+    <a class="chip" href="#notake" style="text-decoration:none">Don't take</a>
+    <a class="chip" href="#rules" style="text-decoration:none">Rules &amp; MPAs</a>
+  </nav>
 
-    <div class="card">
-      <span class="badge season">Season: Oct&ndash;Mar</span>
-      <div class="card-head">
-        <div class="commonname">California Spiny Lobster</div>
-        <div class="sciname">Panulirus interruptus</div>
-        <div class="akaline">&ldquo;bugs&rdquo; &mdash; taken by hand, not speared</div>
-      </div>
-      <div class="photostrip"><div class="ph"><img loading="lazy" decoding="async" src="img/l01-37e76a98.jpg" alt="spiny lobster at its den on the reef"></div><div class="ph"><img loading="lazy" decoding="async" src="img/l02-cd3feecb.jpg" alt="two spiny lobsters under a ledge"></div><div class="ph"><img loading="lazy" decoding="async" src="img/l05-b3bfd305.jpg" alt="large spiny lobster held up over the water"></div></div>
-      <div class="stats">
-        <div class="stat"><div class="lab">Min. Size</div><div class="val ">3&frac14;"<small>carapace length</small></div></div>
-        <div class="stat"><div class="lab">Daily Bag</div><div class="val">7<small>bag &amp; possession</small></div></div>
-      </div>
-      <div class="where"><span class="wlab">Where to find</span><span class="zone on">Reef</span><span class="zone on">Kelp</span><span class="zone">Outer kelp</span><span class="zone">Sand</span><p>Holes, cracks and ledges in rocky reef and under the boulders at the base of the kelp &mdash; often several to a den. Look for antennae sticking out. They come out to forage at night and sometimes cross sand between reefs.</p></div>
-      <div class="card-note">Season opens 6&nbsp;p.m. Fri Oct 2, 2026 and closes 11:59&nbsp;p.m. Wed Mar 17, 2027. <b>Hands only &mdash; no spears, hooks or tickle sticks for divers.</b> You need a Spiny Lobster Report Card on top of your fishing license; fill it in before moving to a new spot, and return it by Apr 30 even if you got none. <b>3&frac14;" measured from the back of the eye socket to the back edge of the shell; carry a gauge and measure in the water</b> &mdash; shorts can't come out of the water. Keep them whole (no tailing) until you cook them.</div>
-      <div class="eatbar">
-        <div class="eattext"><span class="eatlab">On the Plate</span>Sweet, firm tail meat &mdash; the reason a lot of people get into diving here. Split and grilled with butter is the classic; also great steamed or in tacos. Keep them alive and cold until cooking.</div>
-        <div class="eatrate"><span class="eatlab">Eating Rating</span><div class="ratewrap"><div class="pips"><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip "></span></div><div class="ratenum">9<small>/10</small></div></div></div>
-      </div>
-    </div>
+  <div class="sectlabel" id="targets"><span class="num">01</span><h2>The Targets &mdash; Reef to Kelp</h2><span class="rule"></span></div>
+  <p class="count shadow" id="count"></p>
+  <div id="cards"></div>
+  <div class="callout"><b>The general bag limit:</b> unless a species has its own cap, you may keep no more than <b>20 finfish total per day</b>, and no more than 10 of any one kind within that. Species limits on this guide sit inside that ceiling.</div>
+  <div class="callout"><b>Eating rating (1&ndash;10)</b> is a subjective take on flavor, texture, yield and how sought-after the fish is at the table. Handling (bleeding and icing right away) can swing any fish a point or two.</div>
 
-    <div class="card">
-      <span class="badge trophy">Kelp Trophy</span>
-      <div class="card-head">
-        <div class="commonname">White Seabass</div>
-        <div class="sciname">Atractoscion nobilis</div>
-        <div class="akaline">&ldquo;ghost of the kelp&rdquo; &mdash; a big croaker</div>
-      </div>
-      <div class="photostrip"><div class="ph"><img loading="lazy" decoding="async" src="img/16-7354e969.jpg" alt="white seabass school in kelp, La Jolla Cove"></div><div class="ph"><img loading="lazy" decoding="async" src="img/17-41e71ed1.jpg" alt="white seabass in giant kelp"></div><div class="ph"><img loading="lazy" decoding="async" src="img/18-1289f840.jpg" alt="white seabass over eelgrass, La Jolla Cove"></div></div>
-      <div class="stats">
-        <div class="stat"><div class="lab">Min. Size</div><div class="val ">28"<small>total length</small></div></div>
-        <div class="stat"><div class="lab">Daily Bag</div><div class="val">3<small>1 only, Mar 15&ndash;Jun 15 (south)</small></div></div>
-      </div>
-      <div class="where"><span class="wlab">Where to find</span><span class="zone">Reef</span><span class="zone on">Kelp</span><span class="zone on">Outer kelp</span><span class="zone on">Open water</span><p>A kelp-forest and open-water fish, not a shore-reef resident &mdash; look along kelp edges, drop-offs and over eelgrass flats. La Jolla and Point Loma kelp are the known zones. More likely from the kayak than a shore dive.</p></div>
-      <div class="card-note">Open year-round; take by spearfishing is legal. <b>28" total length minimum. Bag is 3, but drops to 1 fish south of Point Conception from Mar 15&ndash;Jun 15</b> to protect spawners. A wary, ghosting grey shape at the edge of visibility &mdash; patient hunting, often at dawn or dusk on a squid run.</div>
-      <div class="eatbar">
-        <div class="eattext"><span class="eatlab">On the Plate</span>Prized &mdash; firm, mild, large white fillets with a clean flavor and big yield. Excellent grilled, seared, or as sashimi. Widely rated among the very best-eating fish in California waters.</div>
-        <div class="eatrate"><span class="eatlab">Eating Rating</span><div class="ratewrap"><div class="pips"><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip "></span></div><div class="ratenum">9<small>/10</small></div></div></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <span class="badge season">Warm-water season</span>
-      <div class="card-head">
-        <div class="commonname">Yellowtail</div>
-        <div class="sciname">Seriola dorsalis</div>
-        <div class="akaline">California yellowtail &mdash; &ldquo;forkies&rdquo;</div>
-      </div>
-      <div class="photostrip"><div class="ph"><img loading="lazy" decoding="async" src="img/n04-62300e00.jpg" alt="yellowtail school over the reef"></div><div class="ph"><img loading="lazy" decoding="async" src="img/n05-4f2550db.jpg" alt="yellowtail, underwater"></div><div class="ph"><img loading="lazy" decoding="async" src="img/n06-a66fc141.jpg" alt="yellowtail, side view"></div></div>
-      <div class="stats">
-        <div class="stat"><div class="lab">Min. Size</div><div class="val ">24"<small>fork length</small></div></div>
-        <div class="stat"><div class="lab">Daily Bag</div><div class="val">10<small>up to 5 may be under 24"</small></div></div>
-      </div>
-      <div class="where"><span class="wlab">Where to find</span><span class="zone">Reef</span><span class="zone">Kelp</span><span class="zone on">Outer kelp</span><span class="zone">Sand</span><p>Open water along the outer edge of the kelp, sometimes cutting into the bed when the water is warm and full of bait.</p></div>
-      <div class="card-note">Open year-round; shows up on the La Jolla and Point Loma kelp edges when the water is warm, mostly summer into fall. <b>Measured to the fork of the tail, not the tip.</b> Fast and strong — a bad shot usually means a lost fish, so shoot through the body or let it go.</div>
-      <div class="eatbar">
-        <div class="eattext"><span class="eatlab">On the Plate</span>Rich, buttery and oily — the same family as hamachi. Outstanding raw or seared when bled and iced right away; smaller fish are milder, big ones stronger. Sometimes has small parasites in the flesh, so freeze it before eating raw.</div>
-        <div class="eatrate"><span class="eatlab">Eating Rating</span><div class="ratewrap"><div class="pips"><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip "></span><span class="pip "></span></div><div class="ratenum">8<small>/10</small></div></div></div>
-      </div>
-    </div>
-
-    <div class="card">
-      
-      <div class="card-head">
-        <div class="commonname">California Halibut</div>
-        <div class="sciname">Paralichthys californicus</div>
-        <div class="akaline">flatfish — buried on the sand</div>
-      </div>
-      <div class="photostrip"><div class="ph"><img loading="lazy" decoding="async" src="img/n07-fd6d8da9.jpg" alt="California halibut on sand, eelgrass"></div><div class="ph"><img loading="lazy" decoding="async" src="img/n08-6fc37aad.jpg" alt="halibut on the bottom"></div><div class="ph"><img loading="lazy" decoding="async" src="img/n09-82c1cb0b.jpg" alt="halibut, side view"></div></div>
-      <div class="stats">
-        <div class="stat"><div class="lab">Min. Size</div><div class="val ">22"<small>total length</small></div></div>
-        <div class="stat"><div class="lab">Daily Bag</div><div class="val">5<small>per person</small></div></div>
-      </div>
-      <div class="where"><span class="wlab">Where to find</span><span class="zone">Reef</span><span class="zone">Kelp</span><span class="zone">Outer kelp</span><span class="zone on">Sand</span><p>Buried on sand patches and channels between reefs and along the inside edge of the kelp. Look for the eyes and the outline.</p></div>
-      <div class="card-note">Open year-round, 22" minimum, 5/day. Look along sand channels between reef and at the inside edge of the kelp — scan for the eyes and outline in the sand. Measure carefully: lots of fish sit just under 22".</div>
-      <div class="eatbar">
-        <div class="eattext"><span class="eatlab">On the Plate</span>Delicate, sweet, premium white flesh that commands top dollar at market. Versatile and universally loved — one of the best eating fish on the coast.</div>
-        <div class="eatrate"><span class="eatlab">Eating Rating</span><div class="ratewrap"><div class="pips"><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip "></span></div><div class="ratenum">9<small>/10</small></div></div></div>
-      </div>
-    </div>
-    <div class="card">
-      <span class="badge easy">Prime Target</span>
-      <div class="card-head">
-        <div class="commonname">Calico Bass</div>
-        <div class="sciname">Paralabrax clathratus</div>
-        <div class="akaline">a.k.a. "kelp bass"</div>
-      </div>
-      <div class="photostrip"><div class="ph"><img loading="lazy" decoding="async" src="img/01-4787ba05.jpg" alt="kelpbass photo 1"></div><div class="ph"><img loading="lazy" decoding="async" src="img/02-335042be.jpg" alt="kelpbass photo 2"></div><div class="ph"><img loading="lazy" decoding="async" src="img/03-757a498a.jpg" alt="kelpbass photo 3"></div></div>
-      <div class="stats">
-        <div class="stat"><div class="lab">Min. Size</div><div class="val ">14"<small>total length (or 10" alt.)</small></div></div>
-        <div class="stat"><div class="lab">Daily Bag</div><div class="val">5<small>combined w/ sand bass</small></div></div>
-      </div>
-      <div class="where"><span class="wlab">Where to find</span><span class="zone on">Reef</span><span class="zone on">Kelp</span><span class="zone">Outer kelp</span><span class="zone">Sand</span><p>All through the kelp bed — mid-water around the stalks and down on the rocky reef underneath. Often the first fish to come check you out.</p></div>
-      <div class="card-note">Open year-round. The 5-fish limit is shared across kelp, barred &amp; spotted sand bass — <b>no more than 4 may be barred sand bass</b>. The default kelp-bed target: they hang in the canopy and around the stalks, often curious enough to come to you.</div>
-      <div class="eatbar">
-        <div class="eattext"><span class="eatlab">On the Plate</span>Clean, mild, lean white flesh that flakes well — a solid SoCal table fish that takes any preparation. Not quite in the top tier, and bigger, older fish can be a little coarse, but reliably good.</div>
-        <div class="eatrate"><span class="eatlab">Eating Rating</span><div class="ratewrap"><div class="pips"><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip "></span><span class="pip "></span><span class="pip "></span></div><div class="ratenum">7<small>/10</small></div></div></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <span class="badge easy">Prime Target</span>
-      <div class="card-head">
-        <div class="commonname">California Sheephead</div>
-        <div class="sciname">Bodianus pulcher</div>
-        <div class="akaline">males red-bodied, black-headed</div>
-      </div>
-      <div class="photostrip"><div class="ph"><img loading="lazy" decoding="async" src="img/n13-c1abad18.jpg" alt="male sheephead on the reef"></div><div class="ph"><img loading="lazy" decoding="async" src="img/n14-6c9d7555.jpg" alt="female sheephead"></div><div class="ph"><img loading="lazy" decoding="async" src="img/n15-5fc3331c.jpg" alt="male sheephead"></div></div>
-      <div class="stats">
-        <div class="stat"><div class="lab">Min. Size</div><div class="val ">12"<small>total length</small></div></div>
-        <div class="stat"><div class="lab">Daily Bag</div><div class="val">2<small>per person</small></div></div>
-      </div>
-      <div class="where"><span class="wlab">Where to find</span><span class="zone on">Reef</span><span class="zone on">Kelp</span><span class="zone">Outer kelp</span><span class="zone">Sand</span><p>Near the bottom on rocky reef, ledges and boulders, including under the kelp canopy, picking at urchins and crabs.</p></div>
-      <div class="card-note">Open <b>year-round to divers &amp; shore anglers</b> (boat anglers: Mar 1 &ndash; Dec 31). Females are pink-orange; big males have the black head &amp; white chin. Slow-growing — consider letting the big males go.</div>
-      <div class="eatbar">
-        <div class="eattext"><span class="eatlab">On the Plate</span>Firm, sweet, crab-like white meat thanks to its shellfish diet — excellent in tacos, ceviche, or pan-seared. Highly prized; one of the best-eating reef fish in the state.</div>
-        <div class="eatrate"><span class="eatlab">Eating Rating</span><div class="ratewrap"><div class="pips"><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip "></span></div><div class="ratenum">9<small>/10</small></div></div></div>
-      </div>
-    </div>
-
-    <div class="card">
-      
-      <div class="card-head">
-        <div class="commonname">Opaleye</div>
-        <div class="sciname">Girella nigricans</div>
-        <div class="akaline">herbivore — bright blue eyes</div>
-      </div>
-      <div class="photostrip"><div class="ph"><img loading="lazy" decoding="async" src="img/07-db157e85.jpg" alt="opaleye photo 1"></div><div class="ph"><img loading="lazy" decoding="async" src="img/08-1eb8a39d.jpg" alt="opaleye photo 2"></div><div class="ph"><img loading="lazy" decoding="async" src="img/09-d8170004.jpg" alt="opaleye photo 3"></div></div>
-      <div class="stats">
-        <div class="stat"><div class="lab">Min. Size</div><div class="val none">None<small>no minimum size</small></div></div>
-        <div class="stat"><div class="lab">Daily Bag</div><div class="val">10<small>within 20-fish general limit</small></div></div>
-      </div>
-      <div class="where"><span class="wlab">Where to find</span><span class="zone on">Reef</span><span class="zone">Kelp</span><span class="zone">Outer kelp</span><span class="zone">Sand</span><p>Shallow, surgy rocky reef close to the beach, usually in small schools in the whitewash and around rocks covered in algae.</p></div>
-      <div class="card-note">Open year-round, no size limit. No species-specific limit, so the general rule applies: <b>10 max</b> within the 20-fish daily total. Schools in shallow, wave-washed rock — often the first fish you see off the beach.</div>
-      <div class="eatbar">
-        <div class="eattext"><span class="eatlab">On the Plate</span>Mild white flesh with a mixed reputation — as an algae grazer, quality depends on bleeding and icing right away, and the gut must come out fast. Good when handled well, strong and muddy when not.</div>
-        <div class="eatrate"><span class="eatlab">Eating Rating</span><div class="ratewrap"><div class="pips"><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip "></span><span class="pip "></span><span class="pip "></span><span class="pip "></span><span class="pip "></span></div><div class="ratenum">5<small>/10</small></div></div></div>
-      </div>
-    </div>
-
-    <div class="card">
-      
-      <div class="card-head">
-        <div class="commonname">Surfperch</div>
-        <div class="sciname">Family Embiotocidae</div>
-        <div class="akaline">barred, walleye, rubberlip</div>
-      </div>
-      <div class="photostrip"><div class="ph"><img loading="lazy" decoding="async" src="img/10-49e28a0a.jpg" alt="surfperch photo 1"></div><div class="ph"><img loading="lazy" decoding="async" src="img/11-e6732db3.jpg" alt="surfperch photo 2"></div><div class="ph"><img loading="lazy" decoding="async" src="img/12-5eaf42fc.jpg" alt="surfperch photo 3"></div></div>
-      <div class="stats">
-        <div class="stat"><div class="lab">Min. Size</div><div class="val none">None<small>no min. (SD species)</small></div></div>
-        <div class="stat"><div class="lab">Daily Bag</div><div class="val">10<small>of any one species (20 total)</small></div></div>
-      </div>
-      <div class="where"><span class="wlab">Where to find</span><span class="zone on">Reef</span><span class="zone on">Kelp</span><span class="zone">Outer kelp</span><span class="zone on">Sand</span><p>Close to shore along reef edges and sand channels; rubberlip and other perch also hang inside the kelp.</p></div>
-      <div class="card-note">Open year-round. <b>20 in combination, max 10 of any one species</b> (shiner perch have a separate 20). The 10&frac12;" minimum applies only to redtail surfperch.</div>
-      <div class="eatbar">
-        <div class="eattext"><span class="eatlab">On the Plate</span>Small but sweet, delicate white fillets — best pan-fried whole or crispy-skin. Great fresh, doesn't keep long. Modest yield per fish, but genuinely tasty eating.</div>
-        <div class="eatrate"><span class="eatlab">Eating Rating</span><div class="ratewrap"><div class="pips"><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip "></span><span class="pip "></span><span class="pip "></span><span class="pip "></span></div><div class="ratenum">6<small>/10</small></div></div></div>
-      </div>
-    </div>
-
-    <div class="card">
-      
-      <div class="card-head">
-        <div class="commonname">Ocean Whitefish</div>
-        <div class="sciname">Caulolatilus princeps</div>
-        <div class="akaline">reef &amp; rocky bottom</div>
-      </div>
-      <div class="photostrip"><div class="ph"><img loading="lazy" decoding="async" src="img/n22-a2c4df5a.jpg" alt="ocean whitefish over sand"></div><div class="ph"><img loading="lazy" decoding="async" src="img/n23-c57389aa.jpg" alt="ocean whitefish on the reef"></div><div class="ph"><img loading="lazy" decoding="async" src="img/n24-868501e5.jpg" alt="ocean whitefish, side view"></div></div>
-      <div class="stats">
-        <div class="stat"><div class="lab">Min. Size</div><div class="val none">None<small>no minimum size</small></div></div>
-        <div class="stat"><div class="lab">Daily Bag</div><div class="val">10<small>within 20-fish general limit</small></div></div>
-      </div>
-      <div class="where"><span class="wlab">Where to find</span><span class="zone on">Reef</span><span class="zone">Kelp</span><span class="zone on">Outer kelp</span><span class="zone">Sand</span><p>Hovering over deeper rock along the outer edge of the kelp, usually 30&nbsp;ft and deeper.</p></div>
-      <div class="card-note">Open year-round, all depths, no size limit. <b>10 per day</b> within the 20-fish general limit. Hovers over deeper reef and the outer kelp edge, usually 30&nbsp;ft+, so it is a stretch target from shore.</div>
-      <div class="eatbar">
-        <div class="eattext"><span class="eatlab">On the Plate</span>Underrated — moist, sweet, clean white meat that holds up to grilling and makes good sashimi when very fresh. Rarely seen in markets, so most people never try it.</div>
-        <div class="eatrate"><span class="eatlab">Eating Rating</span><div class="ratewrap"><div class="pips"><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip "></span><span class="pip "></span></div><div class="ratenum">8<small>/10</small></div></div></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <span class="badge season">Schooling pelagic</span>
-      <div class="card-head">
-        <div class="commonname">Pacific Bonito</div>
-        <div class="sciname">Sarda chiliensis</div>
-        <div class="akaline">&ldquo;bones&rdquo; &mdash; a small member of the tuna family</div>
-      </div>
-      <div class="photostrip"><div class="ph"><img loading="lazy" decoding="async" src="img/n25-db0ee7bf.jpg" alt="bonito school"></div><div class="ph"><img loading="lazy" decoding="async" src="img/n26-3889234b.jpg" alt="bonito over sand"></div><div class="ph"><img loading="lazy" decoding="async" src="img/n27-e5ac262d.jpg" alt="bonito, side view"></div></div>
-      <div class="stats">
-        <div class="stat"><div class="lab">Min. Size</div><div class="val ">24"<small>fork length (or 5 lb)</small></div></div>
-        <div class="stat"><div class="lab">Daily Bag</div><div class="val">10<small>up to 5 may be under 24" / 5 lb</small></div></div>
-      </div>
-      <div class="where"><span class="wlab">Where to find</span><span class="zone">Reef</span><span class="zone">Kelp</span><span class="zone on">Outer kelp</span><span class="zone on">Sand</span><p>Fast schools in open water off the outer kelp edge and over sand flats, often chasing bait near the surface. Common off La Jolla Shores.</p></div>
-      <div class="card-note">Open year-round. Most bonito you'll see from shore are under 24", so in practice <b>the 5 small-fish allowance is usually your limit</b>. Wavy dark stripes on the back tell them apart from mackerel. Fast and soft-mouthed — shoot through the body.</div>
-      <div class="eatbar">
-        <div class="eattext"><span class="eatlab">On the Plate</span>Dark, rich, tuna-like meat with a strong flavor. Very good raw or seared, and excellent smoked — but only if bled and iced immediately; it goes downhill fast otherwise.</div>
-        <div class="eatrate"><span class="eatlab">Eating Rating</span><div class="ratewrap"><div class="pips"><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip "></span><span class="pip "></span><span class="pip "></span><span class="pip "></span></div><div class="ratenum">6<small>/10</small></div></div></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <span class="badge season">Year-round for divers</span>
-      <div class="card-head">
-        <div class="commonname">Lingcod</div>
-        <div class="sciname">Ophiodon elongatus</div>
-        <div class="akaline">ambush predator on rock</div>
-      </div>
-      <div class="photostrip"><div class="ph"><img loading="lazy" decoding="async" src="img/n28-f7880a6d.jpg" alt="lingcod on the reef"></div><div class="ph"><img loading="lazy" decoding="async" src="img/n29-da3f3516.jpg" alt="lingcod on sand"></div><div class="ph"><img loading="lazy" decoding="async" src="img/n30-1d640489.jpg" alt="lingcod among urchins"></div></div>
-      <div class="stats">
-        <div class="stat"><div class="lab">Min. Size</div><div class="val ">22"<small>total length</small></div></div>
-        <div class="stat"><div class="lab">Daily Bag</div><div class="val">2<small>per person</small></div></div>
-      </div>
-      <div class="where"><span class="wlab">Where to find</span><span class="zone on">Reef</span><span class="zone on">Kelp</span><span class="zone">Outer kelp</span><span class="zone">Sand</span><p>Sitting still on the bottom in rocky holes, cracks and ledges, often under the kelp. Bigger fish are usually deeper.</p></div>
-      <div class="card-note"><b>Spear divers are exempt from groundfish seasons &amp; depth limits</b> — the boat closures don&rsquo;t apply to you. 2/day, 22" minimum; fillets must be 14"+ with skin on. Some have blue-green flesh — harmless, cooks white. If you dive off a kayak during a boat closure, carry no gear but your spear.</div>
-      <div class="eatbar">
-        <div class="eattext"><span class="eatlab">On the Plate</span>Large, firm, flaky white fillets with big yield — superb battered, grilled, or in chowder. A freezer-filler and a spearo favorite.</div>
-        <div class="eatrate"><span class="eatlab">Eating Rating</span><div class="ratewrap"><div class="pips"><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip "></span><span class="pip "></span></div><div class="ratenum">8<small>/10</small></div></div></div>
-      </div>
-    </div>
-
-    <div class="callout"><b>The general bag limit:</b> Aside from species with their own cap, you may keep no more than <b>20 finfish total per day</b>, and no more than 10 of any one kind within that. Most species limits on this guide sit inside that overall ceiling.</div>
-  <div class="callout"><b>Eating rating (1&ndash;10)</b> is a subjective take on flavor, texture, yield &amp; how sought-after the fish is at the table — handling (prompt bleeding &amp; icing) can swing any fish a point or two.</div>
-
-  <div class="footer">
-    <div class="src">Source: <b>California Dept. of Fish &amp; Wildlife</b> — Southern Region Ocean Sport Fishing (updated Oct 2, 2026) &amp; Groundfish summary (updated Jun 23, 2026), checked Nov 1, 2026. Regs change in-season; always re-check CDFW before diving.</div>
-    <div class="stamp">SD SHORE<br>01 / 02</div>
+  <div class="sectlabel" id="sizes"><span class="num">02</span><h2>Size Check &mdash; At a Glance</h2><span class="rule"></span></div>
+  <div class="tablewrap"><table><thead><tr><th>Fish</th><th>Minimum</th><th>Measured</th><th>Daily bag</th></tr></thead><tbody id="sizeRows"></tbody></table></div>
+  <div class="diagram">
+    <svg viewBox="0 0 640 230" role="img" aria-label="Total length runs from the tip of the closed mouth to the end of the longest tail lobe. Fork length runs from the tip of the mouth to the fork in the middle of the tail.">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffd23f"/></marker><marker id="ak" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6fae8d"/></marker></defs>
+      <path d="M60 110 C 110 60, 230 48, 330 52 C 420 56, 470 78, 500 100 L 585 50 L 560 110 L 585 170 L 500 120 C 470 142, 420 162, 330 166 C 230 170, 110 160, 60 110 Z" fill="none" stroke="#a9c3cb" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="100" cy="100" r="6" fill="none" stroke="#a9c3cb" stroke-width="2"/>
+      <path d="M60 110 L 85 112" stroke="#a9c3cb" stroke-width="2"/>
+      <path d="M240 52 C 260 30, 330 26, 380 56" fill="none" stroke="#a9c3cb" stroke-width="2"/>
+      <line x1="60" y1="16" x2="60" y2="104" stroke="#ffd23f" stroke-dasharray="3 4"/><line x1="585" y1="16" x2="585" y2="48" stroke="#ffd23f" stroke-dasharray="3 4"/>
+      <line x1="64" y1="22" x2="581" y2="22" stroke="#ffd23f" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>
+      <text x="322" y="16" fill="#ffd23f" font-family="Archivo,sans-serif" font-size="13" font-weight="700" text-anchor="middle">TOTAL LENGTH (most fish)</text>
+      <line x1="60" y1="116" x2="60" y2="212" stroke="#6fae8d" stroke-dasharray="3 4"/><line x1="560" y1="112" x2="560" y2="212" stroke="#6fae8d" stroke-dasharray="3 4"/>
+      <line x1="64" y1="206" x2="556" y2="206" stroke="#6fae8d" stroke-width="2" marker-start="url(#ak)" marker-end="url(#ak)"/>
+      <text x="310" y="198" fill="#6fae8d" font-family="Archivo,sans-serif" font-size="13" font-weight="700" text-anchor="middle">FORK LENGTH (yellowtail, bonito)</text>
+    </svg>
+    <p>Total length: mouth closed, straight line from the tip of the head to the end of the longest tail lobe (you may squeeze the tail lobes together). Fork length: tip of the head to the fork in the middle of the tail. Lobster is measured on the shell (carapace) along the middle of the back, from the rear edge of the eye socket to the rear edge of the shell.</p>
   </div>
-</section>
 
-<section class="page">
-  <div class="depthbar"><span>KNOW</span><span>BEFORE</span><span>YOU DIVE</span></div>
-
-  <div class="sectlabel"><span class="num">02</span><h2>Do Not Take — Zero Retention</h2><span class="rule"></span></div>
+  <div class="sectlabel" id="notake"><span class="num">03</span><h2>Do Not Take &mdash; Zero Retention</h2><span class="rule"></span></div>
   <div class="prohibited">
     <h3>Never spear these</h3>
-    <p>Illegal to take or possess at any time, any depth, anywhere in California. Identify them before you pull the trigger — mistakes carry heavy fines.</p>
+    <p>Illegal to take or possess at any time, any depth, anywhere in California. Identify before you pull the trigger: mistakes carry heavy fines.</p>
     <div class="prohib-list">
-      <div>Giant (Black) Sea Bass<small>Stereolepis gigas — closed year-round</small></div>
-      <div>Garibaldi<small>state marine fish — no take</small></div>
+      <div>Giant (Black) Sea Bass<small>closed year-round · juveniles look completely different (see below)</small></div>
+      <div>Garibaldi<small>state marine fish · no take</small></div>
       <div>Broomtail Grouper<small>take prohibited</small></div>
       <div>Gulf Grouper<small>take prohibited</small></div>
       <div>White Shark<small>no take or possession</small></div>
-      <div>Cowcod<small>rockfish — no retention</small></div>
+      <div>Cowcod<small>rockfish · no retention</small></div>
       <div>Yelloweye Rockfish<small>no retention</small></div>
-      <div>Quillback Rockfish<small>no retention</small></div>
+      <div>Quillback Rockfish<small>no retention (still listed for the Southern area)</small></div>
       <div>Bronzespotted Rockfish<small>no retention</small></div>
-      <div>Abalone (all species)<small>closed in S. California</small></div>
+      <div>Abalone (all species)<small>closed statewide</small></div>
     </div>
   </div>
+  <div class="callout"><b>Juvenile giant sea bass</b> are bright orange-red to bronze with scattered black spots and look nothing like the grey-black adults. They hang over sand near the kelp in summer and are easy to mistake for a sand bass or a rockfish. If it's orange with black spots and you're not sure, don't shoot.</div>
 
-  <div class="sectlabel"><span class="num">03</span><h2>The Rules That Keep You Legal</h2><span class="rule"></span></div>
+  <div class="sectlabel" id="rules"><span class="num">04</span><h2>The Rules That Keep You Legal</h2><span class="rule"></span></div>
   <div class="rulegrid">
     <div class="rulebox">
-      <h4>Before You Get In</h4>
+      <h4>Marine Protected Areas near you</h4>
       <ul>
-        <li><b>License:</b> <span>CA sport fishing license required, age 16+. Carry it (digital OK).</span></li>
-        <li><b>Know the MPAs:</b> <span>State Marine Reserves ban all take. Many conservation areas ban spearfishing specifically. Check the CDFW map for your exact entry.</span></li>
-        <li><b>Local hot spots:</b> <span>La Jolla has several MPAs (Matlahuayl SMR at the Cove, South La Jolla SMR/SMCA); also Cabrillo SMR at the Point Loma tip and Swami's SMCA in Encinitas. Check your exact entry point on the map.</span></li>
+        <li><b>Matlahuayl SMR</b> (La Jolla Cove): <span>no take of anything.</span></li>
+        <li><b>San Diego-Scripps Coastal SMCA</b> (Scripps Pier to Torrey Pines, next to La Jolla Shores): <span>only coastal pelagics by hook-and-line. No spearfishing.</span></li>
+        <li><b>South La Jolla SMR</b>: <span>no take of anything.</span> <b>South La Jolla SMCA</b> (outside it): <span>pelagic finfish by hook-and-line only. No spearfishing.</span></li>
+        <li><b>Cabrillo SMR</b> (Point Loma tip): <span>no take.</span></li>
+        <li><b>Swami's SMCA</b> (Encinitas): <span>spearfishing for white seabass and pelagic finfish (yellowtail, bonito, barracuda and similar) only.</span></li>
+        <li><span>Boundaries are strict. Check your exact entry on the </span><a href="https://wildlife.ca.gov/Conservation/Marine/MPAs/Network/Southern-California" target="_blank" rel="noopener">CDFW Southern California MPA map</a>.</li>
       </ul>
     </div>
     <div class="rulebox">
-      <h4>Gear &amp; Method</h4>
+      <h4>Before You Get In</h4>
       <ul>
-        <li><b>Spear / pole spear / speargun:</b> <span>legal method for the finfish here.</span></li>
-        <li><b>Shore entry:</b> <span>spear divers are exempt from groundfish seasons &amp; depths. Using a kayak? During a boat closure carry no gear but your spear, and keep a descending device aboard if you take groundfish.</span></li>
-        <li><b>Measure everything:</b> <span>total length (mouth closed) for most fish; <b>fork length</b> for yellowtail &amp; bonito.</span></li>
+        <li><b>License:</b> <span>CA sport fishing license, age 16+. Carry it (digital OK). Lobster also needs a Spiny Lobster Report Card.</span></li>
+        <li><b>Shore entry:</b> <span>spear divers are exempt from groundfish seasons and depths. On a kayak or boat during a groundfish closure, carry no gear but your spear, and keep a descending device aboard if you take groundfish.</span></li>
+        <li><b>Measure everything</b> <span>in the water before you keep it. See the size table above.</span></li>
       </ul>
     </div>
     <div class="rulebox">
@@ -404,28 +236,217 @@
         <li><b>20 finfish/day overall</b> <span>— the master ceiling.</span></li>
         <li><b>Max 10 of any one species</b> <span>within that 20.</span></li>
         <li><b>Species caps stack inside it:</b> <span>e.g. 5 bass + 2 sheephead + 10 opaleye all count toward the 20.</span></li>
-        <li><b>Rockfish &amp; cabezon too:</b> <span>no size minimum, 10 combined (copper 1, vermilion 2) — fillets keep the skin on.</span></li>
+        <li><b>Rockfish, cabezon &amp; greenling:</b> <span>10 combined, no size minimum (copper 1, vermilion/sunset 2, canary 2). Fillets keep all the skin.</span></li>
       </ul>
     </div>
     <div class="rulebox">
       <h4>Dive-Site Safety</h4>
       <ul>
-        <li><b>Never dive alone</b> <span>— use a buddy &amp; a dive flag/float.</span></li>
-        <li><b>Shallow water blackout</b> <span>is the real killer — don't push breath-holds.</span></li>
-        <li><b>Surge &amp; visibility:</b> <span>shore reefs get churned up; check conditions first.</span></li>
-        <li><b>Kelp:</b> <span>keep your gear streamlined and carry a knife; if snagged, stop and untangle slowly.</span></li>
+        <li><b>Never dive alone</b> <span>— use a buddy and a dive flag/float.</span></li>
+        <li><b>Shallow water blackout</b> <span>is the real killer. One up, one down; don't push breath-holds.</span></li>
+        <li><b>Surge &amp; visibility:</b> <span>check the <a href="../dive/">Dive Forecast</a> and <a href="../tideline/">tides</a> first.</span></li>
+        <li><b>Kelp:</b> <span>keep gear streamlined and carry a knife; if snagged, stop and untangle slowly.</span></li>
+        <li><b>Scorpionfish spines</b> <span>are venomous. Handle with gloves; soak a sting in hot water.</span></li>
       </ul>
     </div>
   </div>
 
-  <div class="callout"><b>This guide is a starting field reference, not the law itself.</b> CDFW regulations change in-season and MPA boundaries are strict. Always confirm current rules on the CDFW Ocean Sport Fishing interactive map for your specific dive site before entering the water.</div>
+  <div class="callout"><b>This guide is a field reference, not the law.</b> CDFW regulations change in-season. Before you dive, confirm current rules on the <a href="https://wildlife.ca.gov/Fishing/Ocean/Regulations/Fishing-Map/Southern" target="_blank" rel="noopener">CDFW Southern Region page</a> and the <a href="https://wildlife.ca.gov/Fishing/Ocean/Regulations/Groundfish-Summary" target="_blank" rel="noopener">groundfish summary</a>.</div>
 
   <div class="footer">
-    <div class="src">Total-length rule: longest straight line from head (mouth closed) to the longest tail lobe. Giant sea bass &amp; garibaldi protections per CA Fish &amp; Game Code.<div class="credits">Photos from iNaturalist &mdash; Spiny lobster: <a href="https://www.inaturalist.org/observations/237945461">Charlotte Seid</a> (CC BY-NC), <a href="https://www.inaturalist.org/observations/135916059">Donald Davesne</a> (CC BY), <a href="https://www.inaturalist.org/observations/127918635">Jacob Avelar</a> (CC BY-NC); White seabass: <a href="https://www.inaturalist.org/observations/12400190">uzun</a>, <a href="https://www.inaturalist.org/observations/258718600">noiselessowl</a>, <a href="https://www.inaturalist.org/observations/134111907">mornelas</a> (CC BY-NC, iNaturalist); Yellowtail: <a href="https://www.inaturalist.org/observations/417028825">Siobhan O&#x27;Neill</a> (CC BY-NC), <a href="https://www.inaturalist.org/observations/314278595">Siobhan O&#x27;Neill</a> (CC BY-NC), <a href="https://www.inaturalist.org/observations/403741146">Jacob Avelar</a> (CC BY-NC); Halibut: <a href="https://www.inaturalist.org/observations/275169491">Charlotte Seid</a> (CC BY-NC), <a href="https://www.inaturalist.org/observations/240640880">CallieSanDiego</a> (CC BY-NC), <a href="https://www.inaturalist.org/observations/161543311">Zach Fratello</a> (CC BY-NC); Sheephead: <a href="https://www.inaturalist.org/observations/221918468">CallieSanDiego</a> (CC BY-NC), <a href="https://www.inaturalist.org/observations/402537690">CallieSanDiego</a> (CC BY-NC), <a href="https://www.inaturalist.org/observations/415980667">R Lai</a> (CC BY-NC); Ocean whitefish: <a href="https://www.inaturalist.org/observations/318972895">Jeremy_Jodoin</a> (CC BY-NC), <a href="https://www.inaturalist.org/observations/255612835">alexsngai</a> (CC BY-NC), <a href="https://www.inaturalist.org/observations/301758276">Vince Golder</a> (CC BY-NC); Bonito: <a href="https://www.inaturalist.org/observations/313191756">kylie-phillips</a> (CC BY-NC), <a href="https://www.inaturalist.org/observations/160817918">Justyn Stahl</a> (CC BY-NC), <a href="https://www.inaturalist.org/observations/403739215">Jacob Avelar</a> (CC BY-NC); Lingcod: <a href="https://www.inaturalist.org/observations/129981001">Lauren Martin</a> (CC BY-NC), <a href="https://www.inaturalist.org/observations/24570771">Francis Joyce</a> (CC BY-NC), <a href="https://www.inaturalist.org/observations/41626179">kdlafferty</a> (CC BY-NC). App icon: yellowtail outline traced from a public-domain drawing by H. L. Todd (Fish and Fisheries Iconography Bank / Wikimedia Commons).</div></div>
-    <div class="stamp">SD SHORE<br>02 / 02</div>
+    <div>Sources: <b>California Dept. of Fish &amp; Wildlife</b> — <a href="https://wildlife.ca.gov/Fishing/Ocean/Regulations/Fishing-Map/Southern" target="_blank" rel="noopener">Southern Region regulations</a> (updated Nov 2, 2026), <a href="https://wildlife.ca.gov/Fishing/Ocean/Regulations/Groundfish-Summary" target="_blank" rel="noopener">Groundfish summary</a> (updated Jun 23, 2026) and <a href="https://wildlife.ca.gov/Conservation/Marine/MPAs/San-Diego-Scripps-Coastal-Matlahuayl" target="_blank" rel="noopener">MPA pages</a>, checked Dec 20, 2026. Giant sea bass and garibaldi protections per the CA Fish &amp; Game Code.</div>
+    <div class="credits" id="credits"></div>
   </div>
-</section>
+</main>
 
-<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Photo">
+  <img id="lbImg" alt="">
+  <p class="cap" id="lbCap"></p>
+  <button class="x" id="lbX" aria-label="Close">✕</button>
+  <button class="pv" id="lbP" aria-label="Previous photo">‹</button>
+  <button class="nx" id="lbN" aria-label="Next photo">›</button>
+</div>
+
+<script>
+{
+/* Each fish: zones = reef/kelp/outer/sand/open. season: 'year' or {open,close} (local time). */
+const ig = id => 'https://www.inaturalist.org/observations/' + id;
+const FISH = [
+ {id:'lobster',name:'California Spiny Lobster',sci:'Panulirus interruptus',aka:'"bugs" — taken by hand, not speared',badge:['trophy','Prime target'],
+  season:{open:'2026-10-02T18:00',close:'2027-03-17T23:59'},zones:['reef','kelp'],
+  photos:[['img/l01-37e76a98.jpg','Spiny lobster at its den on the reef','Charlotte Seid',ig(237945461),'CC BY-NC'],['img/l02-cd3feecb.jpg','Two spiny lobsters under a ledge','Donald Davesne',ig(135916059),'CC BY'],['img/l05-b3bfd305.jpg','Large spiny lobster held up over the water','Jacob Avelar',ig(127918635),'CC BY-NC']],
+  min:['3¼"','carapace length'],minHow:'Carapace, eye socket to rear of shell',bag:['7','bag & possession'],
+  where:'Holes, cracks and ledges in rocky reef and under the boulders at the base of the kelp — often several to a den. Look for antennae sticking out. They come out to forage at night and sometimes cross sand between reefs.',
+  note:'Season opens 6&nbsp;p.m. Fri Oct 2, 2026 and closes 11:59&nbsp;p.m. Wed Mar 17, 2027. <b>Hands only — no spears, hooks or tickle sticks for divers.</b> You need a Spiny Lobster Report Card on top of your fishing license; fill it in before moving to a new spot, and return it by Apr 30 even if you got none. <b>Carry a gauge and measure in the water</b> — shorts can\'t come out of the water. Keep them whole (no tailing) until you cook them.',
+  eat:'Sweet, firm tail meat — the reason a lot of people get into diving here. Split and grilled with butter is the classic; also great steamed or in tacos. Keep them alive and cold until cooking.',rate:9},
+ {id:'seabass',name:'White Seabass',sci:'Atractoscion nobilis',aka:'"ghost of the kelp" — a big croaker',badge:['trophy','Kelp trophy'],season:'year',zones:['kelp','outer','open'],
+  photos:[['img/16-7354e969.jpg','White seabass school in kelp, La Jolla Cove','uzun',ig(12400190),'CC BY-NC'],['img/17-41e71ed1.jpg','White seabass in giant kelp','noiselessowl',ig(258718600),'CC BY-NC'],['img/18-1289f840.jpg','White seabass over eelgrass, La Jolla Cove','mornelas',ig(134111907),'CC BY-NC']],
+  min:['28"','total length (20" alternate)'],minHow:'Total length',bag:['3','1 only, Mar 15–Jun 15'],
+  where:'A kelp-forest and open-water fish, not a shore-reef resident — look along kelp edges, drop-offs and over eelgrass flats. La Jolla and Point Loma kelp are the known zones. More likely from the kayak than a shore dive.',
+  note:'Open year-round; spearfishing is legal. <b>28" total length minimum. Bag is 3, but drops to 1 fish south of Point Conception from Mar 15–Jun 15</b> to protect spawners. A wary grey shape at the edge of visibility — patient hunting, often at dawn or dusk on a squid run.',
+  confuse:'<b>Don\'t confuse with:</b> a juvenile giant sea bass (orange-bronze with black spots, protected) or a big barracuda (much longer and thinner, pointed snout).',
+  eat:'Prized — firm, mild, large white fillets with a clean flavor and big yield. Excellent grilled, seared, or as sashimi. Widely rated among the very best-eating fish in California waters.',rate:9,
+  warn:{from:'03-15',to:'06-15',text:'1-fish limit now'}},
+ {id:'yellowtail',name:'Yellowtail',sci:'Seriola dorsalis',aka:'California yellowtail — "forkies"',badge:['season','Warm-water season'],season:'year',zones:['outer','open'],
+  photos:[['img/n04-62300e00.jpg','Yellowtail school over the reef','Siobhan O\'Neill',ig(417028825),'CC BY-NC'],['img/n05-4f2550db.jpg','Yellowtail underwater','Siobhan O\'Neill',ig(314278595),'CC BY-NC'],['img/n06-a66fc141.jpg','Yellowtail, side view','Jacob Avelar',ig(403741146),'CC BY-NC']],
+  min:['24"','fork length'],minHow:'Fork length',bag:['10','up to 5 may be under 24"'],
+  where:'Open water along the outer edge of the kelp, sometimes cutting into the bed when the water is warm and full of bait.',
+  note:'Open year-round; shows up on the La Jolla and Point Loma kelp edges when the water is warm, mostly summer into fall. <b>Measured to the fork of the tail, not the tip.</b> Fast and strong — a bad shot usually means a lost fish, so shoot through the body or let it go.',
+  eat:'Rich, buttery and oily — the same family as hamachi. Outstanding raw or seared when bled and iced right away; smaller fish are milder, big ones stronger. Sometimes has small parasites in the flesh, so freeze it before eating raw.',rate:8},
+ {id:'halibut',name:'California Halibut',sci:'Paralichthys californicus',aka:'flatfish — buried on the sand',season:'year',zones:['sand'],
+  photos:[['img/n07-fd6d8da9.jpg','California halibut on sand near eelgrass','Charlotte Seid',ig(275169491),'CC BY-NC'],['img/n08-6fc37aad.jpg','Halibut lying on the bottom','CallieSanDiego',ig(240640880),'CC BY-NC'],['img/n09-82c1cb0b.jpg','Halibut, side view','Zach Fratello',ig(161543311),'CC BY-NC']],
+  min:['22"','total length'],minHow:'Total length',bag:['5','per person'],
+  where:'Buried on sand patches and channels between reefs and along the inside edge of the kelp. Look for the eyes and the outline.',
+  note:'Open year-round, 22" minimum, 5/day south of Point Sur. Scan sand channels between reef and the inside edge of the kelp for the eyes and outline. Measure carefully: lots of fish sit just under 22".',
+  eat:'Delicate, sweet, premium white flesh that commands top dollar at market. Versatile and universally loved — one of the best eating fish on the coast.',rate:9},
+ {id:'calico',name:'Calico Bass',sci:'Paralabrax clathratus',aka:'a.k.a. "kelp bass"',badge:['easy','Prime target'],season:'year',zones:['reef','kelp'],
+  photos:[['img/01-4787ba05.jpg','Calico bass resting over sand and rock'],['img/02-335042be.jpg','Calico bass swimming beside giant kelp'],['img/03-757a498a.jpg','Calico bass, side view showing the pale blotches']],
+  min:['14"','total length (10" alternate)'],minHow:'Total length',bag:['5','combined with sand bass'],
+  where:'All through the kelp bed — mid-water around the stalks and down on the rocky reef underneath. Often the first fish to come check you out.',
+  note:'Open year-round. The 5-fish limit is shared across kelp, barred and spotted sand bass — <b>no more than 4 may be barred sand bass</b>. The default kelp-bed target: they hang in the canopy and around the stalks, often curious enough to come to you.',
+  confuse:'<b>Don\'t confuse with:</b> barred sand bass (dark vertical bars, no pale blotches, usually on sand), which share the 5-fish limit and count toward its own 4-fish cap.',
+  eat:'Clean, mild, lean white flesh that flakes well — a solid SoCal table fish that takes any preparation. Not quite top tier, and bigger, older fish can be a little coarse, but reliably good.',rate:7},
+ {id:'barred',name:'Barred Sand Bass',sci:'Paralabrax nebulifer',aka:'"sandies" — on the sand next to the reef',season:'year',zones:['sand','reef'],
+  photos:[['img/x-barred1-57357feb.jpg','A group of barred sand bass on sand among urchins','CallieSanDiego',ig(299230867),'CC BY-NC'],['img/x-barred2-2080ac43.jpg','Barred sand bass close-up showing the spotted head and dark bars','Stefanie',ig(9768701),'CC BY-NC'],['img/x-barred3-d2f668bf.jpg','Barred sand bass resting on a sandy bottom','Jeremy_Jodoin',ig(397037494),'CC BY-NC']],
+  min:['14"','total length (10" alternate)'],minHow:'Total length',bag:['4','within the 5-bass limit'],
+  where:'Sand flats and the sand edge right next to reef and rubble, and around the base of the kelp. Often sits still on the bottom; bigger fish gather to spawn in summer.',
+  note:'Open year-round. <b>Shares the 5-fish bass limit with calico and spotted sand bass, with no more than 4 barred sand bass</b>, 14" minimum. Fillets of any of these bass must be at least 7½" with a 1-inch patch of skin.',
+  confuse:'<b>Don\'t confuse with:</b> a juvenile giant sea bass (orange with black spots, protected) or a calico bass (pale blotches, hangs in the kelp).',
+  eat:'Mild, slightly firmer and coarser than calico bass. Good fried, in tacos or ceviche; best from cold water and bled right away.',rate:6},
+ {id:'sheephead',name:'California Sheephead',sci:'Bodianus pulcher',aka:'males red-bodied, black-headed',badge:['easy','Prime target'],season:'year',zones:['reef','kelp'],
+  photos:[['img/n13-c1abad18.jpg','Male sheephead on the reef','CallieSanDiego',ig(221918468),'CC BY-NC'],['img/n14-6c9d7555.jpg','Female sheephead','CallieSanDiego',ig(402537690),'CC BY-NC'],['img/n15-5fc3331c.jpg','Male sheephead','R Lai',ig(415980667),'CC BY-NC']],
+  min:['12"','total length'],minHow:'Total length',bag:['2','per person'],
+  where:'Near the bottom on rocky reef, ledges and boulders, including under the kelp canopy, picking at urchins and crabs.',
+  note:'Open <b>year-round to divers and shore anglers</b> (boat anglers: Mar 1 – Dec 31). Females are pink-orange; big males have the black head and white chin. Slow-growing — consider letting the big males go.',
+  eat:'Firm, sweet, crab-like white meat thanks to its shellfish diet — excellent in tacos, ceviche, or pan-seared. Highly prized; one of the best-eating reef fish in the state.',rate:9},
+ {id:'rockfish',name:'Nearshore Rockfish',sci:'Sebastes spp. — kelp, gopher, treefish, grass, olive',aka:'the "rock cod" on shallow reef',season:'year',zones:['reef','kelp'],
+  photos:[['img/x-kelprf-dee2023c.jpg','Kelp rockfish, gold-brown and mottled','Stefanie',ig(9733790),'CC BY-NC'],['img/x-gopher-5f54d5fc.jpg','Gopher rockfish in a crevice, brown with pale blotches','CallieSanDiego',ig(229703140),'CC BY-NC'],['img/x-treefish-a30aebf9.jpg','Young treefish, yellow with black bands','Tom Turner',ig(60329862),'CC BY-NC']],
+  min:['None','no minimum size'],minHow:'—',bag:['10','rockfish + cabezon + greenling combined'],
+  where:'Holes, ledges and the bases of kelp stalks on rocky reef. Kelp rockfish hang head-down in the kelp; gophers and treefish tuck into cracks. Bigger fish are deeper.',
+  note:'Divers and shore-based spearos may take them year-round at any depth. <b>10 in combination with cabezon and greenling; only 1 copper, 2 vermilion/sunset and 2 canary.</b> Fillets must keep all the skin. Never: cowcod, yelloweye, quillback or bronzespotted.',
+  confuse:'<b>Learn the protected ones:</b> cowcod (big, pinkish with dark saddles, deep), yelloweye (orange-red with yellow eyes) and quillback (tall spiny dorsal, freckled head) are all no-retention.',
+  eat:'Mild, flaky white meat. Great whole-fried, steamed Chinese style, or in fish tacos. Small yield per fish.',rate:7},
+ {id:'cabezon',name:'Cabezon',sci:'Scorpaenichthys marmoratus',aka:'big-headed sculpin — sits motionless on rock',season:'year',zones:['reef','kelp'],
+  photos:[['img/x-cab1-980f35e5.jpg','Cabezon resting on algae-covered rock, mottled red and cream','Tory Bush',ig(339943149),'CC BY'],['img/x-cab2-d32e7dda.jpg','Pink-mottled cabezon on the reef off La Jolla','CallieSanDiego',ig(240656482),'CC BY-NC'],['img/x-cab3-3e77a801.jpg','Cabezon hiding in red algae','Kirby Morejohn',ig(335338954),'CC BY-NC']],
+  min:['None','no minimum size (south)'],minHow:'—',bag:['RCG','counts in the 10 rockfish/cabezon/greenling'],
+  where:'Sits still on top of rock and in holes on shallow, surgy reef, perfectly camouflaged. Often lets you get very close.',
+  note:'Open year-round to divers. Counts toward the 10-fish rockfish/cabezon/greenling (RCG) limit. Fillets must keep all the skin.',
+  confuse:'<b>Warning:</b> cabezon roe (eggs) is toxic — never eat it. Flesh is often blue-green and turns white when cooked.',
+  eat:'Firm, sweet white meat, a lot like lingcod. Excellent fried or grilled. Don\'t eat the eggs.',rate:7},
+ {id:'lingcod',name:'Lingcod',sci:'Ophiodon elongatus',aka:'ambush predator on rock',season:'year',zones:['reef','kelp'],
+  photos:[['img/n28-f7880a6d.jpg','Lingcod on the reef','Lauren Martin',ig(129981001),'CC BY-NC'],['img/n29-da3f3516.jpg','Lingcod on sand','Francis Joyce',ig(24570771),'CC BY-NC'],['img/n30-1d640489.jpg','Lingcod among urchins','kdlafferty',ig(41626179),'CC BY-NC']],
+  min:['22"','total length'],minHow:'Total length',bag:['2','per person'],
+  where:'Sitting still on the bottom in rocky holes, cracks and ledges, often under the kelp. Bigger fish are usually deeper.',
+  note:'<b>Spear divers are exempt from groundfish seasons and depth limits.</b> 2/day, 22" minimum; fillets must be 14"+ with all the skin on. Some have blue-green flesh — harmless, cooks white.',
+  eat:'Large, firm, flaky white fillets with big yield — superb battered, grilled, or in chowder. A freezer-filler and a spearo favorite.',rate:8},
+ {id:'scorpion',name:'California Scorpionfish',sci:'Scorpaena guttata',aka:'"sculpin" — venomous spines',season:'year',zones:['reef','sand'],
+  photos:[['img/x-scorp1-0cea1494.jpg','Scorpionfish on sand eating a squid','Jeremy_Jodoin',ig(255368199),'CC BY-NC'],['img/x-scorp2-38498a94.jpg','Pale scorpionfish lying on sand at night','sarahal1010',ig(320407286),'CC BY-NC'],['img/x-scorp3-4192675c.jpg','Small scorpionfish held up beside a jetty','Kai',ig(386168681),'CC BY-NC']],
+  min:['None','no minimum size'],minHow:'—',bag:['5','per person'],
+  where:'Sits on the bottom in rock, rubble and sand next to reef; more active at night. Gathers in groups on deeper rubble in summer.',
+  note:'Open year-round, all depths, 5/day, no size limit. <b>Spines in the fins carry venom.</b> Use gloves and pliers, cut the spines off before filleting, and soak any sting in hot water.',
+  eat:'One of the best-tasting small reef fish: firm, sweet, white. Fantastic fried whole or in soup.',rate:8},
+ {id:'opaleye',name:'Opaleye',sci:'Girella nigricans',aka:'herbivore — bright blue eyes',season:'year',zones:['reef'],
+  photos:[['img/07-db157e85.jpg','Opaleye over the reef, olive with one pale spot'],['img/08-1eb8a39d.jpg','Dark opaleye with blue eye and a white spot below the dorsal fin'],['img/09-d8170004.jpg','Small group of green opaleye']],
+  min:['None','no minimum size'],minHow:'—',bag:['10','within the 20-fish general limit'],
+  where:'Shallow, surgy rocky reef close to the beach, usually in small schools in the whitewash and around rocks covered in algae.',
+  note:'Open year-round, no size limit. No species-specific limit, so the general rule applies: <b>10 max</b> within the 20-fish daily total. Schools in shallow, wave-washed rock — often the first fish you see off the beach.',
+  confuse:'<b>Don\'t confuse with:</b> halfmoon (bluer, no white spots, more tapered tail).',
+  eat:'Mild white flesh with a mixed reputation — as an algae grazer, quality depends on bleeding and icing right away, and the gut must come out fast. Good when handled well, strong and muddy when not.',rate:5},
+ {id:'halfmoon',name:'Halfmoon',sci:'Medialuna californiensis',aka:'"blue perch" — schools above the reef',season:'year',zones:['reef','kelp'],
+  photos:[['img/x-half3-d9704db9.jpg','Halfmoon swimming in open water with blacksmith behind','Jeremy_Jodoin',ig(200697536),'CC BY-NC'],['img/x-half1-7438e967.jpg','Halfmoon held up over the water, blue-grey with a dark tail','Sky J.',ig(333406572),'CC BY-NC'],['img/x-half2-24e4e050.jpg','Halfmoon in the hand showing its spots and forked tail','Zach Fratello',ig(345789626),'CC BY-NC']],
+  min:['None','no minimum size'],minHow:'—',bag:['10','within the 20-fish general limit'],
+  where:'Mid-water in loose schools over rocky reef and in the kelp, often with blacksmith and opaleye.',
+  note:'Open year-round, no size limit; the general 10-of-a-kind within 20 applies.',
+  confuse:'<b>Don\'t confuse with:</b> opaleye (greener, blue eyes, white spots on the back).',
+  eat:'Mild, slightly soft white meat. Better than its reputation if bled and iced; good fried or in ceviche.',rate:5},
+ {id:'perch',name:'Surfperch',sci:'Family Embiotocidae',aka:'barred, walleye, rubberlip',season:'year',zones:['reef','kelp','sand'],
+  photos:[['img/10-49e28a0a.jpg','Barred surfperch near the sandy bottom'],['img/11-e6732db3.jpg','Rubberlip-type surfperch near the kelp'],['img/12-5eaf42fc.jpg','Two silvery surfperch with yellow tails']],
+  min:['None','no min. (SD species)'],minHow:'— (redtail 10½")',bag:['10','of any one species (20 total)'],
+  where:'Close to shore along reef edges and sand channels; rubberlip and other perch also hang inside the kelp.',
+  note:'Open year-round. <b>20 in combination, max 10 of any one species</b> (shiner perch have a separate 20). The 10½" minimum applies only to redtail surfperch.',
+  eat:'Small but sweet, delicate white fillets — best pan-fried whole or crispy-skin. Great fresh, doesn\'t keep long.',rate:6},
+ {id:'whitefish',name:'Ocean Whitefish',sci:'Caulolatilus princeps',aka:'reef & rocky bottom',season:'year',zones:['reef','outer'],
+  photos:[['img/n22-a2c4df5a.jpg','Ocean whitefish over sand','Jeremy_Jodoin',ig(318972895),'CC BY-NC'],['img/n23-c57389aa.jpg','Ocean whitefish on the reef','alexsngai',ig(255612835),'CC BY-NC'],['img/n24-868501e5.jpg','Ocean whitefish, side view','Vince Golder',ig(301758276),'CC BY-NC']],
+  min:['None','no minimum size'],minHow:'—',bag:['10','within the 20-fish general limit'],
+  where:'Hovering over deeper rock along the outer edge of the kelp, usually 30&nbsp;ft and deeper.',
+  note:'Open year-round, all depths, no size limit. <b>10 per day</b> within the 20-fish general limit. Usually 30&nbsp;ft+, so a stretch target from shore.',
+  eat:'Underrated — moist, sweet, clean white meat that holds up to grilling and makes good sashimi when very fresh.',rate:8},
+ {id:'bonito',name:'Pacific Bonito',sci:'Sarda chiliensis',aka:'"bones" — a small member of the tuna family',badge:['season','Schooling pelagic'],season:'year',zones:['outer','sand','open'],
+  photos:[['img/n25-db0ee7bf.jpg','Bonito school','kylie-phillips',ig(313191756),'CC BY-NC'],['img/n26-3889234b.jpg','Bonito over sand','Justyn Stahl',ig(160817918),'CC BY-NC'],['img/n27-e5ac262d.jpg','Bonito, side view','Jacob Avelar',ig(403739215),'CC BY-NC']],
+  min:['24"','fork length (or 5 lb)'],minHow:'Fork length',bag:['10','up to 5 may be under 24" / 5 lb'],
+  where:'Fast schools in open water off the outer kelp edge and over sand flats, often chasing bait near the surface. Common off La Jolla Shores.',
+  note:'Open year-round. Most bonito you\'ll see from shore are under 24", so in practice <b>the 5 small-fish allowance is usually your limit</b>. Fast and soft-mouthed — shoot through the body.',
+  confuse:'<b>Don\'t confuse with:</b> Pacific mackerel (wavy lines on the back, not straight slanted stripes).',
+  eat:'Dark, rich, tuna-like meat with a strong flavor. Very good raw or seared, and excellent smoked — but only if bled and iced immediately.',rate:6},
+ {id:'barracuda',name:'Pacific Barracuda',sci:'Sphyraena argentea',aka:'"scoots" — long, silver, in schools',badge:['season','Warm-water season'],season:'year',zones:['outer','open'],
+  photos:[['img/x-cuda1-078c1e9f.jpg','School of barracuda in blue water off La Jolla','Stefanie',ig(7974033),'CC BY-NC'],['img/x-cuda2-1f1c67a3.jpg','Barracuda swimming through a kelp forest','Dave Fitzgerald',ig(242186661),'CC BY-NC'],['img/x-cuda3-d66d7387.jpg','Young barracuda over sand','Siobhan O\'Neill',ig(234601351),'CC BY-NC']],
+  min:['28"','total length (17" alternate)'],minHow:'Total length',bag:['10','within the 20-fish general limit'],
+  where:'Mid-water schools along the outer kelp and over sand in warm water, spring through fall.',
+  note:'Open year-round. <b>28" total length minimum</b> — most fish in a school are short, so pick the big ones. Fillets must be at least 17" with a patch of silver skin.',
+  eat:'Mild and flaky, a little soft. Best grilled or smoked the day it\'s caught.',rate:6},
+];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ZN={reef:'Reef',kelp:'Kelp',outer:'Outer kelp',sand:'Sand',open:'Open water'};
+const fmtD=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+function seasonState(f,now=new Date()){
+  if(f.season==='year')return{open:true};
+  const o=new Date(f.season.open),c=new Date(f.season.close);
+  if(now<o)return{open:false,txt:'Closed · opens '+fmtD(o)};
+  if(now>c){const o2=new Date(o);o2.setFullYear(c.getFullYear());return{open:false,txt:'Closed · check next season'}}
+  return{open:true,txt:'Open now · closes '+fmtD(c)};
+}
+function warnNow(f,now=new Date()){if(!f.warn)return null;const md=String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');return md>=f.warn.from&&md<=f.warn.to?f.warn.text:null}
+function card(f){
+  const s=seasonState(f),w=warnNow(f);
+  const b=[];if(s.txt)b.push(`<span class="badge ${s.open?'open':'closed'}">${esc(s.txt)}</span>`);if(w)b.push(`<span class="badge closed">${esc(w)}</span>`);if(f.badge)b.push(`<span class="badge ${f.badge[0]}">${esc(f.badge[1])}</span>`);
+  const pips=Array.from({length:10},(_,i)=>`<span class="pip${i<f.rate?' on':''}"></span>`).join('');
+  return `<article class="card" id="${f.id}">
+    <div class="card-head"><div><div class="commonname">${esc(f.name)}</div><div class="sciname">${esc(f.sci)}</div><div class="akaline">${esc(f.aka)}</div></div><div class="badges">${b.join('')}</div></div>
+    <div class="photos">${f.photos.map((p,i)=>`<button type="button" data-ph="${f.id}:${i}" aria-label="Enlarge photo: ${esc(p[1])}"><img loading="lazy" decoding="async" src="${p[0]}" alt="${esc(p[1])}"></button>`).join('')}</div>
+    <div class="swipe">swipe for more photos · tap to enlarge</div>
+    <div class="stats"><div class="stat"><div class="lab">Min. Size</div><div class="val ${f.min[0]==='None'?'none':''}">${esc(f.min[0])}<small>${esc(f.min[1])}</small></div></div><div class="stat"><div class="lab">Daily Bag</div><div class="val">${esc(f.bag[0])}<small>${esc(f.bag[1])}</small></div></div></div>
+    <div class="where"><span class="wlab">Where to find</span>${Object.keys(ZN).filter(z=>z!=='open'||f.zones.includes('open')).map(z=>`<span class="zone${f.zones.includes(z)?' on':''}">${ZN[z]}</span>`).join('')}<p>${f.where}</p></div>
+    <div class="card-note">${f.note}</div>
+    ${f.confuse?`<div class="confuse">${f.confuse}</div>`:''}
+    <div class="eatbar"><div class="eattext"><span class="eatlab">On the Plate</span>${esc(f.eat)}</div><div class="eatrate"><span class="eatlab">Eating Rating</span><div class="ratewrap"><div class="pips" aria-hidden="true">${pips}</div><div class="ratenum">${f.rate}<small>/10</small></div></div></div></div>
+  </article>`;
+}
+let filt='all',sortEat=false;
+function render(){
+  let L=FISH.filter(f=>filt==='all'?true:filt==='season'?seasonState(f).open:f.zones.includes(filt));
+  if(sortEat)L=L.slice().sort((a,b)=>b.rate-a.rate);
+  $('cards').innerHTML=L.map(card).join('');
+  $('count').textContent=filt==='all'?`${FISH.length} fish and lobster.`:`${L.length} of ${FISH.length} match.`;
+  document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===filt)));
+  document.querySelector('[data-s]').setAttribute('aria-pressed',String(sortEat));
+}
+document.querySelector('.filters').addEventListener('click',e=>{
+  const f=e.target.closest('[data-f]'),s=e.target.closest('[data-s]');
+  if(f){filt=f.dataset.f;render();$('targets').scrollIntoView({behavior:'smooth'})}
+  if(s){sortEat=!sortEat;render()}
+});
+$('sizeRows').innerHTML=FISH.map(f=>`<tr><td><a href="#${f.id}">${esc(f.name)}</a></td><td class="n">${esc(f.min[0])}</td><td>${esc(f.minHow)}</td><td>${esc(f.bag[0])} <small style="color:var(--mist)">${esc(f.bag[1])}</small></td></tr>`).join('');
+$('sizeRows').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&filt!=='all'){filt='all';render()}});
+// photo credits
+const cr=FISH.filter(f=>f.photos.some(p=>p[2])).map(f=>`${esc(f.name)}: `+f.photos.filter(p=>p[2]).map(p=>`<a href="${p[3]}" target="_blank" rel="noopener">${esc(p[2])}</a> (${p[4]})`).join(', ')).join('; ');
+$('credits').innerHTML=`Photos from iNaturalist — ${cr}. App icon: yellowtail outline traced from a public-domain drawing by H. L. Todd (Fish and Fisheries Iconography Bank / Wikimedia Commons).`;
+// re-check stamp turns yellow once it's due
+{const due=new Date('2027-01-15T00:00');if(new Date()>=due)$('recheck').classList.add('due'),$('recheck').innerHTML='Re-check due &middot; <b>regs may have changed</b>'}
+// lightbox
+let cur=null;
+function show(fid,i){const f=FISH.find(x=>x.id===fid);if(!f)return;i=(i+f.photos.length)%f.photos.length;cur={fid,i};const p=f.photos[i];$('lbImg').src=p[0];$('lbImg').alt=p[1];$('lbCap').innerHTML=esc(f.name)+' · '+esc(p[1])+(p[2]?` · photo: ${esc(p[2])} (${p[4]})`:'');$('lb').hidden=false;document.body.style.overflow='hidden';$('lbX').focus()}
+function close(){$('lb').hidden=true;document.body.style.overflow='';cur=null}
+$('cards').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(!b)return;const [fid,i]=b.dataset.ph.split(':');show(fid,+i)});
+$('lbX').onclick=close;$('lbP').onclick=()=>cur&&show(cur.fid,cur.i-1);$('lbN').onclick=()=>cur&&show(cur.fid,cur.i+1);
+$('lb').addEventListener('click',e=>{if(e.target===$('lb'))close()});
+addEventListener('keydown',e=>{if(!cur)return;if(e.key==='Escape')close();if(e.key==='ArrowLeft')show(cur.fid,cur.i-1);if(e.key==='ArrowRight')show(cur.fid,cur.i+1)});
+let sx=null;$('lbImg').addEventListener('pointerdown',e=>sx=e.clientX);$('lbImg').addEventListener('pointerup',e=>{if(sx==null||!cur)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>40)show(cur.fid,cur.i+(dx<0?1:-1))});
+render();
+if(location.hash){const t=document.querySelector(location.hash);if(t)t.scrollIntoView()}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
 </body>
 </html>

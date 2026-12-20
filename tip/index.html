@@ -1,757 +1,276 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tip Calculator</title>
-    <meta name="theme-color" content="#2a1a10">
-    <link rel="icon" href="icon-192.webp" type="image/webp">
-    <link rel="apple-touch-icon" href="icon-180.png">
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Bebas+Neue&display=swap" rel="stylesheet">
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: 'DM Mono', monospace;
-            background: #F5F5DC;
-            color: #1A1A1A;
-            line-height: 1.6;
-        }
-
-        .container {
-            min-height: 100vh;
-            padding: 1rem;
-        }
-
-        .max-w-container {
-            max-width: 56rem;
-            margin: 0 auto;
-        }
-
-        /* Typography */
-        .bebas {
-            font-family: 'Bebas Neue', sans-serif;
-            letter-spacing: 0.05em;
-        }
-
-        .title-main {
-            font-size: 3rem;
-            text-align: center;
-            margin-bottom: 0.5rem;
-        }
-
-        .title-section {
-            font-size: 2rem;
-        }
-
-        .subtitle {
-            text-align: center;
-            font-size: 0.875rem;
-            opacity: 0.7;
-        }
-
-        /* Layout */
-        .header {
-            margin-bottom: 2rem;
-        }
-
-        .card {
-            background: white;
-            border: 4px solid #1A1A1A;
-            padding: 2rem;
-            margin-bottom: 2rem;
-            box-shadow: 8px 8px 0 0 #1A1A1A;
-        }
-
-        .card-sm-shadow {
-            box-shadow: 4px 4px 0 0 #1A1A1A;
-        }
-
-        /* Form Elements */
-        .form-group {
-            margin-bottom: 1rem;
-        }
-
-        .form-label {
-            display: block;
-            font-size: 0.875rem;
-            font-weight: 500;
-            margin-bottom: 0.5rem;
-        }
-
-        .form-input {
-            width: 100%;
-            padding: 0.75rem;
-            border: 3px solid #1A1A1A;
-            font-size: 1.125rem;
-            font-family: 'DM Mono', monospace;
-            background: white;
-        }
-
-        .form-input:focus {
-            outline: none;
-            border-color: #2563eb;
-        }
-
-        .form-input::placeholder {
-            color: #9CA3AF;
-        }
-
-        .helper-text {
-            font-size: 0.75rem;
-            margin-top: 0.25rem;
-            opacity: 0.6;
-        }
-
-        .required {
-            color: #dc2626;
-        }
-
-        /* Buttons */
-        .button-group {
-            display: flex;
-            gap: 1rem;
-            margin-top: 2rem;
-        }
-
-        .button {
-            flex: 1;
-            padding: 1rem;
-            font-size: 1.125rem;
-            font-weight: 500;
-            border: 3px solid #1A1A1A;
-            cursor: pointer;
-            font-family: 'DM Mono', monospace;
-            transition: all 0.2s;
-            box-shadow: 4px 4px 0 0 #1A1A1A;
-        }
-
-        .button:active {
-            transform: translate(1px, 1px);
-            box-shadow: none;
-        }
-
-        .button-primary {
-            background: #2563eb;
-            color: white;
-        }
-
-        .button-primary:hover {
-            background: #1d4ed8;
-        }
-
-        .button-secondary {
-            background: white;
-            color: #1A1A1A;
-        }
-
-        .button-secondary:hover {
-            background: #f3f4f6;
-        }
-
-        .button-delete {
-            background: #dc2626;
-            color: white;
-            padding: 0.25rem 0.75rem;
-            font-size: 0.875rem;
-            border: 2px solid #1A1A1A;
-            flex: none;
-            margin-left: 1rem;
-        }
-
-        .button-delete:hover {
-            background: #b91c1c;
-        }
-
-        /* Results */
-        .result-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 0.5rem 0;
-            border-bottom: 2px solid #e5e7eb;
-        }
-
-        .result-row-thick {
-            border-bottom: 2px solid #9ca3af;
-        }
-
-        .result-label {
-            font-weight: 500;
-        }
-
-        .result-value {
-            font-family: 'DM Mono', monospace;
-        }
-
-        .result-highlight {
-            background: #2563eb;
-            color: white;
-            padding: 1rem;
-            margin: 1rem -2rem 0;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .result-highlight-label {
-            font-size: 1.5rem;
-        }
-
-        .result-highlight-value {
-            font-size: 1.5rem;
-        }
-
-        /* History */
-        .history-item {
-            border: 2px solid #1A1A1A;
-            padding: 1rem;
-            margin-bottom: 0.75rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            animation: fadeIn 0.3s ease-out;
-        }
-
-        .history-content {
-            flex: 1;
-        }
-
-        .history-date {
-            font-weight: bold;
-            margin-bottom: 0.25rem;
-        }
-
-        .history-stats {
-            font-size: 0.875rem;
-        }
-
-        .empty-state {
-            text-align: center;
-            opacity: 0.6;
-            padding: 2rem 0;
-        }
-
-        /* Footer */
-        .footer {
-            text-align: center;
-            margin-top: 2rem;
-            opacity: 0.6;
-            font-size: 0.875rem;
-        }
-
-        /* Animations */
-        @keyframes slideIn {
-            from {
-                opacity: 0;
-                transform: translateY(-20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-
-        .slide-in {
-            animation: slideIn 0.3s ease-out;
-        }
-
-        /* Remove number input spinners */
-        input[type=number]::-webkit-inner-spin-button,
-        input[type=number]::-webkit-outer-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
-        }
-
-        input[type=number] {
-            -moz-appearance: textfield;
-        }
-
-        /* Custom scrollbar */
-        ::-webkit-scrollbar {
-            width: 12px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: #F5F5DC;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #1A1A1A;
-            border: 2px solid #F5F5DC;
-        }
-
-        /* Responsive */
-        @media (min-width: 768px) {
-            .container {
-                padding: 2rem;
-            }
-
-            .header {
-                margin-bottom: 3rem;
-            }
-
-            .title-main {
-                font-size: 4.5rem;
-            }
-
-            .title-section {
-                font-size: 2.5rem;
-            }
-
-            .subtitle {
-                font-size: 1rem;
-            }
-
-            .result-highlight {
-                margin: 1rem -2rem 0;
-            }
-        }
-
-        @media (max-width: 640px) {
-            .button-group {
-                flex-direction: column;
-            }
-
-            .title-main {
-                font-size: 2.5rem;
-            }
-        }
-
-        /* Walnut bar-top photo fixed behind the calculator: tall on phones, 21:9 on wide screens */
-        body{background:#2a1a10}
-        body::before{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:0;pointer-events:none;background:#2a1a10 url(bg/walnut-tall.webp) center/cover}
-        @media (min-aspect-ratio:1/1){body::before{background-image:url(bg/walnut-wide.webp)}}
-        #root{position:relative;z-index:1}
-        .header,.footer{color:#f5e8cd;text-shadow:0 2px 4px rgba(0,0,0,.8),0 0 16px rgba(0,0,0,.6)}
-        .subtitle,.footer{opacity:.85}
-        .card{box-shadow:8px 8px 0 0 #1A1A1A,0 10px 30px rgba(0,0,0,.45)}
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tip Calculator</title>
+<meta name="description" content="End-of-shift tip-out calculator for servers: bar, food and net-sales tip-outs, take-home tips and shift history.">
+<meta name="theme-color" content="#2a1a10">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.webp" type="image/webp">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+/* Walnut bar-top photo behind dark frosted panels, like the site's other apps. Plain JS, works offline. */
+:root{color-scheme:dark;--ink:#f6ecdc;--mute:#c9b79c;--line:rgba(246,236,220,.16);--panel:rgba(22,13,7,.8);--brass:#e7b664;--brass2:#c9913e;--bad:#ff9b85;--mono:"DM Mono",ui-monospace,Menlo,monospace;--disp:"Bebas Neue",Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:#2a1a10;color:var(--ink);font:400 16px/1.5 var(--mono);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.45)),#2a1a10 url(bg/walnut-tall.webp) center/cover}
+@media (min-aspect-ratio:1/1){body::before{background-image:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.45)),url(bg/walnut-wide.webp)}}
+main{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:16px}
+.home{color:var(--mute);font-size:14px;text-decoration:none;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+.home:hover{color:var(--ink)}
+h1{font:400 clamp(44px,12vw,64px)/1 var(--disp);letter-spacing:.04em;margin:0;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+h2{font:400 28px/1 var(--disp);letter-spacing:.05em;margin:0 0 14px}
+.panel{background:var(--panel);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+@media (max-width:340px){.grid{grid-template-columns:1fr}}
+.f label,.lab{display:block;font-size:12px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px}
+.f.req label::after{content:" *";color:var(--bad)}
+input{font:500 18px var(--mono);color:var(--ink);background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:46px}
+input:focus{outline:2px solid var(--brass);outline-offset:1px;border-color:transparent}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+input[type=date]{color-scheme:dark}
+.money{position:relative}.money input{padding-left:26px}.money::before{content:"$";position:absolute;left:12px;top:11px;color:var(--mute);font:500 18px var(--mono);pointer-events:none}
+.err{color:var(--bad);font-size:13px;margin:4px 0 0}
+.bars{display:flex;flex-direction:column;gap:8px}
+.barrow{display:flex;gap:8px;align-items:center}
+.barrow .money{flex:1}
+.x{flex:none;width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:16px;cursor:pointer}
+button{font:500 15px var(--mono);color:var(--ink);cursor:pointer}
+.btn{min-height:46px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.2)}
+.btn.pri{background:linear-gradient(180deg,var(--brass),var(--brass2));border-color:transparent;color:#24160a;font-weight:600}
+.btn.small{min-height:38px;padding:0 14px;font-size:14px}
+.add{align-self:flex-start;background:none;border:1px dashed var(--line);border-radius:999px;padding:8px 14px;color:var(--mute);font-size:14px}
+.sum{font-size:13px;color:var(--mute)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.res .line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.res .line span:last-child{text-align:right}
+.res .line small{display:block;color:var(--mute);font-size:12px}
+.res .line.tot{border-bottom:2px solid rgba(246,236,220,.35);font-weight:500}
+.take{margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:linear-gradient(180deg,var(--brass),var(--brass2));color:#24160a}
+.take b{font:400 30px/1 var(--disp);letter-spacing:.05em}
+.take span{font:400 34px/1 var(--disp);letter-spacing:.03em}
+.meta{color:var(--mute);font-size:13px;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+@media (max-width:460px){.stats{grid-template-columns:1fr 1fr}}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font:400 26px/1.1 var(--disp);letter-spacing:.04em}
+.stat small{color:var(--mute);font-size:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;margin-bottom:12px}
+.seg button{border:0;background:none;color:var(--mute);border-radius:999px;padding:6px 12px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--brass);color:#24160a}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.hist li:last-child{border-bottom:0}
+.hist .open{flex:1;text-align:left;background:none;border:0;padding:0;color:var(--ink)}
+.hist .open b{display:block}
+.hist .open small{color:var(--mute);font-size:13px}
+.hist .amt{font:400 24px var(--disp);letter-spacing:.04em;white-space:nowrap}
+.empty{color:var(--mute);font-size:14px}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:" +"}details[open] summary::after{content:" −"}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;background:rgba(14,8,4,.95);border:1px solid var(--line);border-radius:999px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.toast button{border:0;background:var(--brass);color:#24160a;border-radius:999px;padding:6px 12px;font-weight:600}
+button:focus-visible,a:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.foot{color:var(--mute);font-size:12px;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+</style>
 </head>
 <body>
-    <div id="root"></div>
+<main>
+  <a class="home" href="../">← aradziev</a>
+  <h1>Tip Calculator</h1>
 
-    <script type="text/babel">
-        const { useState, useEffect, useRef } = React;
+  <section class="panel" aria-labelledby="shiftH">
+    <h2 id="shiftH">Tonight's shift</h2>
+    <div class="grid">
+      <div class="f"><label for="date">Shift date</label><input type="date" id="date"></div>
+      <div class="f"><label for="hours">Hours worked (optional)</label><input id="hours" type="number" inputmode="decimal" placeholder="6.5" min="0" step="0.25"></div>
+      <div class="f req"><label for="net">Net sales</label><div class="money"><input id="net" type="number" inputmode="decimal" placeholder="0.00" min="0" step="0.01"></div><p class="err" id="netErr" hidden></p></div>
+      <div class="f"><label for="food">Food sales</label><div class="money"><input id="food" type="number" inputmode="decimal" placeholder="0.00" min="0" step="0.01"></div></div>
+      <div class="f"><label for="cc">Card tips</label><div class="money"><input id="cc" type="number" inputmode="decimal" placeholder="0.00" min="0" step="0.01"></div></div>
+      <div class="f"><label for="cash">Cash tips</label><div class="money"><input id="cash" type="number" inputmode="decimal" placeholder="0.00" min="0" step="0.01"></div></div>
+    </div>
+    <div class="f" style="margin-top:12px">
+      <span class="lab" id="barLab">Bar sales, one per check</span>
+      <div class="bars" id="bars" aria-labelledby="barLab"></div>
+      <div class="row" style="margin-top:8px;justify-content:space-between"><button type="button" class="add" id="addBar">+ Add bar sale</button><span class="sum" id="barSum"></span></div>
+    </div>
+  </section>
 
-        function TipCalculator() {
-            // Input state
-            const [ccTips, setCcTips] = useState('');
-            const [cashTips, setCashTips] = useState('');
-            const [foodSales, setFoodSales] = useState('');
-            const [netSales, setNetSales] = useState('');
-            const [barSales, setBarSales] = useState('');
+  <section class="panel res" aria-labelledby="resH" aria-live="polite">
+    <h2 id="resH">Tip-out</h2>
+    <div id="res"></div>
+    <div class="row" style="margin-top:14px">
+      <button type="button" class="btn pri" id="save">Save shift</button>
+      <button type="button" class="btn" id="clear">Clear</button>
+    </div>
+    <p class="meta" id="editing" hidden></p>
+  </section>
 
-            // UI state
-            const [showResults, setShowResults] = useState(false);
-            const [results, setResults] = useState(null);
-            const [history, setHistory] = useState([]);
+  <section class="panel" aria-labelledby="histH">
+    <h2 id="histH">Shifts</h2>
+    <div class="seg" role="group" aria-label="Totals for"><button type="button" data-r="week">Week</button><button type="button" data-r="month">Month</button><button type="button" data-r="year">Year</button><button type="button" data-r="all">All</button></div>
+    <div class="stats" id="stats"></div>
+    <ul class="hist" id="hist"></ul>
+    <div class="row" style="margin-top:12px"><button type="button" class="btn small" id="more" hidden>Show more</button><button type="button" class="btn small" id="csv">Export CSV</button></div>
+  </section>
 
-            const resultsRef = useRef(null);
+  <section class="panel" aria-labelledby="setH">
+    <details>
+      <summary id="setH">Tip-out rates and backup</summary>
+      <div class="grid" style="margin-top:14px">
+        <div class="f"><label for="rBar">Bar sales tip-out %</label><input id="rBar" type="number" inputmode="decimal" min="0" max="100" step="0.1"></div>
+        <div class="f"><label for="rFood">Food sales tip-out %</label><input id="rFood" type="number" inputmode="decimal" min="0" max="100" step="0.1"></div>
+        <div class="f"><label for="rNet">Net sales tip-out %</label><input id="rNet" type="number" inputmode="decimal" min="0" max="100" step="0.1"></div>
+      </div>
+      <p class="meta">New rates apply to shifts you save from now on. Saved shifts keep the rates they were figured with.</p>
+      <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+      <div id="cloud"></div>
+    </details>
+  </section>
+  <p class="foot">Everything stays on this phone, plus an encrypted cloud backup if it's on.</p>
+</main>
+<div class="toast" id="toast" hidden><span id="toastT"></span><button type="button" id="undo">Undo</button></div>
 
-            // Load history from localStorage on mount
-            useEffect(() => {
-                const savedHistory = localStorage.getItem('tipHistory');
-                if (savedHistory) {
-                    try {
-                        setHistory(JSON.parse(savedHistory));
-                    } catch (e) {
-                        console.error('Error loading history:', e);
-                    }
-                }
-            }, []);
+<script src="../sync.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+const money=n=>'$'+(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cents=n=>Math.round(n*100)/100;
+const num=v=>{const n=parseFloat(v);return Number.isFinite(n)&&n>0?n:0};
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+// A shift that ends after midnight still belongs to the day it started.
+const shiftDay=()=>{const d=new Date();if(d.getHours()<4)d.setDate(d.getDate()-1);return iso(d)};
+const fmtD=s=>new Date(s+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
 
-            // Parse individual bar sales (comma-separated)
-            const parseBarSales = (input) => {
-                if (!input || input.trim() === '') return 0;
-                
-                // Check if there are commas
-                if (input.includes(',')) {
-                    const values = input.split(',')
-                        .map(v => parseFloat(v.trim()))
-                        .filter(v => !isNaN(v) && v >= 0);
-                    return values.reduce((sum, val) => sum + val, 0);
-                }
-                
-                // Single value
-                const value = parseFloat(input.trim());
-                return isNaN(value) ? 0 : Math.max(0, value);
-            };
+/* ---------- data ---------- */
+let rates=Object.assign({bar:5,food:2,net:3},store.get('tip-rates',{}));
+let shifts=store.get('tip-shifts',null);
+if(!shifts){ // bring over the old history (it only kept tip % and take-home)
+  shifts=(store.get('tipHistory',[])||[]).map(e=>{const d=new Date(e.date);return{id:'old-'+e.id,date:isNaN(d)?shiftDay():iso(d),legacy:true,takeHome:+e.takeHomeTips||0,tipPct:+e.tipPercent||0,updated:e.id}});
+  store.set('tip-shifts',shifts);
+}
+let draft=Object.assign({id:null,date:shiftDay(),hours:'',net:'',food:'',cc:'',cash:'',bars:['']},store.get('tip-draft',{}));
+if(!draft.id&&draft.date<shiftDay()&&!draft.net&&!draft.cc)draft.date=shiftDay();
 
-            // Safe number parsing
-            const parseValue = (value) => {
-                const num = parseFloat(value);
-                return isNaN(num) ? 0 : Math.max(0, num);
-            };
+function calc(d,r=rates){
+  const net=num(d.net),food=num(d.food),cc=num(d.cc),cash=num(d.cash),hours=num(d.hours);
+  const bar=cents((d.bars||[]).reduce((s,v)=>s+num(v),0));
+  const tips=cents(cc+cash);
+  const barOut=cents(bar*r.bar/100),foodOut=cents(food*r.food/100),netOut=cents(net*r.net/100);
+  const out=cents(barOut+foodOut+netOut),take=cents(tips-out);
+  const pct=x=>tips>0?x/tips*100:0;
+  return{net,food,cc,cash,hours,bar,tips,barOut,foodOut,netOut,out,take,barP:pct(barOut),foodP:pct(foodOut),netP:pct(netOut),outP:pct(out),tipPct:net>0?tips/net*100:0,hourly:hours>0?take/hours:0};
+}
 
-            // Format currency
-            const formatCurrency = (value, decimals = 2) => {
-                return value.toFixed(decimals);
-            };
+/* ---------- form ---------- */
+const F=['date','hours','net','food','cc','cash'];
+function fill(){F.forEach(k=>$(k).value=draft[k]??'');renderBars();renderRes()}
+function renderBars(){
+  if(!draft.bars.length)draft.bars=[''];
+  $('bars').innerHTML=draft.bars.map((v,i)=>`<div class="barrow"><div class="money"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" data-bar="${i}" value="${esc(v)}" aria-label="Bar sale ${i+1}"></div>${draft.bars.length>1?`<button type="button" class="x" data-rm="${i}" aria-label="Remove bar sale ${i+1}">✕</button>`:''}</div>`).join('');
+}
+function saveDraft(){store.set('tip-draft',draft)}
+F.forEach(k=>$(k).addEventListener('input',()=>{draft[k]=$(k).value;if(k==='net')$('netErr').hidden=true;saveDraft();renderRes()}));
+$('bars').addEventListener('input',e=>{const i=e.target.dataset.bar;if(i==null)return;draft.bars[+i]=e.target.value;saveDraft();renderRes()});
+$('bars').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;draft.bars.splice(+b.dataset.rm,1);saveDraft();renderBars();renderRes()});
+$('bars').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.bar!=null){e.preventDefault();$('addBar').click()}});
+$('addBar').onclick=()=>{draft.bars.push('');saveDraft();renderBars();const ins=$('bars').querySelectorAll('input');ins[ins.length-1].focus()};
 
-            // Format percentage
-            const formatPercent = (value) => {
-                return Math.round(value);
-            };
+function renderRes(){
+  const r=draft.rates||rates,c=calc(draft,r),p=x=>`<small>${Math.round(x)}% of tips</small>`,ln=(a,b,x)=>`<div class="line"><span>${a}<small>${b}</small></span><span>${x}</span></div>`;
+  const n=draft.bars.filter(v=>num(v)).length;
+  $('barSum').textContent=n?`${n} bar sale${n>1?'s':''} · ${money(c.bar)}`:'';
+  $('res').innerHTML=`
+    ${ln('Tips',`card ${money(c.cc)} + cash ${money(c.cash)}`,money(c.tips))}
+    ${ln(`Bar ${r.bar}%`,`of ${money(c.bar)} · ${Math.round(c.barP)}% of tips`,money(c.barOut))}
+    ${ln(`Food ${r.food}%`,`of ${money(c.food)} · ${Math.round(c.foodP)}% of tips`,money(c.foodOut))}
+    ${ln(`Net ${r.net}%`,`of ${money(c.net)} · ${Math.round(c.netP)}% of tips`,money(c.netOut))}
+    <div class="line tot"><span>Total tipped out<small>${Math.round(c.outP)}% of tips</small></span><span>${money(c.out)}</span></div>
+    <div class="take"><b>Take home</b><span>${money(c.take)}</span></div>
+    <p class="meta">${c.net?`You made ${c.tipPct.toFixed(1)}% in tips on net sales`:'Enter net sales to see your tip %'}${c.hourly?` · ${money(c.hourly)}/hr take-home`:''}.</p>`;
+  $('save').textContent=draft.id?'Update shift':'Save shift';
+  $('editing').hidden=!draft.id;
+  if(draft.id)$('editing').textContent=`Editing your ${fmtD(draft.date)} shift${draft.rates?` (figured at ${r.bar}/${r.food}/${r.net}%)`:''}. Clear to start a new one.`;
+}
+$('save').onclick=()=>{
+  if(!(num(draft.net)>0)){$('netErr').textContent='Net sales is needed for the tip-out.';$('netErr').hidden=false;$('net').focus();return}
+  const r=draft.rates||rates,c=calc(draft,r),id=draft.id||('s'+Date.now());
+  const rec={id,date:draft.date||shiftDay(),hours:num(draft.hours)||null,net:c.net,food:c.food,cc:c.cc,cash:c.cash,bars:draft.bars.map(num).filter(Boolean),rates:{...r},takeHome:c.take,tipPct:+c.tipPct.toFixed(1),out:c.out,updated:Date.now()};
+  const was=!!draft.id;
+  shifts=[...shifts.filter(s=>s.id!==id),rec];persist();
+  draft={id:null,date:shiftDay(),hours:'',net:'',food:'',cc:'',cash:'',bars:['']};saveDraft();fill();
+  toast(was?'Shift updated.':'Shift saved: '+money(rec.takeHome)+' take-home.');
+};
+$('clear').onclick=()=>{draft={id:null,date:shiftDay(),hours:'',net:'',food:'',cc:'',cash:'',bars:['']};saveDraft();fill();$('netErr').hidden=true};
 
-            // Calculate tips
-            const handleCalculate = () => {
-                const netSalesValue = parseValue(netSales);
+/* ---------- history ---------- */
+let range=store.get('tip-range','month'),shown=20,deleted=null;
+function persist(){store.set('tip-shifts',shifts);renderHist();cloud&&cloud.changed()}
+function inRange(s){
+  const now=new Date(),d=new Date(s.date+'T12:00:00');
+  if(range==='all')return true;
+  if(range==='year')return d.getFullYear()===now.getFullYear();
+  if(range==='month')return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth();
+  const mon=new Date(now);mon.setHours(0,0,0,0);mon.setDate(mon.getDate()-((mon.getDay()+6)%7));return d>=mon;
+}
+function renderHist(){
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r===range)));
+  const all=shifts.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.updated-a.updated);
+  const L=all.filter(inRange);
+  const take=L.reduce((s,x)=>s+(x.takeHome||0),0),full=L.filter(x=>!x.legacy);
+  const tips=full.reduce((s,x)=>s+x.cc+x.cash,0),net=full.reduce((s,x)=>s+x.net,0),hrs=full.reduce((s,x)=>s+(x.hours||0),0),hrTake=full.filter(x=>x.hours).reduce((s,x)=>s+x.takeHome,0);
+  $('stats').innerHTML=`<div class="stat"><b>${money(take)}</b><small>take-home · ${L.length} shift${L.length===1?'':'s'}</small></div>
+    <div class="stat"><b>${net?(tips/net*100).toFixed(1)+'%':'—'}</b><small>tips on net sales</small></div>
+    <div class="stat"><b>${hrs?money(hrTake/hrs):'—'}</b><small>take-home per hour</small></div>`;
+  $('hist').innerHTML=L.length?L.slice(0,shown).map(s=>`<li><button type="button" class="open" data-open="${esc(s.id)}"${s.legacy?' disabled':''}><b>${esc(fmtD(s.date))}</b><small>${s.legacy?`${s.tipPct}% tips · saved before full history`:`${s.tipPct}% tips${s.hours?` · ${s.hours} h · ${money(s.takeHome/s.hours)}/hr`:''} · tap to edit`}</small></button><span class="amt">${money(s.takeHome)}</span><button type="button" class="x" data-del="${esc(s.id)}" aria-label="Delete ${esc(fmtD(s.date))} shift">✕</button></li>`).join(''):`<li class="empty">${shifts.length?'No shifts in this period.':'No shifts yet. Fill in tonight\'s numbers and tap Save shift.'}</li>`;
+  $('more').hidden=L.length<=shown;
+}
+document.querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;range=b.dataset.r;store.set('tip-range',range);shown=20;renderHist()};
+$('more').onclick=()=>{shown+=30;renderHist()};
+$('hist').onclick=e=>{
+  const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');
+  if(o){const s=shifts.find(x=>x.id===o.dataset.open);if(!s||s.legacy)return;
+    draft={id:s.id,date:s.date,hours:s.hours??'',net:s.net||'',food:s.food||'',cc:s.cc||'',cash:s.cash||'',bars:(s.bars&&s.bars.length?s.bars:['']).map(String)};
+    draft.rates=s.rates||null;
+    saveDraft();fill();$('shiftH').scrollIntoView({behavior:'smooth'})}
+  if(d){const s=shifts.find(x=>x.id===d.dataset.del);if(!s)return;deleted=s;shifts=shifts.filter(x=>x!==s);persist();toast('Deleted the '+fmtD(s.date)+' shift.',true)}
+};
+let toastT=null;
+function toast(t,undo){$('toastT').textContent=t;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').hidden=true;deleted=null},5000)}
+$('undo').onclick=()=>{if(deleted){shifts.push(deleted);deleted=null;persist()}$('toast').hidden=true};
+$('csv').onclick=()=>{
+  const rows=[['date','hours','net_sales','food_sales','bar_sales','card_tips','cash_tips','total_tips','tipped_out','take_home','tip_pct']];
+  shifts.slice().sort((a,b)=>a.date<b.date?-1:1).forEach(s=>rows.push(s.legacy?[s.date,'','','','','','','','',s.takeHome,s.tipPct]:[s.date,s.hours??'',s.net,s.food,cents((s.bars||[]).reduce((a,b)=>a+b,0)),s.cc,s.cash,cents(s.cc+s.cash),s.out,s.takeHome,s.tipPct]));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='tips-'+iso(new Date())+'.csv';document.body.appendChild(a);a.click();a.remove();
+};
 
-                // Validation: Net Sales required and must be > 0
-                if (netSalesValue <= 0) {
-                    alert('Net Sales is required and must be greater than 0');
-                    return;
-                }
+/* ---------- rates ---------- */
+function renderRates(){$('rBar').value=rates.bar;$('rFood').value=rates.food;$('rNet').value=rates.net}
+[['rBar','bar'],['rFood','food'],['rNet','net']].forEach(([id,k])=>$(id).addEventListener('input',()=>{const v=parseFloat($(id).value);if(Number.isFinite(v)&&v>=0&&v<=100){rates[k]=v;store.set('tip-rates',rates);renderRes();cloud&&cloud.changed()}}));
 
-                const ccTipsValue = parseValue(ccTips);
-                const cashTipsValue = parseValue(cashTips);
-                const foodSalesValue = parseValue(foodSales);
-                const barSalesValue = parseBarSales(barSales);
+/* ---------- cloud backup ---------- */
+var cloud=window.CloudSync?CloudSync({app:'tip',get:()=>({shifts,rates}),merge:d=>{
+  if(!d||!Array.isArray(d.shifts))return;const m=new Map(shifts.map(s=>[s.id,s]));
+  for(const s of d.shifts){const o=m.get(s.id);if(!o||(s.updated||0)>(o.updated||0))m.set(s.id,s)}
+  shifts=[...m.values()];store.set('tip-shifts',shifts);if(d.rates&&!store.get('tip-rates',null)){rates=d.rates;store.set('tip-rates',rates);renderRates()}renderHist();renderRes();
+  return 'Restored: you now have '+shifts.length+' shifts.';
+}}):null;
+if(cloud)cloud.mount($('cloud'));else $('cloud').innerHTML='<p class="meta">Cloud backup needs a connection the first time.</p>';
 
-                // Total Tips
-                const totalTips = ccTipsValue + cashTipsValue;
-
-                // Tipout calculations
-                const barTipout = barSalesValue * 0.05;
-                const foodTipout = foodSalesValue * 0.02;
-                const netTipout = netSalesValue * 0.03;
-
-                // Percentages (handle division by zero)
-                const barPercent = totalTips > 0 ? (barTipout / totalTips) * 100 : 0;
-                const foodPercent = totalTips > 0 ? (foodTipout / totalTips) * 100 : 0;
-                const netPercent = totalTips > 0 ? (netTipout / totalTips) * 100 : 0;
-
-                // Total tipped out
-                const totalTippedOut = barTipout + foodTipout + netTipout;
-                const totalTippedOutPercent = totalTips > 0 ? (totalTippedOut / totalTips) * 100 : 0;
-
-                // Take home tips
-                const takeHomeTips = totalTips - totalTippedOut;
-
-                // Tip percentage for history
-                const tipPercent = (totalTips / netSalesValue) * 100;
-
-                const calculatedResults = {
-                    netSales: netSalesValue,
-                    foodSales: foodSalesValue,
-                    barSales: barSalesValue,
-                    ccTips: ccTipsValue,
-                    cashTips: cashTipsValue,
-                    barTipout,
-                    barPercent,
-                    foodTipout,
-                    foodPercent,
-                    netTipout,
-                    netPercent,
-                    totalTippedOut,
-                    totalTippedOutPercent,
-                    takeHomeTips,
-                    tipPercent
-                };
-
-                setResults(calculatedResults);
-                setShowResults(true);
-
-                // Save to history
-                saveToHistory(tipPercent, takeHomeTips);
-
-                // Scroll to results on mobile
-                setTimeout(() => {
-                    if (resultsRef.current && window.innerWidth < 768) {
-                        resultsRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    }
-                }, 100);
-            };
-
-            // Save calculation to history
-            const saveToHistory = (tipPercent, takeHomeTips) => {
-                const entry = {
-                    id: Date.now(),
-                    date: new Date().toLocaleDateString('en-US', { 
-                        month: 'short', 
-                        day: 'numeric', 
-                        year: 'numeric' 
-                    }),
-                    tipPercent: tipPercent.toFixed(1),
-                    takeHomeTips: takeHomeTips.toFixed(2)
-                };
-
-                const newHistory = [entry, ...history].slice(0, 50);
-                setHistory(newHistory);
-                localStorage.setItem('tipHistory', JSON.stringify(newHistory));
-            };
-
-            // Delete history entry
-            const deleteHistoryEntry = (id) => {
-                const newHistory = history.filter(entry => entry.id !== id);
-                setHistory(newHistory);
-                localStorage.setItem('tipHistory', JSON.stringify(newHistory));
-            };
-
-            // Clear form
-            const handleClear = () => {
-                setCcTips('');
-                setCashTips('');
-                setFoodSales('');
-                setNetSales('');
-                setBarSales('');
-                setShowResults(false);
-                setResults(null);
-            };
-
-            return (
-                <div className="container">
-                    <div className="max-w-container">
-                        {/* Header */}
-                        <header className="header">
-                            <h1 className="bebas title-main">
-                                TIP CALCULATOR PRO
-                            </h1>
-                            <p className="subtitle">
-                                Calculate your take-home tips with precision
-                            </p>
-                        </header>
-
-                        {/* Main Calculator Card */}
-                        <div className="card">
-                            <h2 className="bebas title-section" style={{marginBottom: '1.5rem'}}>
-                                ENTER YOUR DATA
-                            </h2>
-
-                            {/* CC Tips */}
-                            <div className="form-group">
-                                <label className="form-label">
-                                    CC Tips ($)
-                                </label>
-                                <input
-                                    type="number"
-                                    inputMode="decimal"
-                                    value={ccTips}
-                                    onChange={(e) => setCcTips(e.target.value)}
-                                    placeholder="0.00"
-                                    className="form-input"
-                                />
-                            </div>
-
-                            {/* Cash Tips */}
-                            <div className="form-group">
-                                <label className="form-label">
-                                    Cash Tips ($)
-                                </label>
-                                <input
-                                    type="number"
-                                    inputMode="decimal"
-                                    value={cashTips}
-                                    onChange={(e) => setCashTips(e.target.value)}
-                                    placeholder="0.00"
-                                    className="form-input"
-                                />
-                            </div>
-
-                            {/* Food Sales */}
-                            <div className="form-group">
-                                <label className="form-label">
-                                    Food Sales ($)
-                                </label>
-                                <input
-                                    type="number"
-                                    inputMode="decimal"
-                                    value={foodSales}
-                                    onChange={(e) => setFoodSales(e.target.value)}
-                                    placeholder="0.00"
-                                    className="form-input"
-                                />
-                            </div>
-
-                            {/* Net Sales - Required */}
-                            <div className="form-group">
-                                <label className="form-label">
-                                    Net Sales ($) <span className="required">*</span>
-                                </label>
-                                <input
-                                    type="number"
-                                    inputMode="decimal"
-                                    value={netSales}
-                                    onChange={(e) => setNetSales(e.target.value)}
-                                    placeholder="0.00"
-                                    className="form-input"
-                                    required
-                                />
-                            </div>
-
-                            {/* Individual Bar Sales */}
-                            <div className="form-group">
-                                <label className="form-label">
-                                    Individual Bar Sales ($)
-                                </label>
-                                <input
-                                    type="text"
-                                    inputMode="decimal"
-                                    value={barSales}
-                                    onChange={(e) => setBarSales(e.target.value)}
-                                    placeholder="150, 200, 175"
-                                    className="form-input"
-                                />
-                                <p className="helper-text">
-                                    Separate multiple bar sales with commas
-                                </p>
-                            </div>
-
-                            {/* Action Buttons */}
-                            <div className="button-group">
-                                <button
-                                    onClick={handleCalculate}
-                                    className="button button-primary"
-                                >
-                                    CALCULATE
-                                </button>
-                                <button
-                                    onClick={handleClear}
-                                    className="button button-secondary"
-                                >
-                                    CLEAR
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Results Section */}
-                        {showResults && results && (
-                            <div ref={resultsRef} className="card slide-in">
-                                <h2 className="bebas title-section" style={{marginBottom: '1.5rem'}}>
-                                    RESULTS
-                                </h2>
-
-                                {/* Net Sales */}
-                                <div className="result-row">
-                                    <span className="result-label">Net Sales</span>
-                                    <span className="result-value">${Math.round(results.netSales)}</span>
-                                </div>
-
-                                {/* Food Sales */}
-                                <div className="result-row">
-                                    <span className="result-label">Food Sales</span>
-                                    <span className="result-value">${Math.round(results.foodSales)}</span>
-                                </div>
-
-                                {/* Bar Sales */}
-                                <div className="result-row">
-                                    <span className="result-label">Bar Sales</span>
-                                    <span className="result-value">${Math.round(results.barSales)}</span>
-                                </div>
-
-                                {/* CC Tips */}
-                                <div className="result-row">
-                                    <span className="result-label">CC Tips</span>
-                                    <span className="result-value">${Math.round(results.ccTips)}</span>
-                                </div>
-
-                                {/* Cash Tips */}
-                                <div className="result-row">
-                                    <span className="result-label">Cash Tips</span>
-                                    <span className="result-value">${Math.round(results.cashTips)}</span>
-                                </div>
-
-                                {/* 5% Bar Sales */}
-                                <div className="result-row">
-                                    <span className="result-label">5% Bar Sales</span>
-                                    <span className="result-value">
-                                        ${formatCurrency(results.barTipout)} ({formatPercent(results.barPercent)}%)
-                                    </span>
-                                </div>
-
-                                {/* 2% Food Sales */}
-                                <div className="result-row">
-                                    <span className="result-label">2% Food Sales</span>
-                                    <span className="result-value">
-                                        ${Math.round(results.foodTipout)} ({formatPercent(results.foodPercent)}%)
-                                    </span>
-                                </div>
-
-                                {/* 3% Net Sales */}
-                                <div className="result-row">
-                                    <span className="result-label">3% Net Sales</span>
-                                    <span className="result-value">
-                                        ${Math.round(results.netTipout)} ({formatPercent(results.netPercent)}%)
-                                    </span>
-                                </div>
-
-                                {/* Total Tipped Out */}
-                                <div className="result-row result-row-thick">
-                                    <span className="result-label">Total Tipped Out</span>
-                                    <span className="result-value">
-                                        ${formatCurrency(results.totalTippedOut)} ({formatPercent(results.totalTippedOutPercent)}%)
-                                    </span>
-                                </div>
-
-                                {/* Take Home Tips - Emphasized */}
-                                <div className="result-highlight">
-                                    <span className="bebas result-highlight-label">TAKE HOME TIPS</span>
-                                    <span className="bebas result-highlight-value">${formatCurrency(results.takeHomeTips)}</span>
-                                </div>
-                            </div>
-                        )}
-
-                        {/* History Section */}
-                        <div className="card">
-                            <h2 className="bebas title-section" style={{marginBottom: '1.5rem'}}>
-                                CALCULATION HISTORY
-                            </h2>
-
-                            {history.length === 0 ? (
-                                <p className="empty-state">
-                                    No calculations yet. Start by entering your sales data above.
-                                </p>
-                            ) : (
-                                <div>
-                                    {history.map((entry, index) => (
-                                        <div
-                                            key={entry.id}
-                                            className="history-item"
-                                            style={{ animationDelay: `${index * 50}ms` }}
-                                        >
-                                            <div className="history-content">
-                                                <p className="history-date">{entry.date}</p>
-                                                <p className="history-stats">
-                                                    Tip %: {entry.tipPercent}% | Take Home: ${entry.takeHomeTips}
-                                                </p>
-                                            </div>
-                                            <button
-                                                onClick={() => deleteHistoryEntry(entry.id)}
-                                                className="button button-delete"
-                                            >
-                                                DELETE
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Footer */}
-                        <footer className="footer">
-                            <p>Tip Calculator Pro • Built for Service Industry Professionals</p>
-                        </footer>
-                    </div>
-                </div>
-            );
-        }
-
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<TipCalculator />);
-    </script>
+renderRates();fill();renderHist();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
 </body>
 </html>

@@ -18,6 +18,23 @@ button:disabled{cursor:not-allowed}
 input,textarea{font-family:inherit;font-size:15px;color:#12202B}
 button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #7FB8D6;outline-offset:2px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Phones: one row of tabs that scrolls sideways; Add liveaboard on its own row */
+@media (max-width:720px){
+  .lm-nav{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;width:100%}
+  .lm-nav::-webkit-scrollbar{display:none}
+  .lm-nav button{flex:none;white-space:nowrap}
+  .lm-navbar>button{width:100%;justify-content:center}
+}
+/* Guided tour */
+.tour-btn{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;background:#0F2A3D;color:#fff;border:0;border-radius:999px;padding:12px 18px;font:600 14px Inter,system-ui,sans-serif;box-shadow:0 6px 20px rgba(15,42,61,.35)}
+.tour{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:41;width:min(460px,calc(100% - 24px));background:#12202B;color:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 10px 30px rgba(0,0,0,.35);font:15px/1.5 Inter,system-ui,sans-serif}
+.tour h3{margin:0 0 6px;font:700 17px 'Space Grotesk',sans-serif}
+.tour p{margin:0 0 12px;color:#D5E2EB}
+.tour .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tour button{border:0;border-radius:8px;padding:9px 14px;font:600 14px Inter,system-ui,sans-serif;min-height:40px}
+.tour .nx{background:#7FD3F5;color:#0F2A3D}.tour .bk,.tour .x{background:#1E4A66;color:#fff}
+.tour small{color:#9FB6C6}
+.tour-hl{outline:3px solid #7FD3F5!important;outline-offset:3px;border-radius:10px;transition:outline-color .3s}
 </style>
 </head>
 <body>
@@ -43,10 +60,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
   <div style="max-width: 1640px; margin: 0 auto; padding: 18px 20px 48px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
 
     <!-- ================= OFFICE ================= -->
-    <div style="flex: 999 1 700px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+    <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
 
-      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; padding: 6px">
-        <nav aria-label="Sections" style="display: flex; flex-wrap: wrap; gap: 4px">
+      <div class="lm-navbar" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: #FFFFFF; border: 1px solid #DCE3E9; border-radius: 12px; padding: 6px">
+        <nav aria-label="Sections" class="lm-nav" style="display: flex; flex-wrap: wrap; gap: 4px">
           <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
             <button onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="{{t.style}}">{{t.label}}<sc-if value="{{t.hasCount}}" hint-placeholder-val="{{ false }}"><span style="{{t.countStyle}}">{{t.count}}</span></sc-if></button>
           </sc-for>
@@ -522,6 +539,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
             <div style="display: flex; flex-wrap: wrap; gap: 8px">
               <button onClick="{{downloadPdf}}" style="background: #FFFFFF; color: #0B5F86; border: 1px solid #0B5F86; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Download PDF</button>
               <button onClick="{{emailPort}}" style="background: #0B5F86; color: #FFFFFF; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Email to the Port</button>
+              <span style="flex-basis: 100%; font-size: 12px; color: #4A5C6A">Demo: these show what would happen; nothing is sent.</span>
             </div>
           </div>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px">
@@ -1940,6 +1958,41 @@ window.preact.render(window.preact.h(Component, {}), document.getElementById('ap
 </script>
 <script>
 if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
+</script>
+<button type="button" class="tour-btn" id="tourBtn">▶ Take the 2-minute tour</button>
+<div class="tour" id="tour" hidden role="dialog" aria-live="polite" aria-labelledby="tourH"><h3 id="tourH"></h3><p id="tourP"></p><div class="row"><small id="tourN"></small><span><button type="button" class="x" id="tourX">Close</button> <button type="button" class="bk" id="tourB">Back</button> <button type="button" class="nx" id="tourF">Next</button></span></div></div>
+<script>
+/* Guided tour for demos: walks a marina manager through the app, clicking the tabs for them. */
+(function(){
+  const $=id=>document.getElementById(id);
+  const btnByText=(t,root=document)=>[...root.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith(t));
+  const tab=t=>{const b=btnByText(t,document.querySelector('.lm-nav')||document);if(b&&b.getAttribute('aria-pressed')!=='true')b.click();return b};
+  const phone=w=>{const b=btnByText(w);if(b&&b.getAttribute('aria-pressed')!=='true')b.click();return b};
+  const S=[
+    {h:'Everything in one inbox',p:'Messages from liveaboards\' phones and issues from the dock walk land here. Handle each one and it drops off the list.',go:()=>tab('Inbox')},
+    {h:'Every liveaboard at a glance',p:'Permit, insurance, inspection and pump-outs for each person, sorted by what needs attention first. Tap anyone for their full record.',go:()=>tab('Liveaboards')},
+    {h:'The dock map',p:'Where your liveaboards are, colored by status. Red needs attention, yellow is due soon.',go:()=>tab('Dock map')},
+    {h:'A fair waitlist',p:'People waiting for a limited liveaboard permit, in order. Offer a spot and they accept it on their phone.',go:()=>tab('Waitlist')},
+    {h:'The Port report, done for you',p:'The monthly report most Port leases ask for, built from your records. No spreadsheet.',go:()=>tab('Port report')},
+    {h:'What the liveaboard sees',p:'Each tenant gets a simple checklist on their phone. They upload insurance and log pump-outs themselves, so the office doesn\'t chase paperwork.',go:()=>{tab('Inbox');return phone("Liveaboard's phone")}},
+    {h:'What dock staff see',p:'The dock walk on a phone: tap a slip to log a pump-out or report an issue. It shows up in the office inbox right away.',go:()=>phone('Dock staff phone')},
+    {h:'Watch time pass',p:'Jump ahead a week to see reminders go out and statuses change on their own. That\'s the tour; everything here is sample data.',go:()=>btnByText('Jump ahead')},
+  ];
+  let i=0,hl=null;
+  function show(){
+    if(hl)hl.classList.remove('tour-hl');
+    const s=S[i];const el=s.go();
+    if(el){hl=el;el.classList.add('tour-hl');el.scrollIntoView({block:'nearest',behavior:'smooth'})}
+    $('tourH').textContent=s.h;$('tourP').textContent=s.p;$('tourN').textContent=(i+1)+' of '+S.length;
+    $('tourB').hidden=i===0;$('tourF').textContent=i===S.length-1?'Finish':'Next';
+  }
+  function end(){$('tour').hidden=true;$('tourBtn').hidden=false;if(hl)hl.classList.remove('tour-hl')}
+  $('tourBtn').onclick=()=>{i=0;$('tour').hidden=false;$('tourBtn').hidden=true;show()};
+  $('tourF').onclick=()=>{if(i<S.length-1){i++;show()}else end()};
+  $('tourB').onclick=()=>{if(i>0){i--;show()}};
+  $('tourX').onclick=end;
+  addEventListener('keydown',e=>{if($('tour').hidden)return;if(e.key==='Escape')end();if(e.key==='ArrowRight')$('tourF').click();if(e.key==='ArrowLeft')$('tourB').click()});
+})();
 </script>
 </body>
 </html>

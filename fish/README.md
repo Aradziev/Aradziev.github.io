@@ -4,7 +4,7 @@ San Diego shore-dive spearfishing guide: the fish you can legally take from reef
 
 Live at https://aradziev.github.io/fish/ — open in Chrome on Android → ⋮ → Install app.
 
-Regulations were checked Nov 1, 2026. Always confirm current rules with CDFW before diving.
+Regulations were checked Dec 20, 2026 (re-check by Jan 15, 2027; the app flags it when due). Always confirm current rules with CDFW before diving.
 
 Photo credits are in the page footer. The app icon is a yellowtail on an open book; the fish outline is traced from a public-domain drawing by H. L. Todd.
 
