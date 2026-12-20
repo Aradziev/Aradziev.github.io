@@ -55,7 +55,7 @@ function partition(f,bw,E,dir){var n=f.length,S=new Float32Array(n),use=[];
   return out.filter(function(c){return c.hs>=0.1;}).sort(function(a,b){return b.hs-a.hs;}).slice(0,3);}
 
 // ---------- data
-var S={times:[],sel:0,comps:{},frames:{},now:null,err:null,wi:false,wiDir:270,wiTp:14,lay:{crest:true,hs:false,focus:true}};
+var S={times:[],sel:0,comps:{},frames:{},now:null,err:null,wi:false,wiDir:270,wiTp:14,lay:{crest:true,hs:false,focus:true},only:0};   // only: which swell is shown on the map (-1 = all)
 function loadBuoy(k){var b=BUOYS[k];if(!b)return Promise.reject(new Error('no buoy'));var u=CDIP+'realtime/'+b.id+'p1_rt.nc';
   return fetch(u+'.dds').then(function(r){return r.text();}).then(function(t){var n=+(t.match(/waveTime\[waveTime = (\d+)\]/)||[])[1];if(!n)throw new Error('no data');var i=n-1;
     return dods(q(u+'.dods?waveTime['+i+'],waveFrequency,waveBandwidth,waveEnergyDensity.waveEnergyDensity['+i+'][0:1:63],waveMeanDirection.waveMeanDirection['+i+'][0:1:63]'));})
@@ -96,17 +96,18 @@ function drawCompass(cs){var h='<g id="cg"><circle r="44" fill="none" stroke="cu
   h+='<text x="0" y="-27" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" opacity=".7">N</text>';
   // shoreline hint: San Diego coast faces west, land to the east
   h+='<path d="M8 -42 Q 2 -10 6 6 Q 9 22 4 42" fill="none" stroke="#c9b48a" stroke-width="2" stroke-opacity=".55"/>';
-  cs.forEach(function(c,i){var a=c.dir*Math.PI/180,x=Math.sin(a),y=-Math.cos(a),L=Math.min(34,10+c.hs*FT*5),r0=44,r1=44-L,col='rgb('+COLORS[i].join(',')+')',
+  cs.forEach(function(c,i){var op=S.wi||S.only<0||S.only===i?1:0.3,a=c.dir*Math.PI/180,x=Math.sin(a),y=-Math.cos(a),L=Math.min(34,10+c.hs*FT*5),r0=44,r1=44-L,col='rgb('+COLORS[i].join(',')+')',
       bx=x*r1,by=y*r1,px=-y,py=x,w=4+Math.min(4,c.hs*FT);
-    h+='<line x1="'+x*r0+'" y1="'+y*r0+'" x2="'+(x*(r1+5))+'" y2="'+(y*(r1+5))+'" stroke="'+col+'" stroke-width="'+(1.5+Math.min(3,c.hs*FT*0.6))+'" stroke-linecap="round" style="filter:drop-shadow(0 0 1px #000)"/>';
-    h+='<path d="M'+bx+' '+by+' L'+(x*(r1+9)+px*w)+' '+(y*(r1+9)+py*w)+' L'+(x*(r1+9)-px*w)+' '+(y*(r1+9)-py*w)+'Z" fill="'+col+'" style="filter:drop-shadow(0 0 1px #000)"/>';});
+    h+='<g opacity="'+op+'"><line x1="'+x*r0+'" y1="'+y*r0+'" x2="'+(x*(r1+5))+'" y2="'+(y*(r1+5))+'" stroke="'+col+'" stroke-width="'+(1.5+Math.min(3,c.hs*FT*0.6))+'" stroke-linecap="round" style="filter:drop-shadow(0 0 1px #000)"/>';
+    h+='<path d="M'+bx+' '+by+' L'+(x*(r1+9)+px*w)+' '+(y*(r1+9)+py*w)+' L'+(x*(r1+9)-px*w)+' '+(y*(r1+9)-py*w)+'Z" fill="'+col+'" style="filter:drop-shadow(0 0 1px #000)"/></g>';});
   compass.innerHTML=h+'</g>';turnCompass();}
 function turnCompass(){var g=$('cg');if(g)g.setAttribute('transform','rotate('+(-map.getBearing())+')');}
 map.on('rotate',turnCompass);
 function comps(){var t=S.times[S.sel];return S.wi?[{hs:1,tp:S.wiTp,dir:S.wiDir,kind:'what-if'}]:t?t.comps:[];}
 function render(){var t=S.times[S.sel],cs=comps();drawCompass(cs);
   $('swList').innerHTML=S.wi?'<div class="r"><i style="background:#fff"></i><div><b>From '+dirName(S.wiDir)+'</b> <span>'+S.wiDir+'° · '+S.wiTp+' s</span></div></div><div class="none">Pick a direction and period to see where it focuses and which spots stay sheltered.</div>'
-    :cs.length?cs.map(function(c,i){return '<div class="r"><i style="background:rgb('+COLORS[i].join(',')+')"></i><div><b>'+ft(c.hs)+' ft</b> <span>'+c.kind+'</span><br><span>'+Math.round(c.tp)+' s · from '+dirName(c.dir)+' '+Math.round(c.dir)+'°</span></div></div>';}).join('')
+    :cs.length?cs.map(function(c,i){var on=S.only===i||S.only<0;return '<button type="button" class="r'+(S.only===i?' sel':'')+(on?'':' dim')+'" data-i="'+i+'" title="Show only this swell on the map"><i style="background:rgb('+COLORS[i].join(',')+')"></i><div><b>'+ft(c.hs)+' ft</b> <span>'+c.kind+'</span><br><span>'+Math.round(c.tp)+' s · from '+dirName(c.dir)+' '+Math.round(c.dir)+'°</span></div></button>';}).join('')
+      +(cs.length>1?'<button type="button" class="r all'+(S.only<0?' sel':'')+'" data-i="-1"><span>'+(S.only<0?'Showing all swells together':'Tap a swell to show it alone · <u>show all</u>')+'</span></button>':'')
     :'<div class="none">'+(S.err||(S.times.length?'Flat: no swell to speak of.':'Loading swell…'))+'</div>';
   var top=cs[0];$('swSum').innerHTML=S.wi?'What-if: '+dirName(S.wiDir)+' · '+S.wiTp+' s':top?ft(top.hs)+' ft · '+Math.round(top.tp)+' s · '+dirName(top.dir)+(cs.length>1?' +'+(cs.length-1):''):S.err?'no data':'loading…';
   $('swSrc').innerHTML=S.wi?'Arrows and shelter colors for this swell over the real seafloor. Tap a spot to see how much of it gets there.'
@@ -115,7 +116,11 @@ function render(){var t=S.times[S.sel],cs=comps();drawCompass(cs);
   $('swTv').textContent=!t||t.now?'Now':when(t.t,true);
   $('wiDirV').textContent=dirName(S.wiDir)+' '+S.wiDir+'°';$('wiTpV').textContent=S.wiTp+' s';
   $('hsKey').hidden=!(S.lay.hs&&!S.wi);$('lyHs').disabled=S.wi;$('fcKey').hidden=!S.lay.focus;}
-function select(k){S.sel=k;render();loadFrame();solveAll();}
+function select(k){S.sel=k;var n=comps().length;if(S.only>=n)S.only=0;render();loadFrame();solveAll();}
+// pick which swell the arrows, shelter colours and tap readout show
+$('swList').addEventListener('click',function(e){var b=e.target.closest('button[data-i]');if(!b)return;var i=+b.dataset.i;
+  S.only=i;render();shelterKey={};updateShelter();pushDeck();showFocus();});
+function shown(i){return S.wi||S.only<0||S.only===i;}
 $('swT').addEventListener('input',function(){select(+this.value);});
 $('swT').addEventListener('change',function(){this.blur();});
 function press(id,on){$(id).setAttribute('aria-pressed',on);}
@@ -159,7 +164,7 @@ function loadFrame(){var t=S.times[S.sel];if(!t)return;var k=S.sel;
 function showHs(){if(map.getLayer('mophs'))map.setLayoutProperty('mophs','visibility',S.lay.hs&&!S.wi?'visible':'none');}
 
 // ---------- swell lines + focus (worker)
-var W=new Worker('wave-worker.js?v=3'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
+var W=new Worker('wave-worker.js?v=4'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
 var ready=IDX.then(function(s){W.postMessage({type:'init',base:new URL(TB+'t/',location.href).href,index:Object.keys(s)});});   // solves wait for this
 var DATA={w:-117.46,e:-117.17,s:32.62,n:33.28};
 function lon2x(l){return (l+180)/360;}
@@ -192,7 +197,7 @@ map.on('zoom',function(){showFocus();});
 
 // ---------- shelter colour: all current swells combined, each weighted by its energy (height squared), so the colour
 // says how much of the total swell reaches each spot. Blue = blocked / spread out by reefs and points, orange = focused.
-function swellsReady(kind){var out=[];for(var i=0;i<want.n;i++){var h=have[i],w=want[i];if(!h||!w||h.dir!==w.dir||h.tp!==w.tp)return null;
+function swellsReady(kind){var out=[];for(var i=0;i<want.n;i++){if(!shown(i))continue;var h=have[i],w=want[i];if(!h||!w||h.dir!==w.dir||h.tp!==w.tp)return null;
     var g=kind==='fine'?(h.fine&&h.fc&&w.fc&&h.fc[0]===w.fc[0]&&h.fc[1]===w.fc[1]?h.fine:null):h.coarse;if(!g)return null;out.push({g:g,wt:w.hs*w.hs});}
   return out.length?out:null;}
 function combined(list){var g0=list[0].g,n=g0.F.length,C=new Float32Array(n),ws=0;list.forEach(function(x){ws+=x.wt;});
@@ -230,7 +235,7 @@ function arrowData(a,clip){var out=[];for(var k=0;k<a.length;k+=5){var x=a[k],y=
     if(clip&&x>clip[0][0]&&x<clip[1][0]&&y<clip[0][1]&&y>clip[2][1])continue;out.push({p:[x,y,0],b:a[k+2],f:a[k+3],rk:a[k+4]});}
   return out;}
 window.swellDeckLayers=function(){if(!S.lay.crest)return [];var out=[],fine=useFine();
-  for(var i=0;i<(want.n||0);i++){var h=have[i],w=want[i];if(!h||!w||h.dir!==w.dir||h.tp!==w.tp||!h.coarse)continue;
+  for(var i=0;i<(want.n||0);i++){if(!shown(i))continue;var h=have[i],w=want[i];if(!h||!w||h.dir!==w.dir||h.tp!==w.tp||!h.coarse)continue;
     if(!h.coarse.ad)h.coarse.ad=arrowData(h.coarse.arrows);
     if(fine){if(!h.fine.ad)h.fine.ad=arrowData(h.fine.arrows);if(!h.fine.cad)h.fine.cad=arrowData(h.coarse.arrows,h.fine.bounds);
       out.push(arrowLayer('arr'+i+'o',h.fine.cad,i,w,512),arrowLayer('arr'+i+'f',h.fine.ad,i,w,192));}
@@ -254,9 +259,9 @@ function gridAt(g,lng,lat){if(!g||!g.F)return null;var b=g.bounds,
 map.on('click',function(e){if(typeof measuring!=='undefined'&&measuring)return;var la=e.lngLat.lat,lo=e.lngLat.lng,el=$('rw');
   elevAt(lo,la).then(function(hgt){if(hgt===null||hgt>0.3){el.hidden=true;return;}var parts=[],fine=useFine();
     // each swell at this spot: its offshore height scaled by how much the seafloor lets through here
-    for(var i=0;i<(want.n||0);i++){var h=have[i],w=want[i];if(!h||!w)continue;var f=gridAt(fine?h.fine:h.coarse,lo,la);if(f===null)continue;
-      var pct=Math.round((f-1)*100),tag=Math.abs(pct)<12?'':pct>0?' (focused)':pct<-60?' (blocked)':' (sheltered)';
-      parts.push(dirName(w.dir0)+' '+Math.round(w.tp0)+' s: '+(S.wi?Math.round(f*100)+'% of offshore':'~'+ft(w.hs*Math.sqrt(f))+' ft')+tag);}
+    for(var i=0;i<(want.n||0);i++){if(!shown(i))continue;var h=have[i],w=want[i];if(!h||!w)continue;var f=gridAt(fine?h.fine:h.coarse,lo,la);if(f===null)continue;
+      var r=Math.sqrt(f),pct=Math.round((r-1)*100),tag=Math.abs(pct)<8?'about the same as offshore':pct>0?'bigger here: reef/canyon bends it in':pct<-55?'mostly blocked here':'smaller here: blocked or spread out';
+      parts.push(dirName(w.dir0)+' '+Math.round(w.tp0)+' s: '+(S.wi?Math.round(r*100)+'% of offshore':'~'+ft(w.hs*r)+' ft')+' ('+tag+')');}
     if(curFrame&&!S.wi){var c=cellAt(la,lo),v=c.r>=0&&c.r<NR&&c.c>=0&&c.c<NC?curFrame.hs[c.r*NC+c.c]:-1;
       if(v>=0)parts.push('CDIP model: '+ft(v)+' ft');}
     el.textContent=parts.join(' · ');el.hidden=!parts.length;});});
