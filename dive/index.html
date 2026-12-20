@@ -23,6 +23,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script>if(/[?&]bg=dark\b/.test(location.search))document.documentElement.classList.add('bg-dark')</script>
+<script>// Jump links used to leave #section in the address; on refresh the browser kept snapping back there. Clear it.
+if(location.hash)history.replaceState(history.state,'',location.pathname+location.search)</script>
 <style>
 /* Dive Forecast — phone app for the daily San Diego shore-dive visibility forecast.
    "Color block" on midnight navy: the best dive gets a solid card in its rating colour
@@ -669,6 +671,8 @@ $('app').addEventListener('toggle',e=>{const d=e.target.closest?.('[data-track]'
 // Back-to-top button after the first screen or so.
 addEventListener('scroll',()=>{$('totop').hidden=scrollY<900},{passive:true});
 $('totop').onclick=()=>scrollTo({top:0,behavior:'smooth'});
+// In-page jump links scroll without adding #section to the address (that made refreshes jump to the bottom).
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented)return;const el=document.getElementById(a.getAttribute('href').slice(1));if(!el)return;e.preventDefault();el.scrollIntoView({behavior:'smooth',block:'start'})});
 
 async function load(){
   try{
