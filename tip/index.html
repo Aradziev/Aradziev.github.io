@@ -131,15 +131,12 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--brass);outline-offs
         <div class="f"><label for="rNet">Net sales tip-out %</label><input id="rNet" type="number" inputmode="decimal" min="0" max="100" step="0.1"></div>
       </div>
       <p class="meta">New rates apply to shifts you save from now on. Saved shifts keep the rates they were figured with.</p>
-      <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
-      <div id="cloud"></div>
     </details>
   </section>
-  <p class="foot">Everything stays on this phone, plus an encrypted cloud backup if it's on.</p>
+  <p class="foot">Everything stays on this phone.</p>
 </main>
 <div class="toast" id="toast" hidden><span id="toastT"></span><button type="button" id="undo">Undo</button></div>
 
-<script src="../sync.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -259,14 +256,7 @@ $('csv').onclick=()=>{
 function renderRates(){$('rBar').value=rates.bar;$('rFood').value=rates.food;$('rNet').value=rates.net}
 [['rBar','bar'],['rFood','food'],['rNet','net']].forEach(([id,k])=>$(id).addEventListener('input',()=>{const v=parseFloat($(id).value);if(Number.isFinite(v)&&v>=0&&v<=100){rates[k]=v;store.set('tip-rates',rates);renderRes();cloud&&cloud.changed()}}));
 
-/* ---------- cloud backup ---------- */
-var cloud=window.CloudSync?CloudSync({app:'tip',get:()=>({shifts,rates}),merge:d=>{
-  if(!d||!Array.isArray(d.shifts))return;const m=new Map(shifts.map(s=>[s.id,s]));
-  for(const s of d.shifts){const o=m.get(s.id);if(!o||(s.updated||0)>(o.updated||0))m.set(s.id,s)}
-  shifts=[...m.values()];store.set('tip-shifts',shifts);if(d.rates&&!store.get('tip-rates',null)){rates=d.rates;store.set('tip-rates',rates);renderRates()}renderHist();renderRes();
-  return 'Restored: you now have '+shifts.length+' shifts.';
-}}):null;
-if(cloud)cloud.mount($('cloud'));else $('cloud').innerHTML='<p class="meta">Cloud backup needs a connection the first time.</p>';
+var cloud=null;
 
 renderRates();fill();renderHist();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

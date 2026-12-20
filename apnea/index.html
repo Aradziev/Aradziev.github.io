@@ -232,7 +232,6 @@ body.dim #breathed,body.dim #tMain.hold{opacity:.55}
     <ul class="histlist" id="histList"></ul>
     <div class="histtools"><button class="btn" id="expBtn">Download backup</button><button class="btn" id="impBtn">Import backup</button><input type="file" id="impFile" accept=".json,application/json" hidden></div>
     <p class="empty" id="bkMsg"></p>
-    <div id="cloud"></div>
   </section>
 
   <p class="note dimmable"><b>Dry only.</b> Lie down on land, never in water. During a hold, tap <b>Contraction</b> at your first diaphragm contraction; that time is the best sign of CO2 progress. Low beeps count down the last 5 seconds of each rest, a long deep tone starts the hold, a soft tick marks 10 seconds left, and a double tone ends it. Stop if you get tingling or tunnel vision. Do one table a day, and space O2 tables at least 2 days apart.</p>
@@ -260,7 +259,6 @@ body.dim #breathed,body.dim #tMain.hold{opacity:.55}
   </div>
 </section>
 <audio id="keepAlive" loop preload="auto"></audio>
-<script src="../sync.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
@@ -741,8 +739,7 @@ $("testBtn").onclick=openTest;$("retestBtn").onclick=openTest;
 
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(running){stayAwake();tick()}else if(testRunning())stayAwake()}else saveSession()});
 window.addEventListener("pagehide",saveSession);
-var cloud=window.CloudSync?CloudSync({app:"apnea",get:()=>({v:1,max:maxS,maxDate,opts,hist}),merge:d=>mergeData(d)}):null;
-if(cloud)cloud.mount($("cloud"));
+var cloud=null;
 setVoiceBtn();renderOpts();resetAll();renderHist();renderRetest();
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>

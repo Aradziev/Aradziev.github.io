@@ -1,5 +1,7 @@
-/* Cloud backup shared by Workout App, Apnea Tables and Tip Calculator.
-   One private sync key per phone (kept in this site's localStorage, shared by all three apps).
+/* Cloud backup for Workout App.
+   No key to keep: the sync key is worked out from the site code (the one that unlocks the
+   homepage's Private section), so any phone where that code was entered backs up to the same
+   place and a new phone gets its data back on its own. Phones without the code have no backup.
    From the key the phone derives two different hashes: one is the backup's id, the other is
    the AES-GCM key that encrypts the data before it leaves the phone. The server (Cloudflare
    Worker, /sync/*) only ever sees the id and ciphertext.
@@ -17,11 +19,20 @@
   const fromB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
   const ls = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v); return true } catch { return false } } };
 
-  function newKey() { const b = new Uint8Array(18); crypto.getRandomValues(b); return b64u(b).replace(/[-_]/g, c => c === '-' ? 'x' : 'y'); }
-  // Key looks like: 24 letters/digits, shown in groups of 4 so it's easy to copy by hand.
-  const pretty = k => k.match(/.{1,4}/g).join('-');
   const clean = k => String(k || '').replace(/[^A-Za-z0-9]/g, '');
-  function getKey() { let k = ls.get(KEY); if (!k) { k = newKey(); ls.set(KEY, k); } return k; }
+  const SRC = 'aradziev-sync-src';
+  // Key from the site code. Saved once worked out, so it keeps going after the homepage forgets
+  // the code (30 days). An older random key is kept only on a phone that never had the code.
+  async function getKey() {
+    const code = ls.get('pk'), k = ls.get(KEY);
+    if (code) {
+      const h = await crypto.subtle.digest('SHA-256', enc.encode('aradziev-site-sync:' + code));
+      const want = clean(b64u(h)).slice(0, 24);
+      if (k !== want) { ls.set(KEY, want); ls.set(SRC, 'site'); }
+      return want;
+    }
+    return k || null;
+  }
 
   async function derive(key) {
     const idHash = await crypto.subtle.digest('SHA-256', enc.encode('aradziev-sync-id:' + key));
@@ -66,7 +77,8 @@
       if (busy) { again = true; return; }
       busy = true;
       try {
-        const key = getKey(), { id, aes } = await derive(key);
+        const key = await getKey(); if (!key) return;
+        const { id, aes } = await derive(key);
         // First upload with this key from this app (new phone, or the key was restored in another
         // app): bring in what's already in the cloud first, so an empty phone never overwrites it.
         if (ls.get(KF) !== key) {
@@ -82,35 +94,34 @@
       finally { busy = false; if (again) { again = false; schedule(5000); } }
     }
     function schedule(ms = 4000) { clearTimeout(timer); timer = setTimeout(upload, ms); }
-    async function restore(key) {
-      const k = clean(key); if (k.length < 16) { say('That key looks too short.'); return false; }
+    async function restore() {
+      const k = await getKey(); if (!k) { say('Enter the site code on the homepage first.'); return false; }
       say('Looking for a backup…');
       try {
         const { id, aes } = await derive(k);
         const r = await post('/sync/pull', { id, app });
-        if (!r.ok || !r.data) { say('No cloud backup found for that key in this app.'); return false; }
+        if (!r.ok || !r.data) { say('No cloud backup yet.'); return false; }
         const box = await open(aes, r.data);
         const res = merge(box.data);
         ls.set(KEY, k); ls.set(KF, k); ls.set(LAST, r.updated_at);
         say(typeof res === 'string' ? res : 'Restored from the cloud backup of ' + when(r.updated_at) + '.');
         schedule(1500);
         return true;
-      } catch (e) { say("Couldn't restore: " + (e.message === 'none' ? 'no backup for that key.' : 'check the key and your connection.')); return false; }
+      } catch (e) { say("Couldn't restore. Check your connection."); return false; }
     }
 
+    let hasKey = false;
     function render() {
       if (!panel) return;
-      const k = getKey(), active = on();
+      getKey().then(k => { if (!!k !== hasKey) { hasKey = !!k; render(); } });
+      const active = on() && hasKey;
       panel.innerHTML = `
-        <div class="cs-row"><b>Cloud backup</b><span class="cs-state">${active ? 'On · last saved ' + when(ls.get(LAST)) : 'Off'}</span></div>
-        <p class="cs-note">${active ? 'Saves automatically, encrypted on this phone first. To get your data on a new phone, you need the sync key below, so keep a copy of it somewhere safe (a password manager or a note in Google Drive).' : 'Turn it on to save an encrypted copy to the cloud automatically.'}</p>
-        ${active ? `<div class="cs-key"><span>Sync key</span><code>${pretty(k)}</code></div>` : ''}
-        <div class="cs-btns">
-          ${active ? '<button type="button" data-cs="now">Back up now</button><button type="button" data-cs="copy">Copy key</button>' : ''}
-          <button type="button" data-cs="restore">Restore from a key</button>
+        <div class="cs-row"><b>Cloud backup</b><span class="cs-state">${!hasKey ? 'Off' : active ? 'On · last saved ' + when(ls.get(LAST)) : 'Off'}</span></div>
+        <p class="cs-note">${!hasKey ? 'Turns on by itself once the site code has been entered on the homepage on this device.' : active ? 'Saves automatically, encrypted on this device first. On a new phone, enter the site code on the homepage and open this app: your data comes back on its own.' : 'Turn it on to save an encrypted copy to the cloud automatically.'}</p>
+        ${hasKey ? `<div class="cs-btns">
+          ${active ? '<button type="button" data-cs="now">Back up now</button><button type="button" data-cs="restore">Get from cloud</button>' : ''}
           <button type="button" data-cs="toggle">${active ? 'Turn off' : 'Turn on'}</button>
-        </div>
-        <form class="cs-restore" hidden><input placeholder="Paste your sync key" autocomplete="off" aria-label="Sync key"><button type="submit">Restore</button></form>
+        </div>` : ''}
         <p class="cs-msg" role="status">${msg.replace(/[<>&]/g, '')}</p>`;
     }
     function mount(el) {
@@ -119,18 +130,17 @@
         const b = e.target.closest('[data-cs]'); if (!b) return;
         const a = b.dataset.cs;
         if (a === 'now') { say('Backing up…'); await upload(); if (!msg) say('Backed up.'); }
-        if (a === 'copy') { try { await navigator.clipboard.writeText(pretty(getKey())); say('Sync key copied. Paste it somewhere safe.'); } catch { say('Copy failed. Write the key down instead.'); } }
         if (a === 'toggle') { ls.set(OFF, on() ? '1' : '0'); if (on()) schedule(500); render(); }
-        if (a === 'restore') { const f = panel.querySelector('.cs-restore'); f.hidden = !f.hidden; if (!f.hidden) f.querySelector('input').focus(); }
+        if (a === 'restore') { if (await restore()) render(); }
       });
-      panel.addEventListener('submit', async e => { e.preventDefault(); const v = panel.querySelector('.cs-restore input').value; if (await restore(v)) render(); });
       render();
     }
     addEventListener('online', () => schedule(2000));
     document.addEventListener('visibilitychange', () => { if (document.hidden && timer) { clearTimeout(timer); timer = null; upload(); } });
     setInterval(render, 60000);
     // First run on a phone that already has data: make an initial backup.
-    if (on() && !ls.get(LAST)) schedule(3000);
+    // A phone whose key just changed (new phone, or switched from an old random key) pulls first.
+    if (on() && (!ls.get(LAST) || ls.get(KF) !== ls.get(KEY) || ls.get(SRC) !== 'site')) schedule(3000);
     return { changed: () => schedule(), mount, upload, restore };
   };
 })();
