@@ -158,6 +158,7 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .aw h4 time{margin-left:auto;color:var(--dusk);font:400 13px Inter,sans-serif;white-space:nowrap}
 .aw ul{margin-top:4px}
 .aw .del{position:absolute;top:2px;right:-12px}
+.aw h4{padding-right:0}
 .aw:hover .del{opacity:1}
 .todoc li{align-items:center;gap:8px}
 .todoc li::before{display:none}
@@ -165,6 +166,10 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .todoc .un span{width:20px;height:20px;border-radius:50%;background:var(--rose);display:grid;place-items:center}
 .todoc .un svg{width:12px}
 .todoc .tx{color:var(--soft)}
+.todoc{padding-right:8px}
+.todoc b{padding-right:44px}
+.todoc .del{position:static;width:36px;height:36px;margin-right:-4px}
+.todoc li:hover .del{opacity:1}
 .logi:hover .del{opacity:1}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 18px;display:flex;align-items:center;gap:12px;transition:transform .3s;font-size:15px;max-width:calc(100% - 32px);z-index:9}
 .toast.show{transform:translate(-50%,0)}
@@ -342,7 +347,7 @@ function syncDone(arr){
   if(box.dataset.v===sig)return;box.dataset.v=sig;box.innerHTML='';
   for(const t of [...arr].sort((a,b)=>(a.doneAt||0)-(b.doneAt||0))){
     const li=document.createElement('li');li.dataset.id=t.id;
-    li.innerHTML=`<button class="un" aria-label="Mark not done"><span>${TICK}</span></button><span class="tx"></span><span class="nt"></span>`;
+    li.innerHTML=`<button class="un" aria-label="Mark not done"><span>${TICK}</span></button><span class="tx"></span><span class="nt"></span><button class="del" aria-label="Delete">${X}</button>`;
     li.querySelector('.tx').textContent=t.text||'';li.querySelector('.nt').textContent=hm(t.doneAt);
     box.append(li);
   }
@@ -457,7 +462,7 @@ function onKey(e){
   if(e.key==='Enter'){e.preventDefault();tx.blur()}
   if(e.key==='Escape'){tx.textContent=items[tx.closest('.task').dataset.id]?.text||'';tx.blur()}
 }
-$('done').addEventListener('click',e=>{const li=e.target.closest('li');if(li&&e.target.closest('.un'))change(li.dataset.id,{done:false,doneAt:null})});
+$('done').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;if(e.target.closest('.un'))change(li.dataset.id,{done:false,doneAt:null});else if(e.target.closest('.del'))remove(li.dataset.id)});
 $('logs').addEventListener('click',e=>{const sec=e.target.closest('.aw');if(sec&&e.target.closest('.del'))remove(sec.dataset.id)});
 for(const b of['list','done','early']){$(b).addEventListener('click',onList);$(b).addEventListener('focusout',onBlur);$(b).addEventListener('keydown',onKey)}
 $('addf').addEventListener('submit',e=>{e.preventDefault();add()});
