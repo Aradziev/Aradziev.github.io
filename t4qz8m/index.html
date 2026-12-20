@@ -167,7 +167,6 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .todoc .un svg{width:12px}
 .todoc .tx{color:var(--soft)}
 .todoc{padding-right:8px}
-.todoc b{padding-right:44px}
 .todoc .del{position:static;width:36px;height:36px;margin-right:-4px}
 .todoc li:hover .del{opacity:1}
 .logi:hover .del{opacity:1}
@@ -196,7 +195,7 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
   <div class="sec hidden" id="donesec">
     <h2><span id="doneh">Done</span><button id="donetog" aria-expanded="true">Hide</button></h2>
     <div class="dw" id="dw">
-      <div class="logi todoc hidden" id="todoc"><b>To-do list<time id="todot"></time></b><ul id="done"></ul></div>
+      <div class="logi todoc hidden" id="todoc"><b>To-do list</b><ul id="done"></ul></div>
       <ul id="logs" class="logs"></ul>
     </div>
   </div>
@@ -342,7 +341,6 @@ function fill(li,t,early){
 const hm=ms=>{if(!ms)return'';const d=new Date(ms),h=d.getHours(),m=d.getMinutes();return`${h%12||12}:${pad(m)} ${h<12?'AM':'PM'}`};
 function syncDone(arr){
   $('todoc').classList.toggle('hidden',!arr.length);
-  $('todot').textContent=arr.length?hm(Math.max(...arr.map(t=>t.doneAt||0))):'';
   const box=$('done'),sig=JSON.stringify(arr.map(t=>[t.id,t.text,t.doneAt]));
   if(box.dataset.v===sig)return;box.dataset.v=sig;box.innerHTML='';
   for(const t of [...arr].sort((a,b)=>(a.doneAt||0)-(b.doneAt||0))){
@@ -360,8 +358,8 @@ function syncLogs(arr){
   if(box.dataset.v===sig)return;box.dataset.v=sig;box.innerHTML='';
   if(!arr.length)return;
   const card=document.createElement('li');card.className='logi appw';
-  const head=document.createElement('b'),ht=document.createElement('time');
-  head.append('App work',ht);ht.textContent=hm(Math.max(...arr.map(entryAt)));card.append(head);
+  const head=document.createElement('b');
+  head.append('App work');card.append(head);
   for(const t of arr){
     const sec=document.createElement('div');sec.className='aw';sec.dataset.id=t.id;
     const h=document.createElement('h4'),tm_=document.createElement('time');h.append(t.title||'',tm_);tm_.textContent=hm(entryAt(t));
