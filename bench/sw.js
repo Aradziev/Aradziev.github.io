@@ -1,5 +1,5 @@
 // Workout App service worker: app works offline. Bump CACHE when files change.
-const CACHE = 'bench-v12';
+const CACHE = 'bench-v13';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'img/plates.webp'];
 
 self.addEventListener('install', e => {
@@ -32,17 +32,38 @@ self.addEventListener('fetch', e => {
 
 // Rest timer: the Cloudflare backend sends an empty push when rest ends.
 // If the app is on screen it beeps by itself, so only notify when it isn't.
-self.addEventListener('push', e => {
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    if (list.some(c => c.visibilityState === 'visible')) return;
-    return self.registration.showNotification('Rest over — lift!', {
-      body: 'Your rest timer is done.', icon: 'icon-192.png', badge: 'icon-192.png',
-      tag: 'rest', renotify: true, vibrate: [300, 120, 300, 120, 300],
-    });
-  }));
+// The alert re-buzzes every ~3 s so it stays up and vibrates for 10 s, then clears
+// itself; tapping or swiping it away stops it early.
+const ALERT_MS = 10000, REBUZZ_MS = 3300;
+let restAlert = 0; // bumps when the user taps or dismisses, so the loop stops
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const appVisible = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  .then(list => list.some(c => c.visibilityState === 'visible'));
+const showRest = () => self.registration.showNotification('Rest over — lift!', {
+  body: 'Your rest timer is done.', icon: 'icon-192.png', badge: 'icon-192.png',
+  tag: 'rest', renotify: true, requireInteraction: true, silent: false,
+  vibrate: [600, 200, 600, 200, 600, 200, 600],
 });
+self.addEventListener('push', e => {
+  const run = ++restAlert;
+  e.waitUntil((async () => {
+    if (await appVisible()) return;
+    const end = Date.now() + ALERT_MS;
+    await showRest();
+    for (let i = 0; i < 2; i++) { // buzzes at 0, ~3 s and ~7 s
+      await sleep(REBUZZ_MS);
+      if (run !== restAlert || await appVisible()) return;
+      await showRest();
+    }
+    await sleep(Math.max(0, end - Date.now()));
+    if (run !== restAlert) return;
+    (await self.registration.getNotifications({ tag: 'rest' })).forEach(n => n.close());
+  })());
+});
+self.addEventListener('notificationclose', e => { if (e.notification.tag === 'rest') restAlert++; });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  restAlert++;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     const c = list.find(c => new URL(c.url).pathname.includes('/bench'));
     return c ? c.focus() : self.clients.openWindow('./');
