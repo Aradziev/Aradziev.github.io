@@ -223,17 +223,17 @@
     <div class="src" id="swSrc"></div>
     <div class="tl" id="tRow"><input id="swT" type="range" min="0" max="0" step="1" value="0" aria-label="Forecast time"><span class="tv" id="swTv">Now</span></div>
     <div class="lyrs">
-      <button id="lyCrest" type="button" aria-pressed="true" title="Animated swell lines, bending over the seafloor">Swell lines</button>
-      <button id="lyHs" type="button" aria-pressed="true" title="Wave height from the CDIP nearshore model">Wave height</button>
-      <button id="lyFocus" type="button" aria-pressed="false" title="Where the seafloor focuses (orange) or spreads out (blue) the main swell">Focus</button>
+      <button id="lyCrest" type="button" aria-pressed="true" title="Each swell's direction, bending over the seafloor; bigger, brighter arrows = more of that swell reaches there">Arrows</button>
+      <button id="lyHs" type="button" aria-pressed="false" title="Wave height from the CDIP nearshore model">Wave height</button>
+      <button id="lyFocus" type="button" aria-pressed="true" title="Where reefs and points block the swell (blue) or focus it (orange)">Shelter</button>
       <button id="lyWi" type="button" aria-pressed="false" title="Try any swell direction and period">What-if</button>
     </div>
     <div class="wi" id="wiRows" hidden>
       <div class="tl"><span>From</span><input id="wiDir" type="range" min="170" max="320" step="5" value="270" aria-label="Swell direction"><span class="tv" id="wiDirV"></span></div>
       <div class="tl"><span>Period</span><input id="wiTp" type="range" min="6" max="22" step="1" value="14" aria-label="Swell period"><span class="tv" id="wiTpV"></span></div>
     </div>
-    <div class="key" id="hsKey"><span>Waves</span><span class="bar" id="hsBar"></span><span id="hsMax"></span></div>
-    <div class="key" id="fcKey" hidden><span>Spread</span><span class="bar" style="background:linear-gradient(90deg,rgba(60,110,255,.85),rgba(60,110,255,0) 45%,rgba(255,150,40,0) 55%,rgba(255,70,40,.9))"></span><span>Focus</span></div>
+    <div class="key" id="hsKey" hidden><span>Waves</span><span class="bar" id="hsBar"></span><span id="hsMax"></span></div>
+    <div class="key" id="fcKey" hidden><span>Blocked</span><span class="bar" style="background:linear-gradient(90deg,rgba(60,110,255,.85),rgba(60,110,255,0) 45%,rgba(255,150,40,0) 55%,rgba(255,70,40,.9))"></span><span>Focused</span></div>
   </div>
 </div>
 

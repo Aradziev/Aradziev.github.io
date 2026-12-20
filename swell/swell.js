@@ -2,8 +2,8 @@
 //   * Swell components: measured now at a CDIP buoy (its spectrum split into separate swells), and forecast from the
 //     CDIP MOP model at the same spot (swell and wind swell), stepping through the next ~4 days.
 //   * Wave height layer: CDIP MOP nearshore model, 100 m grid, already includes island shadowing and shoaling.
-//   * Swell lines: wave crests computed over the real seafloor (wave-worker.js), animated so they roll in and bend.
-//   * Focus: where the seafloor concentrates (orange) or spreads (blue) the main swell.
+//   * Swell arrows: still arrows per swell, bending with the seafloor (wave-worker.js); size = how much reaches each spot.
+//   * Shelter: where reefs and points block / spread (blue) or focus (orange) the swells, all swells combined.
 //   * What-if: any direction / period, to see which spots stay sheltered.
 // All data comes straight from CDIP's public THREDDS server (it allows browser access); nothing is stored.
 (function(){
@@ -55,7 +55,7 @@ function partition(f,bw,E,dir){var n=f.length,S=new Float32Array(n),use=[];
   return out.filter(function(c){return c.hs>=0.1;}).sort(function(a,b){return b.hs-a.hs;}).slice(0,3);}
 
 // ---------- data
-var S={times:[],sel:0,comps:{},frames:{},now:null,err:null,wi:false,wiDir:270,wiTp:14,lay:{crest:true,hs:true,focus:false}};
+var S={times:[],sel:0,comps:{},frames:{},now:null,err:null,wi:false,wiDir:270,wiTp:14,lay:{crest:true,hs:false,focus:true}};
 function loadBuoy(k){var b=BUOYS[k];if(!b)return Promise.reject(new Error('no buoy'));var u=CDIP+'realtime/'+b.id+'p1_rt.nc';
   return fetch(u+'.dds').then(function(r){return r.text();}).then(function(t){var n=+(t.match(/waveTime\[waveTime = (\d+)\]/)||[])[1];if(!n)throw new Error('no data');var i=n-1;
     return dods(q(u+'.dods?waveTime['+i+'],waveFrequency,waveBandwidth,waveEnergyDensity.waveEnergyDensity['+i+'][0:1:63],waveMeanDirection.waveMeanDirection['+i+'][0:1:63]'));})
@@ -109,7 +109,7 @@ function render(){var t=S.times[S.sel],cs=comps();drawCompass(cs);
     :cs.length?cs.map(function(c,i){return '<div class="r"><i style="background:rgb('+COLORS[i].join(',')+')"></i><div><b>'+ft(c.hs)+' ft</b> <span>'+c.kind+'</span><br><span>'+Math.round(c.tp)+' s · from '+dirName(c.dir)+' '+Math.round(c.dir)+'°</span></div></div>';}).join('')
     :'<div class="none">'+(S.err||(S.times.length?'Flat: no swell to speak of.':'Loading swell…'))+'</div>';
   var top=cs[0];$('swSum').innerHTML=S.wi?'What-if: '+dirName(S.wiDir)+' · '+S.wiTp+' s':top?ft(top.hs)+' ft · '+Math.round(top.tp)+' s · '+dirName(top.dir)+(cs.length>1?' +'+(cs.length-1):''):S.err?'no data':'loading…';
-  $('swSrc').innerHTML=S.wi?'Swell lines and focus for this swell over the real seafloor.'
+  $('swSrc').innerHTML=S.wi?'Arrows and shelter colors for this swell over the real seafloor. Tap a spot to see how much of it gets there.'
     :!t?'':t.now?'Measured '+when(t.t)+' at the '+t.src+(t.src.indexOf('buoy')>0?' (<a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a>)':'')+'. Map: CDIP MOP nearshore model.'
     :'Forecast for '+when(t.t,true)+', CDIP MOP model (Scripps).';
   $('swTv').textContent=!t||t.now?'Now':when(t.t,true);
@@ -123,7 +123,7 @@ $('lyCrest').onclick=function(){S.lay.crest=!S.lay.crest;press('lyCrest',S.lay.c
 $('lyHs').onclick=function(){S.lay.hs=!S.lay.hs;press('lyHs',S.lay.hs);showHs();render();};
 $('lyFocus').onclick=function(){S.lay.focus=!S.lay.focus;press('lyFocus',S.lay.focus);showFocus();render();};
 $('lyWi').onclick=function(){S.wi=!S.wi;press('lyWi',S.wi);$('wiRows').hidden=!S.wi;$('tRow').hidden=S.wi||S.times.length<2;
-  if(S.wi&&!S.lay.focus){S.lay.focus=true;press('lyFocus',true);}showHs();showFocus();render();solveAll();};
+  showHs();showFocus();render();solveAll();};
 var wiT=0;function wiInput(){S.wiDir=+$('wiDir').value;S.wiTp=+$('wiTp').value;render();clearTimeout(wiT);wiT=setTimeout(solveAll,180);}
 $('wiDir').addEventListener('input',wiInput);$('wiTp').addEventListener('input',wiInput);
 $('wiDir').addEventListener('change',function(){this.blur();});$('wiTp').addEventListener('change',function(){this.blur();});
@@ -165,7 +165,7 @@ function fineCenter(){var z=map.getZoom(),c=map.getCenter();if(z<12)return null;
   var step=0.015;return [Math.round(c.lng/step)*step,Math.round(c.lat/step)*step];}
 var queue=[],busy=false;
 function solveAll(){var cs=comps().filter(function(c){return c.hs>=0.12&&c.tp>=5;}).slice(0,3),fc=fineCenter();
-  want={n:cs.length};cs.forEach(function(c,i){var dir=Math.round(c.dir/2)*2,tp=Math.round(c.tp*2)/2;want[i]={dir:dir,tp:tp,fc:fc};});
+  want={n:cs.length};cs.forEach(function(c,i){var dir=Math.round(c.dir/2)*2,tp=Math.round(c.tp*2)/2;want[i]={dir:dir,tp:tp,fc:fc,hs:c.hs,tp0:c.tp,dir0:c.dir};});
   for(var i=0;i<3;i++)if(!want[i])delete have[i];
   queue=[];for(var i=0;i<cs.length;i++){var w=want[i],h=have[i],sameS=h&&h.dir===w.dir&&h.tp===w.tp;
     var needFine=w.fc&&!(sameS&&h.fine&&h.fc&&h.fc[0]===w.fc[0]&&h.fc[1]===w.fc[1]);
@@ -173,71 +173,89 @@ function solveAll(){var cs=comps().filter(function(c){return c.hs>=0.12&&c.tp>=5
   pushDeck();showFocus();pump();setBusy();}
 function pump(){if(busy||!queue.length)return;var j=queue.shift();busy=true;j.id=++reqId;
   var x=j.fc?[lon2x(j.fc[0]),mercY(j.fc[1])]:null;
-  W.cur=j;ready.then(function(){W.postMessage({type:'solve',id:j.id,dir:j.dir,tp:j.tp,coarse:j.coarse,fine:x});});}
+  W.cur=j;ready.then(function(){W.postMessage({type:'solve',id:j.id,slot:j.slot,dir:j.dir,tp:j.tp,coarse:j.coarse,fine:x});});}
 W.onmessage=function(e){var m=e.data,j=W.cur;busy=false;
   if(m.type==='solved'){var w=want[j.slot];
     if(w&&w.dir===m.dir&&w.tp===m.tp){var h=have[j.slot];if(!h||h.dir!==m.dir||h.tp!==m.tp)h=have[j.slot]={dir:m.dir,tp:m.tp};
       if(m.coarse)h.coarse=m.coarse;if(m.fine){h.fine=m.fine;h.fc=j.fc;}h.v=(h.v||0)+1;
-      if(j.slot===0)updateFocusImages();pushDeck();}}
+      updateShelter();pushDeck();}}
   else console.warn('wave worker',m.msg);
   pump();setBusy();};
 function setBusy(){var b=$('swSum');if(!b)return;var on=busy||queue.length>0,s=b.querySelector('.busy');
-  if(on&&!s){s=document.createElement('span');s.className='busy';s.title='Working out swell lines';b.appendChild(s);}else if(!on&&s)s.remove();}
+  if(on&&!s){s=document.createElement('span');s.className='busy';s.title='Working out swell arrows';b.appendChild(s);}else if(!on&&s)s.remove();}
 var moveT=0;map.on('moveend',function(){clearTimeout(moveT);moveT=setTimeout(function(){var fc=fineCenter(),w=want[0];
   if(!w)return;if((fc&&(!w.fc||fc[0]!==w.fc[0]||fc[1]!==w.fc[1]))||(!fc&&w.fc))solveAll();else{pushDeck();showFocus();}},250);});
 map.on('zoom',function(){showFocus();});
 
-function rgbaUrl(f){var c=document.createElement('canvas');c.width=f.nx;c.height=f.ny;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(f.focus),f.nx,f.ny),0,0);
-  return new Promise(function(res){c.toBlob(function(b){res(URL.createObjectURL(b));});});}
-var focusUrls={};
-function updateFocusImages(){var h=have[0];if(!h)return;
-  [['focC',h.coarse],['focF',h.fine]].forEach(function(p){var id=p[0],f=p[1];if(!f||f._drawn)return;f._drawn=1;
-    rgbaUrl(f).then(function(url){var src=map.getSource(id);if(src)src.updateImage({url:url,coordinates:f.bounds});
-      else{map.addSource(id,{type:'image',url:url,coordinates:f.bounds});map.addLayer({id:id,type:'raster',source:id,paint:{'raster-opacity':0.8,'raster-fade-duration':0,'raster-resampling':'linear'}},'mpafill');}
-      if(focusUrls[id])setTimeout(URL.revokeObjectURL.bind(URL,focusUrls[id]),2000);focusUrls[id]=url;showFocus();});});}
-function useFine(){var h=have[0],w=want[0];return !!(h&&h.fine&&w&&w.fc&&h.fc&&h.fc[0]===w.fc[0]&&h.fc[1]===w.fc[1]&&map.getZoom()>=12);}
-function showFocus(){var on=S.lay.focus&&have[0]&&want[0]&&have[0].dir===want[0].dir&&have[0].tp===want[0].tp,f=useFine();
-  if(map.getLayer('focC'))map.setLayoutProperty('focC','visibility',on&&!f?'visible':'none');
+// ---------- shelter colour: all current swells combined, each weighted by its energy (height squared), so the colour
+// says how much of the total swell reaches each spot. Blue = blocked / spread out by reefs and points, orange = focused.
+function swellsReady(kind){var out=[];for(var i=0;i<want.n;i++){var h=have[i],w=want[i];if(!h||!w||h.dir!==w.dir||h.tp!==w.tp)return null;
+    var g=kind==='fine'?(h.fine&&h.fc&&w.fc&&h.fc[0]===w.fc[0]&&h.fc[1]===w.fc[1]?h.fine:null):h.coarse;if(!g)return null;out.push({g:g,wt:w.hs*w.hs});}
+  return out.length?out:null;}
+function combined(list){var g0=list[0].g,n=g0.F.length,C=new Float32Array(n),ws=0;list.forEach(function(x){ws+=x.wt;});
+  for(var k=0;k<n;k++){var v=0,ok=true;for(var q=0;q<list.length;q++){var f=list[q].g.F[k];if(f!==f){ok=false;break;}v+=f*list[q].wt;}C[k]=ok?v/ws:NaN;}
+  return C;}
+function shelterRGBA(F){var o=new Uint8ClampedArray(F.length*4);
+  for(var k=0;k<F.length;k++){var r=F[k],p=k*4;if(r!==r)continue;
+    if(r<1){var a=Math.min(1,(1-r)/0.75);o[p]=55;o[p+1]=105;o[p+2]=255;o[p+3]=Math.round(a*a*185);}
+    else{var a=Math.min(1,(r-1)/1.2);o[p]=255;o[p+1]=Math.round(150-90*a);o[p+2]=40;o[p+3]=Math.round(Math.sqrt(a)*a*210);}}
+  return o;}
+var shelterUrls={},shelterKey={},shelterF={};
+function updateShelter(){['coarse','fine'].forEach(function(kind){var list=swellsReady(kind);if(!list)return;
+    var key=list.map(function(x){return x.g.bounds[0].join()+x.wt.toFixed(3);}).join('|')+list.map(function(x,i){return have[i].dir+'/'+have[i].tp;}).join();
+    if(shelterKey[kind]===key)return;shelterKey[kind]=key;var g=list[0].g,C=combined(list);shelterF[kind]={F:C,nx:g.nx,ny:g.ny,bounds:g.bounds};
+    var c=document.createElement('canvas');c.width=g.nx;c.height=g.ny;c.getContext('2d').putImageData(new ImageData(shelterRGBA(C),g.nx,g.ny),0,0);
+    c.toBlob(function(b){var url=URL.createObjectURL(b),id=kind==='fine'?'focF':'focC',src=map.getSource(id);
+      if(src)src.updateImage({url:url,coordinates:g.bounds});
+      else{map.addSource(id,{type:'image',url:url,coordinates:g.bounds});map.addLayer({id:id,type:'raster',source:id,paint:{'raster-opacity':0.8,'raster-fade-duration':0,'raster-resampling':'linear'}},'mpafill');}
+      if(shelterUrls[id])setTimeout(URL.revokeObjectURL.bind(URL,shelterUrls[id]),2000);shelterUrls[id]=url;showFocus();});});}
+function useFine(){return !!(swellsReady('fine')&&map.getZoom()>=12);}
+function showFocus(){var f=useFine(),on=S.lay.focus;
+  if(map.getLayer('focC'))map.setLayoutProperty('focC','visibility',on&&!f&&swellsReady('coarse')?'visible':'none');
   if(map.getLayer('focF'))map.setLayoutProperty('focF','visibility',on&&f?'visible':'none');}
 
-// crest layers: one per swell; the visible phase steps on a timer so the lines roll toward shore
-var t0=performance.now(),Ext=new deck.DataFilterExtension({filterSize:2});
-// zoomed out, show every 2nd / 4th / 8th crest so lines stay >= ~14 px apart (offshore wavelength = 1.56 x period^2 m)
-function rankMin(tp){var z=map.getZoom(),mpp=EARTH_C/(512*Math.pow(2,z)),L=1.56*tp*tp;return Math.max(0,Math.min(3,Math.ceil(Math.log2(14*mpp/L))));}
-var EARTH_C=40075016.686*Math.cos(32.9*Math.PI/180);
-window.swellDeckLayers=function(){if(!S.lay.crest)return [];var out=[],z=map.getZoom(),now=performance.now()-t0;
-  for(var i=0;i<3;i++){var h=have[i],w=want[i];if(!h||!w||h.dir!==w.dir||h.tp!==w.tp)continue;
-    var fine=h.fine&&w.fc&&h.fc&&h.fc[0]===w.fc[0]&&h.fc[1]===w.fc[1]&&z>=12,d=fine?h.fine.crests:h.coarse&&h.coarse.crests;if(!d)continue;
-    if(fine&&h.coarse){if(!h.fine.outside)h.fine.outside=clipOut(h.coarse.crests,h.fine.bounds);
-      out.push(crestLayer('crest'+i+'o',h.fine.outside,i,h.tp,now,false,z));}
-    out.push(crestLayer('crest'+i+(fine?'f':'c'),d,i,h.tp,now,fine,z));}
-  return out;};
-function crestLayer(id,d,i,tp,now,fine,z){var cyc=tp*0.13*1000,ph=Math.floor(now/cyc*PH)%PH,col=COLORS[i],a=i===0?215:150;
-  return new deck.PathLayer({id:id,data:d,getPath:function(o){return o.p;},positionFormat:'XY',
-      getColor:[col[0],col[1],col[2],a],getWidth:(fine?(z>=15?2:1.5):1.2)*(i?0.75:1),widthUnits:'pixels',widthMinPixels:1,billboard:true,capRounded:true,jointRounded:true,
-      getFilterValue:function(o){return [o.ph,o.rk];},filterRange:[[ph,ph],[rankMin(tp),3]],extensions:[Ext],
-      parameters:{depthCompare:'less-equal'},updateTriggers:{getColor:[i]},dataComparator:function(a,b){return a===b;}});}
-// the parts of the coarse crest lines that lie outside the fine window (so zoomed-out views have lines all over)
-function clipOut(cr,b){var w=b[0][0],e=b[1][0],n=b[0][1],s=b[2][1],out=[];
-  cr.forEach(function(c){var p=c.p,run=[];function flush(){if(run.length>=4)out.push({p:new Float32Array(run),ph:c.ph,rk:c.rk});run=[];}
-    for(var k=0;k<p.length;k+=2){var x=p[k],y=p[k+1];if(x>w&&x<e&&y<n&&y>s)flush();else run.push(x,y);}flush();});
+// ---------- swell arrows: still arrows on the water, one colour per swell, pointing the way that swell travels there
+// (they bend with the seafloor). Size and brightness = how big that swell is at that spot (its offshore height x the
+// seafloor's focus there), so they shrink and fade where reefs and points block it.
+var ARROW=(function(){var c=document.createElement('canvas');c.width=c.height=64;var g=c.getContext('2d');g.fillStyle='#fff';
+  g.beginPath();g.moveTo(32,3);g.lineTo(52,30);g.lineTo(38,30);g.lineTo(38,61);g.lineTo(26,61);g.lineTo(26,30);g.lineTo(12,30);g.closePath();g.fill();return c.toDataURL();})();
+var Ext=new deck.DataFilterExtension({filterSize:1}),EARTH_C=40075016.686*Math.cos(32.9*Math.PI/180);
+// zoomed out, show every 2nd / 4th / 8th arrow so they stay ~46 px apart
+function rankMin(spacing){var mpp=EARTH_C/(512*Math.pow(2,map.getZoom()));return Math.max(0,Math.min(3,Math.ceil(Math.log2(46*mpp/spacing))));}
+// arrows as objects; coarse ones inside the fine window are dropped when the fine ones show
+function arrowData(a,clip){var out=[];for(var k=0;k<a.length;k+=5){var x=a[k],y=a[k+1];
+    if(clip&&x>clip[0][0]&&x<clip[1][0]&&y<clip[0][1]&&y>clip[2][1])continue;out.push({p:[x,y,0],b:a[k+2],f:a[k+3],rk:a[k+4]});}
   return out;}
-// animate: ~12 steps a second while lines are on; stop when the tab is hidden
-var lastPh='';setInterval(function(){if(document.hidden||!S.lay.crest||!have[0])return;var now=performance.now()-t0,k='';
-  for(var i=0;i<3;i++)if(have[i])k+=Math.floor(now/(have[i].tp*0.13*1000)*PH)%PH;if(k!==lastPh){lastPh=k;pushDeck();}},40);
+window.swellDeckLayers=function(){if(!S.lay.crest)return [];var out=[],fine=useFine();
+  for(var i=0;i<(want.n||0);i++){var h=have[i],w=want[i];if(!h||!w||h.dir!==w.dir||h.tp!==w.tp||!h.coarse)continue;
+    if(!h.coarse.ad)h.coarse.ad=arrowData(h.coarse.arrows);
+    if(fine){if(!h.fine.ad)h.fine.ad=arrowData(h.fine.arrows);if(!h.fine.cad)h.fine.cad=arrowData(h.coarse.arrows,h.fine.bounds);
+      out.push(arrowLayer('arr'+i+'o',h.fine.cad,i,w,512),arrowLayer('arr'+i+'f',h.fine.ad,i,w,192));}
+    else out.push(arrowLayer('arr'+i+'c',h.coarse.ad,i,w,512));}
+  return out;};
+function arrowLayer(id,d,i,w,spacing){var col=COLORS[i],hs=w.hs*FT,rm=rankMin(spacing);
+  return new deck.IconLayer({id:id,data:d,getPosition:function(o){return o.p;},iconAtlas:ARROW,
+    iconMapping:{a:{x:0,y:0,width:64,height:64,mask:true}},getIcon:function(){return 'a';},billboard:false,sizeUnits:'pixels',
+    getSize:function(o){var l=hs*Math.sqrt(Math.max(0,o.f));return 13+15*Math.min(1,l/6);},
+    getAngle:function(o){return -o.b;},
+    getColor:function(o){var l=hs*Math.sqrt(Math.max(0,o.f));return [col[0],col[1],col[2],Math.round(60+195*Math.min(1,l/4))];},
+    getFilterValue:function(o){return o.rk;},filterRange:[rm,3],extensions:[Ext],
+    parameters:{depthCompare:'less-equal'},updateTriggers:{getSize:[hs],getColor:[hs,i]}});}
 
 // ---------- tap: add the waves at that spot to the depth readout
 function cellAt(lat,lng){var gi=Math.round((lat-G0.lat)/G0.d),gj=Math.round((lng-G0.lon)/G0.d);
   return {r:Math.round((gi-I0)/SH),c:Math.round((gj-J0)/SH),r4:Math.round((gi-I0)/SD),c4:Math.round((gj-J0)/SD)};}
-function focusAt(lng,lat){var h=have[0];if(!h)return null;var f=useFine()?h.fine:h.coarse;if(!f||!f.F)return null;var b=f.bounds,
+function gridAt(g,lng,lat){if(!g||!g.F)return null;var b=g.bounds,
   x=(lon2x(lng)-lon2x(b[0][0]))/(lon2x(b[1][0])-lon2x(b[0][0])),y=(mercY(lat)-mercY(b[0][1]))/(mercY(b[2][1])-mercY(b[0][1]));
-  if(x<0||y<0||x>=1||y>=1)return null;var v=f.F[Math.floor(y*f.ny)*f.nx+Math.floor(x*f.nx)];return v===v?v:null;}
+  if(x<0||y<0||x>=1||y>=1)return null;var v=g.F[Math.floor(y*g.ny)*g.nx+Math.floor(x*g.nx)];return v===v?v:null;}
 map.on('click',function(e){if(typeof measuring!=='undefined'&&measuring)return;var la=e.lngLat.lat,lo=e.lngLat.lng,el=$('rw');
-  elevAt(lo,la).then(function(hgt){if(hgt===null||hgt>0.3){el.hidden=true;return;}var parts=[];
+  elevAt(lo,la).then(function(hgt){if(hgt===null||hgt>0.3){el.hidden=true;return;}var parts=[],fine=useFine();
+    // each swell at this spot: its offshore height scaled by how much the seafloor lets through here
+    for(var i=0;i<(want.n||0);i++){var h=have[i],w=want[i];if(!h||!w)continue;var f=gridAt(fine?h.fine:h.coarse,lo,la);if(f===null)continue;
+      var pct=Math.round((f-1)*100),tag=Math.abs(pct)<12?'':pct>0?' (focused)':pct<-60?' (blocked)':' (sheltered)';
+      parts.push(dirName(w.dir0)+' '+Math.round(w.tp0)+' s: '+(S.wi?Math.round(f*100)+'% of offshore':'~'+ft(w.hs*Math.sqrt(f))+' ft')+tag);}
     if(curFrame&&!S.wi){var c=cellAt(la,lo),v=c.r>=0&&c.r<NR&&c.c>=0&&c.c<NC?curFrame.hs[c.r*NC+c.c]:-1;
-      if(v>=0){var tp=c.r4>=0&&c.r4<NR4&&c.c4>=0&&c.c4<NC4?curFrame.tp[c.r4*NC4+c.c4]:-1,dp=tp>0?curFrame.dp[c.r4*NC4+c.c4]:-1;
-        parts.push('Waves ≈ '+ft(v)+' ft'+(tp>0?' · '+Math.round(tp)+' s':'')+(dp>=0?' from '+dirName(dp):''));}}
-    var f=focusAt(lo,la);if(f!==null&&have[0]){var p=Math.round((f-1)*100);parts.push(Math.abs(p)<12?'no focusing':p>0?'swell focused +'+p+'%':'sheltered '+p+'%');}
+      if(v>=0)parts.push('CDIP model: '+ft(v)+' ft');}
     el.textContent=parts.join(' · ');el.hidden=!parts.length;});});
 
 // attribution + go

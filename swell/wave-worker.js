@@ -167,6 +167,18 @@ function crests(G,D,T,F,tp,minDepth){var nx=G.nx,ny=G.ny,dl=tp/PHASES,pts=new Ma
   for(var p=0;p<n;p++)if(!seen[p])walk(p);
   return out;}
 
+// ---------- direction arrows: every `step` cells, the local travel direction (bearing, degrees) and the focus value there.
+// rk = how coarse a grid the point also belongs to (0..3), so zoomed-out views can show every 2nd/4th/8th arrow.
+// each swell (slot) gets its own staggered grid so arrows of different swells don't sit on top of each other
+function arrows(G,D,T,F,step,minDepth,slot){var nx=G.nx,ny=G.ny,o=[],ox=slot?Math.round(step/2):0,oy=slot===1?Math.round(step/2):0;
+  for(var j=step+oy;j<ny-step;j+=step)for(var i=step+ox;i<nx-step;i+=step){var k=j*nx+i;
+    if(!(T[k]<Infinity)||D[k]<minDepth||!(F[k]>0.06))continue;
+    var l=T[k-1],r=T[k+1],u=T[k-nx],d=T[k+nx];if(!(l<Infinity&&r<Infinity&&u<Infinity&&d<Infinity))continue;
+    var gx=r-l,gy=d-u;if(!(gx||gy))continue;
+    var a=(i-ox)/step,b=(j-oy)/step,rk=0;while(rk<3&&a%2===0&&b%2===0){rk++;a/=2;b/=2;}
+    o.push(x2lon(G.x0+(i+0.5)*G.cs),y2lat(G.y0+(j+0.5)*G.cs),(Math.atan2(gx,-gy)*180/Math.PI+360)%360,F[k],rk);}
+  return new Float32Array(o);}
+
 // ---------- solving
 var coarseCache={},coarseG=null,coarseD=null,fineCache={};
 function coarseGrid(){if(coarseG)return Promise.resolve();
@@ -216,10 +228,10 @@ onmessage=function(ev){var m=ev.data;
   if(m.type==='init'){TILE_BASE=m.base;m.index.forEach(function(k){IDX[k]=1;});return;}
   if(m.type==='solve'){
     coarseGrid().then(function(){var t0=Date.now(),C=solveCoarse(m.dir,m.tp),res={type:'solved',id:m.id,dir:m.dir,tp:m.tp,phases:PHASES};
-      if(m.coarse){res.coarse={crests:crests(coarseG,coarseD,C.T,C.F,m.tp,2),focus:focusRGBA(C.F),F:C.F,nx:coarseG.nx,ny:coarseG.ny,bounds:bounds(coarseG)};}
+      if(m.coarse){res.coarse={arrows:arrows(coarseG,coarseD,C.T,C.F,4,2,m.slot),F:C.F,nx:coarseG.nx,ny:coarseG.ny,bounds:bounds(coarseG)};}
       if(!m.fine){res.ms=Date.now()-t0;postMessage(res);return;}
       return solveFine(m.fine[0],m.fine[1],m.dir,m.tp,C).then(function(f){
-        res.fine={crests:crests(f.G,f.D,f.T,f.F,m.tp,0.8),focus:focusRGBA(f.F),F:f.F,nx:f.G.nx,ny:f.G.ny,bounds:bounds(f.G),center:m.fine};
+        res.fine={arrows:arrows(f.G,f.D,f.T,f.F,8,1,m.slot),F:f.F,nx:f.G.nx,ny:f.G.ny,bounds:bounds(f.G),center:m.fine};
         res.ms=Date.now()-t0;postMessage(res);});
     }).catch(function(e){postMessage({type:'error',id:m.id,msg:String(e&&e.stack||e)});});}
 };
