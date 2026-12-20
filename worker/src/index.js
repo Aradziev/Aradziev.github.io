@@ -20,6 +20,9 @@
 //   POST /todo/sched/set            {list, url, pub} turn on the daily 4 AM schedule check (pub = app's public key)
 //   POST /todo/sched/del            {list} turn it off
 //   POST /todo/sched/status         {list} when it last ran and how it went
+//   POST /todo/remind/sub           {list, subscription} this device gets an alert when a planned task starts
+//   POST /todo/remind/unsub         {list, subscription}
+//   POST /todo/remind/times         {list, times:[ms]} start times of upcoming planned tasks (times only, no names)
 //
 // Every morning (cron in wrangler.toml) the Worker reads the dive forecast and sends one empty
 // push to each Dive Forecast subscriber when a day this week newly reaches their rating.
@@ -224,6 +227,36 @@ export class RestTimer extends DurableObject {
   }
 }
 
+// One per to-do list: the devices to alert and the start times of planned tasks. It knows times only;
+// each phone's service worker decrypts the list itself to show which task is starting.
+export class TodoAlarm extends DurableObject {
+  async next() {
+    const times = (await this.ctx.storage.get('times')) || [];
+    const n = times.find(t => t > Date.now() - 30e3);
+    if (n) await this.ctx.storage.setAlarm(Math.max(n, Date.now() + 1000)); else await this.ctx.storage.deleteAlarm();
+    return n || null;
+  }
+  async setTimes(times) {
+    await this.ctx.storage.put('times', [...new Set(times)].sort((a, b) => a - b));
+    return this.next();
+  }
+  async addSub(ep) { const s = new Set((await this.ctx.storage.get('subs')) || []); s.add(ep); await this.ctx.storage.put('subs', [...s]); await this.next(); return s.size; }
+  async delSub(ep) { const s = new Set((await this.ctx.storage.get('subs')) || []); s.delete(ep); await this.ctx.storage.put('subs', [...s]); return s.size; }
+  async alarm() {
+    const now = Date.now(), times = (await this.ctx.storage.get('times')) || [];
+    const due = times.filter(t => t <= now + 30e3);
+    await this.ctx.storage.put('times', times.filter(t => t > now + 30e3));
+    if (due.length && due[due.length - 1] > now - 10 * 60e3) { // skip alerts more than 10 min stale
+      const subs = (await this.ctx.storage.get('subs')) || [], keep = [];
+      for (const ep of subs) {
+        try { const r = await sendPush(this.env, ep); if (r.status !== 404 && r.status !== 410) keep.push(ep); } catch { keep.push(ep); }
+      }
+      await this.ctx.storage.put('subs', keep);
+    }
+    await this.next();
+  }
+}
+
 // Empty push (no payload, so no message encryption needed); the app's
 // service worker shows "Rest over" when it arrives.
 async function sendPush(env, endpoint) {
@@ -352,6 +385,17 @@ async function todo(req, env, p, cors) {
   if (p === '/todo/sched/status') {
     const r = await env.DB.prepare('SELECT checked_at, status FROM todo_sched WHERE list=?').bind(list).first();
     return json({ ok: true, on: !!r, checked_at: r?.checked_at || null, status: r?.status || null }, 200, cors);
+  }
+  if (p.startsWith('/todo/remind/')) {
+    const stub = env.TODO_ALARMS.get(env.TODO_ALARMS.idFromName(list));
+    if (p === '/todo/remind/times') {
+      const times = (Array.isArray(b.times) ? b.times : []).map(Number).filter(t => Number.isFinite(t) && t > Date.now() - 6e4 && t < Date.now() + 8 * 864e5).slice(0, 300);
+      return json({ ok: true, next: await stub.setTimes(times) }, 200, cors);
+    }
+    const ep = b.subscription && b.subscription.endpoint;
+    if (!ep || !/^https:\/\//.test(ep) || ep.length > 1000) return json({ error: 'subscription' }, 400, cors);
+    if (p === '/todo/remind/sub') return json({ ok: true, devices: await stub.addSub(ep) }, 200, cors);
+    if (p === '/todo/remind/unsub') return json({ ok: true, devices: await stub.delSub(ep) }, 200, cors);
   }
   if (p === '/todo/push') {
     const rows = Array.isArray(b.rows) ? b.rows.slice(0, TODO_ROWS_MAX) : [];

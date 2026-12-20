@@ -65,6 +65,13 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .week u s{display:block;height:100%;background:var(--rose)}
 .install{margin-top:28px;padding:12px 16px;border:1px solid var(--line);color:var(--soft);font-size:14px;display:none}
 .install:hover{border-color:var(--rose);color:var(--ink)}
+.alerts{margin-top:20px}
+.alertbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 0;min-height:44px}
+.alertbtn b{display:block;font-weight:500;font-size:15px;color:var(--ink)}
+.alertbtn small{display:block;font-size:13px;color:var(--dusk)}
+.sw{width:42px;height:24px;border-radius:12px;background:var(--line);position:relative;flex:none;transition:.2s}
+.sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.alertbtn[aria-pressed=true] .sw{background:var(--rose)}.alertbtn[aria-pressed=true] .sw i{left:21px}
 .sched{margin-top:20px;border-top:1px solid var(--line);padding-top:14px;color:var(--soft);font-size:14px}
 .sched summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;color:var(--ink);font-size:15px}
 .sched summary::-webkit-details-marker{display:none}
@@ -96,6 +103,7 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
   </div>
   <nav class="week" id="week" aria-label="This week"></nav>
   <button class="install" id="install">Install app</button>
+  <div class="alerts"><button id="alertbtn" class="alertbtn" aria-pressed="false"><span class="sw"><i></i></span><span><b>Alerts on this device</b><small id="alerttxt">Buzz when a planned task starts</small></span></button></div>
   <details class="sched" id="sched">
     <summary>Work schedule <span id="schs">Not connected</span></summary>
     <p>In the Restaurant365 app: More › My schedule › Create › Connect calendar › Copy calendar link. Paste it here and your shifts are added to each day automatically, whenever the app is open and every morning at 4 AM.</p>
@@ -554,6 +562,7 @@ function sync(box,arr,early){
   });
 }
 function render(){
+  if(K)sendTimes();
   const every=live(),all=every.filter(t=>t.kind!=='log');
   const day=all.filter(t=>t.date===view);
   const logs=every.filter(t=>t.kind==='log'&&t.date===view).sort((a,b)=>entryAt(b)-entryAt(a));
@@ -714,7 +723,48 @@ async function registerSched(){
 $('schf').onsubmit=async e=>{e.preventDefault();const u=$('schurl').value.trim();if(!/^(https|webcal):\/\//i.test(u)){schedLabel('Paste the full link');return}
   change(CFG,{kind:'cfg',url:u,deleted:false});$('schurl').value='';await syncSchedule(true);registerSched()};
 $('schnow').onclick=()=>syncSchedule(true);
+setInterval(()=>{if(K&&$('alertbtn').getAttribute('aria-pressed')==='true')saveAlertKeys()},60e3);
 $('schoff').onclick=()=>{if(!cfg())return;post('/todo/sched/del',{list:K.id}).catch(()=>{});change(CFG,{deleted:true});for(const t of Object.values(items))if(t.kind==='shift'&&!t.deleted&&t.date>=today&&!t.done)change(t.id,{deleted:true,byShift:true});schedLabel('Not connected')};
+
+/* ---- alerts: buzz this device when a planned task starts ----
+   The worker only gets the start times. When one arrives, the service worker pulls the list,
+   decrypts it with the keys kept below (this device only) and shows the task's name. */
+const idb={open:()=>new Promise((res,rej)=>{const r=indexedDB.open('today',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}),
+  async set(k,v){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})},
+  async del(k){const db=await this.open();return new Promise(res=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').delete(k);tx.oncomplete=res;tx.onerror=res})}};
+const canPush=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+function alertUI(on,txt){$('alertbtn').setAttribute('aria-pressed',String(!!on));$('alerttxt').textContent=txt||(on?'On · buzzes when a planned task starts':'Buzz when a planned task starts')}
+async function saveAlertKeys(){if(K)try{await idb.set('keys',{id:K.id,aes:K.aes,priv:cfg()?.priv||null,api:API})}catch{}}
+async function alertSub(){if(!canPush())return null;const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
+async function alertsRefresh(){
+  if(!canPush()){alertUI(false,'Not supported in this browser');return}
+  const sub=await alertSub().catch(()=>null);
+  if(sub&&Notification.permission==='granted'){alertUI(true);saveAlertKeys();post('/todo/remind/sub',{list:K.id,subscription:sub.toJSON()}).catch(()=>{})}
+  else alertUI(false,Notification.permission==='denied'?'Blocked · allow notifications for this site in browser settings':'');
+}
+$('alertbtn').onclick=async()=>{
+  if(!K||!canPush())return;
+  const on=$('alertbtn').getAttribute('aria-pressed')==='true';
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    if(on){const sub=await reg.pushManager.getSubscription();if(sub){post('/todo/remind/unsub',{list:K.id,subscription:sub.toJSON()}).catch(()=>{});await sub.unsubscribe()}await idb.del('keys');alertUI(false);return}
+    alertUI(false,'Asking for permission…');
+    if(await Notification.requestPermission()!=='granted'){alertUI(false,'Blocked · allow notifications for this site in browser settings');return}
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub){const{key}=await(await fetch(API+'/push/key')).json();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(key)})}
+    await saveAlertKeys();
+    await post('/todo/remind/sub',{list:K.id,subscription:sub.toJSON()});
+    sendTimes(true);alertUI(true);
+  }catch(e){alertUI(false,'Couldn’t turn on alerts here')}
+};
+// Start times of everything planned for today and the next two days (times only, never names).
+let timesT;
+function sendTimes(force){clearTimeout(timesT);timesT=setTimeout(async()=>{
+  if(!K)return;const now=Date.now(),days=[today,shift(today,1),shift(today,2)];
+  const times=live().filter(t=>t.kind!=='log'&&!t.done&&t.slot?.s&&days.includes(t.date)).map(t=>parse(t.date).getTime()+toMin(t.slot.s)*6e4).filter(x=>x>now).sort((a,b)=>a-b);
+  const sig=JSON.stringify(times);if(!force&&ls.get('todo-alert-times')===sig)return;
+  try{await post('/todo/remind/times',{list:K.id,times});ls.set('todo-alert-times',sig)}catch{}
+},force?0:1500)}
 
 /* ---- install as an app (Android / desktop Chrome) ---- */
 let bip=null;
@@ -723,12 +773,12 @@ $('install').onclick=async()=>{if(!bip)return;bip.prompt();await bip.userChoice.
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ---- unlock and start ---- */
-$('lock').onclick=()=>{ls.del('todo-k');['todo-items','todo-dirty','todo-seq'].forEach(ls.del);location.reload()};
+$('lock').onclick=()=>{ls.del('todo-k');idb.del('keys').catch(()=>{});['todo-items','todo-dirty','todo-seq'].forEach(ls.del);location.reload()};
 async function start(code){
   status('Connecting…');
   K=await derive(code);
   $('gate').classList.add('hidden');
-  render();pull().then(()=>syncSchedule()).then(()=>registerSched());schedulePush(0);
+  render();pull().then(()=>syncSchedule()).then(()=>registerSched()).then(()=>alertsRefresh());schedulePush(0);
   setInterval(()=>{if(document.visibilityState==='visible')syncSchedule()},5*60e3);
   setInterval(()=>{if(document.visibilityState==='visible')pull()},5000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});

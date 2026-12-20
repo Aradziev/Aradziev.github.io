@@ -3,7 +3,7 @@
 #          /push/*  Workout App rest-timer notifications
 #          /tiles/* depth-map tiles (needs R2, see README)
 #          /sync/*  encrypted cloud backup for Workout App, Apnea Tables, Tip Calculator
-#          /todo/*  encrypted daily to-do list (private app)
+#          /todo/*  encrypted daily to-do list (private app), schedule feed, task-start alerts
 name = "aradziev-api"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
@@ -31,9 +31,18 @@ migrations_dir = "migrations"
 name = "TIMERS"
 class_name = "RestTimer"
 
+# One small alarm per to-do list: buzzes subscribed devices when a planned task starts.
+[[durable_objects.bindings]]
+name = "TODO_ALARMS"
+class_name = "TodoAlarm"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RestTimer"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["TodoAlarm"]
 
 # Depth-map tiles. R2 needs a card on file at Cloudflare (free up to 10 GB),
 # so this stays off until you turn R2 on. Then uncomment:
