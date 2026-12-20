@@ -138,6 +138,59 @@ def trend_block():
         days.append({"date": date, "day": day, "now": now, "top": top, "spot": spot, "short": short, "prev": p, "older": o})
     return {"basis": "overall", "latest_run": latest, "prev_run": prev, "older_run": older, "days": days}
 
+# What this run had to work with, for the owner's "Last forecast run" panel in the app.
+EXPECTED = ["outlook.json", "summary.json", "alerts.json", "buoys.json", "cam.json", "sources.json", "forecast_log.json", "cam_log.json"]
+run = {"missing": [f for f in EXPECTED if not os.path.exists(os.path.join(pad, f))], "cam_new": len(new_files), "logged": len(obs)}
+
+# Share image (dive/og.png): what a link to the app shows in texts and chats. Today's best dive on the shell photo.
+def share_image():
+    from PIL import Image, ImageDraw, ImageFont, ImageEnhance
+    here = os.path.dirname(os.path.abspath(__file__))
+    F = lambda w, n: ImageFont.truetype(os.path.join(here, "fonts", f"manrope-latin-{w}-normal.woff"), n)
+    outlook = load("outlook.json", [])
+    b = next((r for r in outlook if r.get("day") == summary.get("best_day") and r.get("spot") == summary.get("best_spot")), None)
+    if not b:
+        return False
+    SCALE = {1: "#d64545", 1.5: "#e0663a", 2: "#e8913a", 2.5: "#a19700", 3: "#1e9e62", 3.5: "#0095a4", 4: "#1479c9", 4.5: "#4767d6", 5: "#6b4fd8"}
+    WORD = ["Poor", "Fair", "Good", "Great", "Epic"]
+    sc = max(1, min(5, round(float(b.get("score") or 1) * 2) / 2))
+    fg = (26, 18, 6) if sc in (2, 2.5) else (255, 255, 255)
+    W, H = 1200, 630
+    bg = Image.open(os.path.join(here, "..", "img", "abalone-top.webp")).convert("RGB")
+    bw, bh = bg.size
+    bg = bg.resize((W, int(bh * W / bw))).crop((0, 120, W, 120 + H))
+    img = ImageEnhance.Brightness(bg).enhance(0.45)
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((60, 60, 520, 570), 40, fill=SCALE[sc])
+    num = str(int(sc)) if sc == int(sc) else f"{sc:.1f}"
+    d.text((290, 250), num, font=F(800, 260 if len(num) == 1 else 190), fill=fg, anchor="mm")
+    d.text((290, 445), WORD[int(sc) - 1] + ("+" if sc % 1 else ""), font=F(800, 64), fill=fg, anchor="mm")
+    d.text((290, 510), "out of 5", font=F(600, 32), fill=fg, anchor="mm")
+    x = 580
+    d.text((x, 90), "BEST DIVE THIS WEEK", font=F(800, 28), fill=(238, 243, 248))
+    d.text((x, 140), str(b.get("day", "")), font=F(800, 62), fill=(255, 255, 255))
+    spot = str(b.get("spot", ""))
+    size = 54
+    while F(800, size).getlength(spot) > W - x - 50 and size > 30:
+        size -= 2
+    d.text((x, 220), spot, font=F(800, size), fill=(255, 255, 255))
+    lines = [f"{b.get('vis_ft', '')} ft visibility", f"{b.get('surge', '')} surge"]
+    if b.get("best_time"):
+        lines.append("Best " + str(b["best_time"]))
+    for i, t in enumerate(lines):
+        d.text((x, 330 + i * 58), t, font=F(600, 42), fill=(220, 230, 240))
+    d.text((x, 530), "San Diego Dive Forecast", font=F(800, 30), fill=(245, 160, 74))
+    path = os.path.join(dive_dir, "og.png")
+    img.save(path, "PNG")
+    subprocess.run(["git", "-C", dive_dir, "add", "--", path], check=False)
+    return True
+try:
+    run["share_image"] = share_image()
+except Exception as e:
+    run["share_image"] = False
+    run["share_error"] = str(e)[:120]
+print("share image:", "updated" if run.get("share_image") else "not made " + run.get("share_error", ""))
+
 data = {
     "generated_at": summary.get("generated_at") or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     "summary": summary,
@@ -149,6 +202,7 @@ data = {
     "sources": load("sources.json", []),
     "track": track,
     "trend": trend_block(),
+    "run": run,
 }
 os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
 json.dump(data, open(out, "w"), separators=(",", ":"))

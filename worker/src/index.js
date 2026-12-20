@@ -9,7 +9,12 @@
 //   GET  /push/key                  public VAPID key for subscribing
 //   POST /push/timer                {subscription, seconds} start/replace this phone's rest alert
 //   POST /push/cancel               {subscription}
+//   POST /push/dive/subscribe       {subscription, threshold} Dive Forecast good-day alerts
+//   POST /push/dive/unsubscribe     {subscription}
 //   GET  /tiles/<path>              depth-map tiles from R2 (once R2 is on)
+//
+// Every morning (cron in wrangler.toml) the Worker reads the dive forecast and sends one empty
+// push to each Dive Forecast subscriber when a day this week newly reaches their rating.
 //
 // Owner routes need header  Authorization: Bearer <OWNER_CODE>  (a Worker secret).
 
@@ -47,6 +52,10 @@ export default {
       return json({ error: 'server', detail: String(e && e.message || e) }, 500, cors);
     }
   },
+  // Cron: a few tries after the 7 AM forecast; each run sends at most once per forecast.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(diveAlerts(env).then(m => console.log('dive alerts:', m)).catch(e => console.log('dive alerts failed:', e)));
+  },
 };
 
 // ---------- dive logs ----------
@@ -58,6 +67,10 @@ async function dive(req, env, p, cors) {
       date: String(b.date || ''), spot_id: String(b.spot_id || ''),
       score: num(b.score, 1, 5), vis_low_ft: int(b.vis_low_ft, 0, 120), vis_high_ft: int(b.vis_high_ft, 0, 120),
       note: String(b.note || '').slice(0, 500), name: String(b.name || '').slice(0, 40),
+      dive_time: /^\d{2}:\d{2}$/.test(String(b.time || '')) ? String(b.time) : null,
+      surge: ['Low', 'Medium', 'High'].includes(b.surge) ? b.surge : null,
+      water_f: num(b.water_f, 40, 90),
+      activity: ['freedive', 'spear', 'scuba'].includes(b.activity) ? b.activity : null,
     };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return json({ error: 'date' }, 400, cors);
     const age = (Date.now() - Date.parse(d.date + 'T12:00:00Z')) / 864e5;
@@ -75,19 +88,19 @@ async function dive(req, env, p, cors) {
     }
     const status = owner ? 'approved' : 'pending';
     const now = new Date().toISOString();
-    const res = await env.DB.prepare(`INSERT INTO dive_logs (created_at,date,spot_id,score,vis_low_ft,vis_high_ft,note,name,status,source,ip_hash,reviewed_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).bind(now, d.date, d.spot_id, d.score, d.vis_low_ft, d.vis_high_ft, d.note, d.name,
-      status, owner ? 'owner' : 'public', ip, owner ? now : null).run();
+    const res = await env.DB.prepare(`INSERT INTO dive_logs (created_at,date,spot_id,score,vis_low_ft,vis_high_ft,note,name,status,source,ip_hash,reviewed_at,dive_time,surge,water_f,activity)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(now, d.date, d.spot_id, d.score, d.vis_low_ft, d.vis_high_ft, d.note, d.name,
+      status, owner ? 'owner' : 'public', ip, owner ? now : null, d.dive_time, d.surge, d.water_f, d.activity).run();
     return json({ ok: true, id: res.meta.last_row_id, status }, 200, cors);
   }
   if (p === '/dive/logs' && req.method === 'GET') {
-    const { results } = await env.DB.prepare(`SELECT id,date,spot_id,score,vis_low_ft,vis_high_ft,note,source,created_at
+    const { results } = await env.DB.prepare(`SELECT id,date,spot_id,score,vis_low_ft,vis_high_ft,note,source,created_at,dive_time,surge,water_f,activity
       FROM dive_logs WHERE status='approved' ORDER BY date DESC, id DESC LIMIT 500`).all();
     return json({ logs: results }, 200, { ...cors, 'Cache-Control': 'max-age=60' });
   }
   if (!isOwner(req, env)) return json({ error: env.OWNER_CODE ? 'owner code required' : 'OWNER_CODE secret not set' }, 401, cors);
   if (p === '/dive/logs/pending' && req.method === 'GET') {
-    const { results } = await env.DB.prepare(`SELECT id,created_at,date,spot_id,score,vis_low_ft,vis_high_ft,note,name
+    const { results } = await env.DB.prepare(`SELECT id,created_at,date,spot_id,score,vis_low_ft,vis_high_ft,note,name,dive_time,surge,water_f,activity
       FROM dive_logs WHERE status='pending' ORDER BY id`).all();
     return json({ logs: results }, 200, cors);
   }
@@ -120,7 +133,60 @@ async function push(req, env, p, cors) {
     const at = await stub.schedule(ep, Date.now() + s * 1000);
     return json({ ok: true, at }, 200, cors);
   }
+  if ((p === '/push/dive/subscribe' || p === '/push/dive/unsubscribe') && req.method === 'POST') {
+    const b = await body(req);
+    const ep = b.subscription && b.subscription.endpoint;
+    if (!ep || !/^https:\/\//.test(ep)) return json({ error: 'subscription' }, 400, cors);
+    const id = await sha(ep);
+    if (p === '/push/dive/unsubscribe') {
+      await env.DB.prepare("DELETE FROM push_subs WHERE id=? AND app='dive'").bind(id).run();
+      return json({ ok: true }, 200, cors);
+    }
+    const t = num(b.threshold, 1, 5) ?? 3;
+    await env.DB.prepare('INSERT OR REPLACE INTO push_subs (id,endpoint,app,created_at,threshold,alerted_days) VALUES (?,?,?,?,?,NULL)')
+      .bind(id, ep, 'dive', new Date().toISOString(), t).run();
+    return json({ ok: true, threshold: t }, 200, cors);
+  }
   return json({ error: 'not found' }, 404, cors);
+}
+
+// ---------- morning good-day alerts (Dive Forecast) ----------
+// After each morning forecast, every subscriber gets one push if any day still ahead in the forecast
+// (today included, if its best-time window hasn't ended) reaches their rating and they haven't
+// already been alerted about that day. A day that drops below and comes back alerts again.
+async function diveAlerts(env) {
+  const r = await fetch('https://aradziev.github.io/dive/data/forecast.json?t=' + Date.now(), { cf: { cacheTtl: 0 } });
+  if (!r.ok) return 'forecast ' + r.status;
+  const d = await r.json();
+  const tz = 'America/Los_Angeles';
+  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const today = fmt.format(new Date());
+  if (!d.generated_at || fmt.format(new Date(d.generated_at)) !== today) return 'no forecast yet today';
+  const seen = await env.DB.prepare("SELECT v FROM config WHERE k='dive-alerted'").first();
+  if (seen && seen.v === d.generated_at) return 'already sent';
+  await env.DB.prepare("INSERT OR REPLACE INTO config (k,v) VALUES ('dive-alerted',?)").bind(d.generated_at).run();
+  // Best top-3 rating per day still ahead.
+  const best = {};
+  for (const x of d.outlook || []) {
+    if (!(x.date >= today) || !(+x.rank >= 1 && +x.rank <= 3)) continue;
+    best[x.date] = Math.max(best[x.date] || 0, +x.score || 0);
+  }
+  const { results } = await env.DB.prepare("SELECT id,endpoint,COALESCE(threshold,3) t,alerted_days FROM push_subs WHERE app='dive'").all();
+  let sent = 0;
+  for (const s of results) {
+    const good = Object.keys(best).filter(k => best[k] >= s.t).sort();
+    let had = []; try { had = JSON.parse(s.alerted_days || '[]'); } catch {}
+    const fresh = good.filter(k => !had.includes(k));
+    // Remember only days still good, so a day that dips and recovers alerts again.
+    await env.DB.prepare('UPDATE push_subs SET alerted_days=? WHERE id=?').bind(JSON.stringify(good), s.id).run();
+    if (!fresh.length) continue;
+    try {
+      const res = await sendPush(env, s.endpoint);
+      if (res.status === 404 || res.status === 410) await env.DB.prepare('DELETE FROM push_subs WHERE id=?').bind(s.id).run();
+      else if (res.ok) sent++;
+    } catch {}
+  }
+  return `days ${JSON.stringify(best)}, sent ${sent}`;
 }
 
 // One per phone: holds the next alert time and fires it with an alarm.

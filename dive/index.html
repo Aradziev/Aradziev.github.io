@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dive Forecast</title>
+<meta name="description" content="Daily visibility, surge and best-time forecast for shore diving in San Diego, from Point Loma to Carlsbad.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dive Forecast · San Diego shore diving">
+<meta property="og:description" content="Today's best beach, visibility, surge and best time to go, updated every morning.">
+<meta property="og:url" content="https://aradziev.github.io/dive/">
+<meta property="og:image" content="https://aradziev.github.io/dive/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b1b2b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,10 +26,10 @@
 <style>
 /* Dive Forecast — phone app for the daily San Diego shore-dive visibility forecast.
    "Color block" on midnight navy: the best dive gets a solid card in its rating colour
-   (1 Poor red · 2 Fair orange · 3 Good green · 4 Great blue · 5 Epic purple). */
-:root{--bg:#0b1b2b;--bg2:#102438;--card:#132a40;--line:#24405a;--ink:#eef3f8;--mute:#9aabbc;--acc:#f5a04a;--link:#9ccbf0;color-scheme:dark}
+   (1 Poor red · 2 Fair orange · 3 Good green · 4 Great blue · 5 Epic purple). Half points are striped. */
+:root{--bg:#0b1b2b;--bg2:#102438;--card:#132a40;--line:#2a4864;--ink:#eef3f8;--mute:#bccad8;--acc:#f5a04a;--link:#a8d4f5;--warn:#ffc46b;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html{scroll-padding-top:64px}
+html{scroll-padding-top:76px;scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;
 padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .wrap{max-width:860px;margin:0 auto;padding:0 16px 40px}
@@ -28,147 +37,220 @@ h1{font-size:28px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02e
 h2{font-size:21px;margin:30px 0 12px;font-weight:800;letter-spacing:-.01em}
 .mute{color:var(--mute)}.small{font-size:14px}
 a{color:var(--link)}
-.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:20px 0 6px}
+button{-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.top{display:flex;justify-content:space-between;gap:10px;flex-wrap:nowrap;align-items:center;padding:20px 0 6px}
+.top h1{min-width:0}
+#upd{color:#d6e1ec}#upd.old{color:var(--warn);font-weight:700}
 .stale{background:#5a2a1c;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:15px}
-.hero{background:var(--card);border-radius:24px;padding:18px 18px 16px;margin-top:10px;color:var(--ink)}
+/* Mini nav */
+.nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px 0 0;padding:2px 0}
+.nav::-webkit-scrollbar{display:none}
+.nav a{flex:none;display:inline-flex;align-items:center;min-height:34px;padding:0 13px;border-radius:999px;border:1.5px solid rgba(238,243,248,.4);background:rgba(11,27,43,.65);color:var(--ink);font-weight:700;font-size:14px;text-decoration:none}
+.totop{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:15;width:48px;height:48px;border-radius:50%;border:1.5px solid rgba(238,243,248,.5);background:rgba(8,20,32,.9);color:var(--ink);font:800 20px Manrope,sans-serif;cursor:pointer;box-shadow:0 2px 14px rgba(0,8,16,.6)}
+/* Hero */
+.hero{background:var(--card);border-radius:24px;padding:18px 18px 16px;margin-top:12px;color:var(--ink)}
 .hero>b{font-size:21px;font-weight:700;display:block;line-height:1.25}
 .hero p{margin:6px 0 0;color:var(--mute)}
 .block{color:var(--fg)}
-.block .lbl{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;opacity:.85}
+.block .lbl{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;opacity:.9}
 .block .big{display:flex;align-items:flex-end;gap:14px;margin:2px 0 8px}
 .block .num{font-weight:800;font-size:150px;line-height:.82;letter-spacing:-.06em}
 .block .num.half{font-size:120px}
 .block .word{font-weight:800;font-size:34px;line-height:1}
-.block .of{font-size:15px;margin-top:4px;opacity:.85}
+.block .of{font-size:15px;margin-top:4px;opacity:.9}
 .block .pills{display:flex;gap:4px;margin-top:10px}
 .block .pills i{width:22px;height:8px;border-radius:4px;background:var(--fg);opacity:.28}
 .block .pills i.on{opacity:1}.block .pills i.hf{opacity:1;background:linear-gradient(90deg,var(--fg) 50%,color-mix(in srgb,var(--fg) 28%,transparent) 50%)}
-.block .where{font-weight:800;font-size:20px;line-height:1.2;margin-bottom:12px}
-.block .meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid color-mix(in srgb,var(--fg) 35%,transparent);padding-top:10px}
+.block .where{font-weight:800;font-size:20px;line-height:1.2}
+.block .runner{font-size:14px;margin:3px 0 12px;opacity:.92}
+.block .meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;border-top:1px solid color-mix(in srgb,var(--fg) 35%,transparent);padding-top:10px}
 .block .meta b{display:block;font-weight:800;font-size:17px;line-height:1.15}
-.block .meta small{font-size:12px;opacity:.85}
-.block p{color:var(--fg);opacity:.9;font-size:14px;line-height:1.45;margin:12px 0 0}
-.grid{display:grid;grid-template-columns:2.2em repeat(var(--n),minmax(0,6em));justify-content:start;gap:5px;margin-top:14px;font-size:14px}
-.grid.one{grid-template-columns:repeat(var(--n),minmax(0,6em))}
-.grid.areas{grid-template-columns:5.2em repeat(var(--n),minmax(0,6em))}
-.grid .sp.area{white-space:normal;line-height:1.15;font-size:13px;color:var(--ink)}
-.grid.areas .chip{min-height:58px}
-.grid.areas .chip small{white-space:normal;overflow-wrap:normal;font-size:9.5px;letter-spacing:-.02em;line-height:1.1;text-overflow:clip;overflow:visible}
-.grid .h{color:var(--mute);text-align:center;font-size:13px;white-space:nowrap}
-.grid .sp{align-self:center;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip{border:0;border-radius:10px;min-height:50px;font:800 17px Manrope,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 2px;line-height:1.1}
-.chip small{font:600 10.5px Manrope,sans-serif;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9}
-.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.tabs button small{font-size:11px;font-weight:600;opacity:.75}
-.rk{color:var(--mute);font-weight:700}
-.tag{display:inline-block;margin-top:5px;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--bg2)}
-.tag.ok{color:#7fe0b6}.tag.lim{color:#ffd27a}.tag.no{color:#ff9f8a}
-details.all{margin-top:12px;background:var(--card);border-radius:18px;padding:12px 16px}
-details.all summary{cursor:pointer;font-weight:700;min-height:28px;list-style-position:inside}
-details.all ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
-details.all li{display:flex;gap:12px;align-items:flex-start}
-details.all .sc{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:800}
-details.all li p{margin:3px 0 0;font-size:14px;color:var(--mute)}
-details.all .tag{margin-left:6px;margin-top:0}
-.tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;padding:10px 0;margin-top:18px;background:var(--bg)}
-.tabs button{flex:1;min-height:48px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:700 15px Manrope,sans-serif;cursor:pointer}
+.block .meta small{font-size:12px;opacity:.9}
+.block ul.take{margin:12px 0 0;padding:0 0 0 18px;font-size:14px;line-height:1.45}
+.block ul.take li{margin:3px 0}
+.block .passed{font-size:13px;font-weight:700;margin:0 0 8px;opacity:.95}
+.block .heroflex{display:flex;gap:14px;align-items:flex-start;justify-content:space-between}
+.heroflex>div{flex:1}
+.camthumb{flex:none;width:112px;border:0;padding:0;background:none;cursor:pointer;color:var(--fg);text-align:center;font:700 11px Manrope,sans-serif}
+.camthumb img{display:block;width:112px;aspect-ratio:16/10;object-fit:cover;border-radius:12px;border:2px solid color-mix(in srgb,var(--fg) 45%,transparent);margin-bottom:3px}
+/* Grid */
+.gridbox{background:rgba(8,20,32,.84);border-radius:16px;padding:10px 8px}
+.ghead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ghead h2{margin-bottom:8px}
+.seg{display:inline-flex;border:1.5px solid rgba(238,243,248,.4);border-radius:999px;overflow:hidden;background:rgba(11,27,43,.6)}
+.seg button{border:0;background:transparent;color:var(--ink);font:700 13px Manrope,sans-serif;min-height:34px;padding:0 12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:5.6em repeat(var(--n),minmax(0,1fr));gap:5px;font-size:14px}
+.grid .h{color:var(--mute);text-align:center;font-size:13px;line-height:1.2;white-space:nowrap}
+.grid .h small{display:block;font-size:10.5px;font-weight:700;color:var(--warn);letter-spacing:.02em}
+.grid .h.past{opacity:.55}
+.grid .sp{align-self:center;font-weight:600;line-height:1.15;font-size:13px;color:var(--ink)}
+.chip{position:relative;border:0;border-radius:10px;min-height:56px;font:800 17px Manrope,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 2px;line-height:1.1}
+.chip small{font:700 10.5px Manrope,sans-serif;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.95;letter-spacing:-.01em}
+.grid.all .chip{min-height:40px}
+.chip.lowc{opacity:.72}.chip.past{opacity:.45}
+.chip .sg{position:absolute;top:3px;right:4px;width:12px;height:12px}
+.half{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 4px,transparent 4px 9px)!important}
+.info{margin-top:8px}
+.info summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--mute);list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:32px}
+.info summary::-webkit-details-marker{display:none}
+.info summary i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--mute);font-style:normal;font-size:12px}
+.info p{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--ink)}
+.wip{margin:10px 0 0;padding:9px 12px;border-radius:12px;background:rgba(8,20,32,.84);font-size:14px;line-height:1.45}
+.wip b{color:var(--acc);font-weight:700}
+/* Outlook chart */
+.chart{background:rgba(8,20,32,.84);border-radius:16px;padding:10px 10px 6px}
+.chart svg{display:block;width:100%;height:auto;max-width:600px;margin:0 auto}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mute);padding:2px 4px 4px}
+.legend i{display:inline-block;width:18px;height:0;border-top:3px solid var(--ink);vertical-align:middle;margin-right:6px}
+.legend i.y{border-top:2px dashed #8fa3b6}
+/* Day section */
+.daysec{margin-top:18px}
+.tabs{position:sticky;top:6px;z-index:5;display:flex;gap:6px;background:rgba(8,20,32,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:18px;padding:8px;box-shadow:0 2px 16px rgba(0,8,16,.45)}
+.tabs button{flex:1;min-height:48px;border-radius:999px;border:1.5px solid var(--line);background:rgba(11,27,43,.5);color:var(--ink);font:700 15px Manrope,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.tabs button small{font-size:11px;font-weight:600;opacity:.8}
 .tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-button:focus-visible{outline:3px solid var(--link);outline-offset:2px}
-.sort{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:12px 0 12px;scrollbar-width:none}
-.sort::-webkit-scrollbar{display:none}
-.sort>span{flex:none;margin-right:2px}
-.sort button{flex:none;min-height:36px;padding:0 13px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:600 14px Manrope,sans-serif;cursor:pointer;white-space:nowrap}
+.dayinfo{margin-top:12px;background:rgba(8,20,32,.86);border-radius:16px;padding:12px 14px;box-shadow:0 2px 16px rgba(0,8,16,.45)}
+.dayinfo .conf{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:2px 8px;background:#5b4313;color:#ffe2a8;margin-bottom:6px}
+.dayinfo dl{margin:6px 0 0}
+.tide svg{display:block;width:100%;height:auto;margin-top:6px}
+.tide .cap{font-size:13px;color:var(--mute);margin-top:2px}
+.sort{display:flex;gap:6px;align-items:center;padding:12px 0}
+.sort button{flex:1;min-height:38px;padding:0 10px;border-radius:999px;border:1.5px solid rgba(238,243,248,.4);background:rgba(11,27,43,.6);color:var(--ink);font:700 14px Manrope,sans-serif;cursor:pointer;white-space:nowrap}
 .sort button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1a1206}
 .days{display:grid;gap:12px}
-.day{background:var(--card);border:1px solid transparent;border-radius:18px;padding:16px}
-.day.sel{border-color:var(--ink)}
+.day{background:var(--card);border:2px solid transparent;border-radius:18px;padding:16px;scroll-margin-top:90px;transition:border-color .4s}
+.day.flash,details.more li.flash{border-color:var(--acc)}
 .dh{display:flex;align-items:center;gap:14px}
 .badge{flex:none;width:62px;height:62px;border-radius:16px;display:grid;place-items:center;text-align:center;font-size:28px;font-weight:800;line-height:1}
-.badge small{display:block;font-size:11px;font-weight:500;margin-top:-6px}
+.badge small{display:block;font-size:11px;font-weight:600;margin-top:-6px}
 .dh .t{flex:1}
-.dh .d{font-size:20px;font-weight:800}
+.dh .d{font-size:20px;font-weight:800;line-height:1.2}
+.rk{color:var(--mute);font-weight:700}
 .dh .v{color:var(--mute);font-size:15px}
-.pill{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:2px}
+.fine{font-size:12px;color:var(--mute);font-weight:600}
+.pill{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:1px}
 .pill.Low{background:#1d5a49;color:#c8f5e3}.pill.Medium{background:#6b5418;color:#ffe9a8}.pill.High{background:#6e2a22;color:#ffd2c8}
-.best{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg2)}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--bg2)}
+.tag svg{width:13px;height:13px}
+.tag.ok{color:#7fe0b6}.tag.lim,.tag.res{color:#ffd27a}.tag.hz{color:#ffb0a0;background:#3a1d1d}
+.plain{margin:12px 0 0;font-size:16px;line-height:1.45;font-weight:600}
+.best{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg2)}
 .best b{font-size:19px;white-space:nowrap}
 .best span{display:block;color:var(--mute);font-size:14px;margin-top:2px}
-dl{display:grid;grid-template-columns:4.2em 1fr;gap:4px 10px;margin:12px 0 0;font-size:15px}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.links a{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px;font-weight:700}
+.links a svg{width:15px;height:15px}
+details.more2{margin-top:10px}
+details.more2 summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--link);min-height:32px;display:flex;align-items:center}
+dl{display:grid;grid-template-columns:4.2em 1fr;gap:4px 10px;margin:8px 0 0;font-size:15px}
 dt{color:var(--mute)}dd{margin:0}
 .notes{margin:10px 0 0;font-size:15px;line-height:1.5}
-.wip{margin:10px 0 0;padding:9px 12px;border-radius:12px;background:var(--bg2);font-size:14px;line-height:1.45}
-.wip b{color:var(--acc);font-weight:600}
+.entry{margin:8px 0 0;font-size:14px;color:var(--mute)}
+details.more{margin-top:12px;background:var(--card);border-radius:18px;padding:12px 16px;box-shadow:0 2px 16px rgba(0,8,16,.45)}
+details.more summary{cursor:pointer;font-weight:700;min-height:28px;list-style-position:inside}
+details.more ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+details.more li{display:flex;gap:12px;align-items:flex-start;border:2px solid transparent;border-radius:12px;padding:4px;scroll-margin-top:90px}
+details.more .sc{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:800}
+details.more li p{margin:3px 0 0;font-size:14px;color:var(--mute)}
+/* Alerts */
 .alerts{display:grid;gap:8px}
-.al{background:var(--card);border-radius:14px;padding:10px 14px;font-size:15px}
-.al b{color:var(--acc);font-weight:600;margin-right:6px}
-.top{flex-wrap:nowrap;align-items:center}
-.top h1{min-width:0}
-.camlink{flex:none;margin-left:auto;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);color:var(--ink);font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
-.camlink:focus-visible{outline:3px solid var(--link);outline-offset:2px}
-#cam{scroll-margin-top:80px}
+.al{background:var(--card);border-radius:14px;padding:4px 14px;font-size:15px;box-shadow:0 2px 16px rgba(0,8,16,.45)}
+.al summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;padding:6px 0}
+.al summary::-webkit-details-marker{display:none}
+.al summary::after{content:"▾";margin-left:auto;color:var(--mute);flex:none}
+.al[open] summary::after{content:"▴"}
+.al summary b{color:var(--acc);font-weight:700;flex:none}
+.al summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.al[open] summary span{white-space:normal}
+.al p{margin:0 0 10px;line-height:1.5}
+/* Cam */
+.camlink{flex:none;margin-left:auto;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(238,243,248,.4);background:rgba(11,27,43,.6);color:var(--ink);font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
 .camnow{margin:0;font-size:15px}
 .camnow b{font-size:20px}
-.camkey{margin:10px 0 0;font-size:13px;color:var(--mute);line-height:1.5}
-.hist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;margin-top:10px}
+.camkey{margin:8px 0 0;font-size:14px;color:var(--mute);line-height:1.5}
+.hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px 8px;margin-top:10px}
 .hist figure{margin:0;min-width:0}
-.hist button,.hist .off{display:block;width:100%;aspect-ratio:16/9;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000;cursor:pointer}
+.hist button{display:block;width:100%;aspect-ratio:16/9;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000;cursor:pointer}
 .hist img{display:block;width:100%;height:100%;object-fit:cover}
-.hist .off{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--bg2);color:var(--mute);font-size:11px;font-weight:700;cursor:default;box-sizing:border-box}
-.hist figcaption{text-align:center;font-size:13px;font-weight:700;margin-top:4px;white-space:nowrap;color:var(--ink)}
-.more{display:block;width:100%;min-height:44px;margin-top:12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:700 15px Manrope,sans-serif;cursor:pointer}
-.view{position:fixed;inset:0;z-index:20;background:rgba(0,8,16,.94);display:flex;flex-direction:column;justify-content:center;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+.hist figcaption{text-align:center;font-size:13px;font-weight:700;margin-top:4px;white-space:nowrap;color:var(--ink);line-height:1.25}
+.hist figcaption small{display:block;font-weight:600;color:var(--mute);font-size:12px}
+.morebtn{display:block;width:100%;min-height:44px;margin-top:12px;border-radius:12px;border:1.5px solid rgba(238,243,248,.4);background:rgba(11,27,43,.6);color:var(--ink);font:700 15px Manrope,sans-serif;cursor:pointer}
+.view{position:fixed;inset:0;z-index:20;background:rgba(0,8,16,.95);display:flex;flex-direction:column;justify-content:center;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);touch-action:pan-y}
 .view img{width:100%;max-height:75vh;object-fit:contain}
 .view p{text-align:center;margin:12px 0}
 .view .row{display:flex;gap:10px;justify-content:center}
-.view button{min-height:44px;min-width:88px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:500 16px Manrope,sans-serif}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{color:var(--mute);font-weight:500}
-td.n,th.n{text-align:right}
-.trs{margin:-4px 0 8px;font-weight:600}
-table.trend td,table.trend th{padding:8px 8px;vertical-align:middle;line-height:1.35}
-.tchip{display:inline-block;min-width:34px;text-align:center;border-radius:8px;padding:3px 6px;font-weight:800}
-.tspot{font-size:13px;color:var(--mute)}
-.chg{font-weight:700;white-space:nowrap}.chg.up{color:#7fe0b6}.chg.dn{color:#ff9f8a}.chg.eq{color:var(--mute)}
-.miss.up{color:#7fe0b6}.miss.dn{color:#ff9f8a}
-.src{font-size:14px;color:var(--mute);margin:0;padding-left:18px}
+.view button{min-height:44px;min-width:88px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:600 16px Manrope,sans-serif}
+.view .hint{font-size:13px;color:var(--mute);text-align:center;margin-top:8px}
+/* Buoys */
+.buoys{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.buoy{background:rgba(8,20,32,.86);border-radius:14px;padding:12px 14px;box-shadow:0 2px 16px rgba(0,8,16,.45)}
+.buoy .bn{font-weight:800}.buoy .bn small{display:block;font-weight:600;color:var(--mute);font-size:13px}
+.buoy .bv{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:4px 12px;margin-top:8px;font-size:15px}
+.buoy .bv b{display:block;font-size:18px;font-weight:800;line-height:1.2}
+.buoy .bv small{color:var(--mute);font-size:12px}
+.buoy svg.dir{width:16px;height:16px;vertical-align:-2px;margin-right:3px}
+.up{color:#7fe0b6}.dn{color:#ff9f8a}.eq{color:var(--mute)}
+/* Track record */
+.trsum{background:rgba(8,20,32,.86);border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:15px;line-height:1.45}
+.trsum b{color:var(--acc)}
+.trk{display:grid;gap:8px}
+.trk details{background:rgba(8,20,32,.86);border-radius:14px;padding:4px 14px;box-shadow:0 2px 16px rgba(0,8,16,.45)}
+.trk summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center;min-height:52px;padding:6px 0}
+.trk summary::-webkit-details-marker{display:none}
+.trk .dt{font-weight:800;font-size:15px}.trk .sp2{color:var(--mute);font-size:14px}
+.trk .cmp{text-align:right;font-size:14px;line-height:1.3}
+.trk .cmp b{font-size:16px}
+.trk .body{padding:0 0 12px;font-size:14px;line-height:1.5}
+.trk .body img{display:block;width:100%;max-width:420px;border-radius:10px;margin-top:8px}
+.trk .pend{border:1.5px dashed var(--line)}
+.src{font-size:14px;color:var(--mute);margin:0;padding:10px 12px 10px 30px;background:rgba(8,20,32,.84);border-radius:14px}
 .src li{margin:4px 0}
 .foot{margin-top:28px;font-size:14px;color:var(--mute)}
 .load{padding:60px 0;text-align:center;color:var(--mute)}
-@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
-/* Abalone background: full-strength shell fixed behind the whole page (stays put while scrolling).
-   ?bg=dark swaps in a dimmed, softened version. Text that sits straight on the shell gets a shadow;
-   tables and the day grid sit on dark glass panels so they stay readable. */
+/* Alerts opt-in + owner status */
+.card2{background:rgba(8,20,32,.86);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 2px 16px rgba(0,8,16,.45)}
+.card2 p{margin:0 0 10px;font-size:15px;line-height:1.45}
+.row2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row2 select{font:600 15px Manrope,sans-serif;color:var(--ink);background:var(--bg2);border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px}
+.status{display:grid;gap:6px;font-size:14px;margin:0;padding:0;list-style:none}
+.status li{background:var(--bg2);border-radius:10px;padding:8px 10px}
+.status .bad{color:#ffb0a0}.status .good{color:#7fe0b6}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+/* Abalone background: shell fixed behind the whole page. On phones it fills the screen; on wide screens
+   it is shown at its own sharp size in the middle and fades into navy at the sides (no stretching). */
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:100lvh;z-index:0;pointer-events:none;
 background:#0b1b2b url(img/abalone-top.webp) center/cover}
 .bg-dark body::before{background-image:url(img/abalone-full.webp)}
+@media (min-aspect-ratio:1/1) and (min-width:820px){
+  body::before{left:50%;right:auto;width:calc(100lvh*1080/1430);transform:translateX(-50%);background-size:cover;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+  body{background:radial-gradient(ellipse at 50% 30%,#12304a 0%,#0b1b2b 70%) fixed}
+}
 .wrap{position:relative;z-index:1}
-.top h1,#upd,h2,.mute,.small,.trs,.foot,.camnow,.camkey,.hist figcaption,.grid .h,.grid .sp{text-shadow:0 1px 3px rgba(0,8,16,.9),0 0 12px rgba(0,8,16,.7)}
-#upd{color:#d6e1ec}
-.camlink,.sort button:not([aria-pressed=true]),.more{background:rgba(11,27,43,.6);border-color:rgba(238,243,248,.4)}
-.tabs{background:rgba(8,20,32,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);top:6px;border-radius:18px;padding:8px;box-shadow:0 2px 16px rgba(0,8,16,.45)}
-.tabs button:not([aria-selected=true]){background:rgba(11,27,43,.5)}
-.grid.areas,.scroll,.src,.wrap>#app>p.mute.small{background:rgba(8,20,32,.8);border-radius:14px}
-.grid.areas{padding:10px 8px}
-.scroll{padding:2px 6px}
-.src{padding:10px 12px 10px 30px}
-.wrap>#app>p.mute.small{padding:8px 12px}
-.hero.block{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
-.hero,.day,details.all,.al,.wip{box-shadow:0 2px 16px rgba(0,8,16,.45)}
+.top h1,#upd,h2,.mute,.small,.foot,.camnow,.camkey,.hist figcaption,.legend,.info summary{text-shadow:0 1px 3px rgba(0,8,16,.95),0 0 12px rgba(0,8,16,.8)}
+.hero.block{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.hero,.day,.wip,.gridbox,.chart{box-shadow:0 2px 16px rgba(0,8,16,.45)}
 /* Log a dive (posts to the Cloudflare backend) */
 .logbox{margin-top:30px}
-.logcard{background:rgba(8,20,32,.86);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 2px 16px rgba(0,8,16,.45)}
+.logcard{background:rgba(8,20,32,.88);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 2px 16px rgba(0,8,16,.45)}
 .logcard label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
 .logcard input,.logcard select,.logcard textarea{font:500 16px Manrope,sans-serif;color:var(--ink);background:var(--bg2);border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:8px 10px;width:100%}
 .logcard textarea{min-height:64px;resize:vertical}
 .logrow{display:flex;gap:10px}.logrow>*{flex:1}
-.rate{display:flex;gap:6px;border:0;padding:0;margin:0}.rate legend{font-size:13px;font-weight:700;color:var(--mute);margin-bottom:4px;padding:0}
-.rate label{flex:1;position:relative}.rate input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.rate span{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;border-radius:12px;border:1.5px solid var(--line);color:var(--ink);font:800 17px Manrope,sans-serif;line-height:1.1}
-.rate span small{font-size:11px;font-weight:600;opacity:.8}
+.rate,.segf{display:flex;gap:6px;border:0;padding:0;margin:0}.rate legend,.segf legend{font-size:13px;font-weight:700;color:var(--mute);margin-bottom:4px;padding:0}
+.rate label,.segf label{flex:1;position:relative}.rate input,.segf input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;min-height:0}
+.rate label>span{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;border-radius:12px;border:1.5px solid var(--line);color:var(--ink);font:800 17px Manrope,sans-serif;line-height:1.1}
+.rate label>span small{font-size:11px;font-weight:600;opacity:.85}
 .rate input:checked+span{background:var(--c);border-color:var(--c);color:var(--f)}
-.rate input:focus-visible+span{outline:2px solid var(--link);outline-offset:2px}
-.logbtn{min-height:48px;border-radius:999px;border:0;background:var(--acc);color:#1a1206;font:800 16px Manrope,sans-serif;cursor:pointer}
+.segf label>span{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:1.5px solid var(--line);color:var(--ink);font:700 14px Manrope,sans-serif}
+.segf input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.rate input:focus-visible+span,.segf input:focus-visible+span{outline:2px solid var(--link);outline-offset:2px}
+.opt{font-weight:600;opacity:.8}
+.logbtn{min-height:48px;border-radius:999px;border:0;background:var(--acc);color:#1a1206;font:800 16px Manrope,sans-serif;cursor:pointer;padding:0 18px}
+.logbtn.sec{background:transparent;border:1.5px solid rgba(238,243,248,.5);color:var(--ink)}
 .logbtn:disabled{opacity:.6}
 .ghost{background:none;border:0;color:var(--link);font:600 14px Manrope,sans-serif;padding:6px 0;cursor:pointer;text-decoration:underline;align-self:flex-start}
 .logmsg{font-size:14px;margin:0}.logmsg.ok{color:#7ddfa8}.logmsg.err{color:#ff9a8a}
@@ -180,215 +262,427 @@ background:#0b1b2b url(img/abalone-top.webp) center/cover}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="topofpage">
   <div class="top"><h1>Dive forecast</h1><a class="camlink" href="#cam" id="camlink" hidden>Pier cam ↓</a></div>
-  <div class="mute small" id="upd">Loading…</div>
+  <div class="small" id="upd">Loading…</div>
   <div id="stale" hidden class="stale"></div>
+  <nav class="nav" aria-label="Sections"><a href="#days">Beaches</a><a href="#watch">Watch</a><a href="#cam">Cam</a><a href="#buoys">Buoys</a><a href="#track">Track record</a><a href="#logbox">Log a dive</a></nav>
   <div id="app"><p class="load">Loading the latest forecast…</p></div>
+  <section id="notify" hidden aria-labelledby="notH">
+    <h2 id="notH">Good-day alerts</h2>
+    <div class="card2">
+      <p id="notTxt">Get a notification in the morning when any day this week reaches your rating. Each good day alerts you once.</p>
+      <div class="row2">
+        <label class="small" for="notThr" style="font-weight:700">Alert me at</label>
+        <select id="notThr"><option value="3">3+ (Good)</option><option value="3.5">3.5+</option><option value="4">4+ (Great)</option></select>
+        <button type="button" class="logbtn" id="notGo">Turn on alerts</button>
+      </div>
+      <p class="logmsg" id="notMsg" role="status" aria-live="polite" style="margin-top:8px"></p>
+    </div>
+  </section>
   <section class="logbox" id="logbox" aria-labelledby="logH">
     <h2 id="logH">Log a dive</h2>
     <form class="logcard" id="logf" novalidate>
       <div class="logrow">
         <label>Date<input type="date" id="ldate" required></label>
-        <label>Beach<select id="lspot" required></select></label>
+        <label><span>Time <span class="opt">(optional)</span></span><input type="time" id="ltime"></label>
       </div>
-      <fieldset class="rate" id="lrate"><legend>How was it?</legend></fieldset>
+      <label>Beach<select id="lspot" required></select></label>
+      <fieldset class="rate" id="lrate"><legend>How was the visibility?</legend></fieldset>
       <div class="logrow">
-        <label>Visibility from (ft)<input id="lvlo" type="number" inputmode="numeric" min="0" max="120" placeholder="10"></label>
-        <label>to (ft)<input id="lvhi" type="number" inputmode="numeric" min="0" max="120" placeholder="15"></label>
+        <label>Visibility from (ft)<input id="lvlo" type="number" inputmode="numeric" min="0" max="120"></label>
+        <label>to (ft)<input id="lvhi" type="number" inputmode="numeric" min="0" max="120"></label>
       </div>
-      <label>Notes (optional)<textarea id="lnote" maxlength="500" placeholder="Surge, temperature, what you saw…"></textarea></label>
-      <label id="lnameRow">Your name (optional)<input id="lname" maxlength="40" autocomplete="nickname"></label>
+      <fieldset class="segf" id="lsurge"><legend>Surge <span class="opt">(optional)</span></legend>
+        <label><input type="radio" name="lsurge" value="Low"><span>Low</span></label>
+        <label><input type="radio" name="lsurge" value="Medium"><span>Medium</span></label>
+        <label><input type="radio" name="lsurge" value="High"><span>High</span></label>
+      </fieldset>
+      <div class="logrow">
+        <label><span>Water °F <span class="opt">(optional)</span></span><input id="ltemp" type="number" inputmode="decimal" min="40" max="90" step="0.5"></label>
+        <fieldset class="segf" id="lact" style="flex:1.3"><legend>Dive</legend>
+          <label><input type="radio" name="lact" value="freedive"><span>Freedive</span></label>
+          <label><input type="radio" name="lact" value="spear"><span>Spear</span></label>
+        </fieldset>
+      </div>
+      <label><span>Notes <span class="opt">(optional)</span></span><textarea id="lnote" maxlength="500" placeholder="What you saw, current, temperature…"></textarea></label>
+      <label id="lnameRow"><span>Your name <span class="opt">(optional)</span></span><input id="lname" maxlength="40" autocomplete="nickname"></label>
       <input type="text" id="lweb" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
       <button class="logbtn" id="lgo" type="submit">Send dive log</button>
       <p class="logmsg" id="lmsg" role="status" aria-live="polite"></p>
       <p class="mute small" id="lwho" style="margin:0">Logs from other divers are checked before they count toward the forecast.</p>
-      <button type="button" class="ghost" id="lown">Owner sign-in</button>
+      <button type="button" class="ghost" id="lown" hidden>Owner sign-in</button>
       <div id="lownbox" hidden>
         <label>Owner code<input id="lcode" type="password" autocomplete="current-password"></label>
         <button type="button" class="logbtn" id="lcodego" style="margin-top:8px;width:100%">Sign in</button>
       </div>
     </form>
     <div id="review" hidden>
+      <h2>Last forecast run</h2>
+      <ul class="status" id="runstat"></ul>
       <h2>Review queue</h2>
       <ul class="rev" id="revlist"></ul>
     </div>
   </section>
 </div>
+<button class="totop" id="totop" type="button" aria-label="Back to top" hidden>↑</button>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const SPOTS=[['shores','La Jolla Shores'],['lajolla','La Jolla Reefs'],['pointloma','Point Loma & OB']];
-const short={shores:'Shores',lajolla:'LJ Reefs',pointloma:'Pt Loma/OB',wipeout:'Wipeout',windansea:'Windansea',moonlight:'Moonlight'};
-// Rating colours, in half steps. fg = text colour that stays readable on it.
-const SCALE={1:['#d64545','#fff'],1.5:['#e1653a','#fff'],2:['#e8833a','#1a1206'],2.5:['#a19700','#1a1406'],3:['#1e9e62','#fff'],3.5:['#0095a4','#fff'],4:['#1479c9','#fff'],4.5:['#4767d6','#fff'],5:['#6b4fd8','#fff']};
+// Rating colours, in half steps. fg = text colour that stays readable on it. Half steps also get stripes.
+const SCALE={1:['#d64545','#fff'],1.5:['#e0663a','#fff'],2:['#e8913a','#1a1206'],2.5:['#a19700','#1a1406'],3:['#1e9e62','#fff'],3.5:['#0095a4','#fff'],4:['#1479c9','#fff'],4.5:['#4767d6','#fff'],5:['#6b4fd8','#fff']};
 const WORD=['Poor','Fair','Good','Great','Epic'];
 const snap=s=>Math.max(1,Math.min(5,Math.round((+s||1)*2)/2));
-const col=s=>SCALE[snap(s)][0], ink=s=>SCALE[snap(s)][1];
+const col=s=>SCALE[snap(s)][0], ink=s=>SCALE[snap(s)][1], hf=s=>snap(s)%1?' half':'';
 const word=s=>{const v=snap(s);return WORD[Math.floor(v)-1]+(v%1?'+':'')};
 const fmtNum=n=>Number.isInteger(+n)?String(n):(+n).toFixed(1);
 const fmt1=n=>(+n).toFixed(1);
-let HIST=[],VI=0,D=null,camAll=false,spot=(()=>{try{const s=localStorage.getItem('dive-spot');return ['shores','lajolla','pointloma'].includes(s)?s:'shores'}catch{return 'shores'}})(),selDate=null,
-  sortBy=(()=>{try{return localStorage.getItem('dive-sort')||'best'}catch{return 'best'}})();
-// Approximate latitude of each beach, for the north/south sorts.
-const LAT={carlsbad:33.125,leucadia:33.065,solana:32.99,shores:32.857,boomer:32.850,wipeout:32.846,windansea:32.830,oceanbeach:32.750,sunsetcliffs:32.720,
-  lajolla:32.84,pointloma:32.73,moonlight:33.05};
-const AREA_LAT={'North County':33.05,'La Jolla':32.845,'Point Loma':32.73};
-const localISO=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+// Beaches north to south: short label for tiles, map pin, and how you get in.
+const BEACH={
+  carlsbad:{n:'Carlsbad reefs',s:'Carlsbad',ll:[33.1246,-117.3368],e:'Reefs off Tamarack and Terramar. Sand and reef entries; lagoon runoff after rain.'},
+  leucadia:{n:'Leucadia & Encinitas reefs',s:'Leucadia',ll:[33.0703,-117.3048],e:'Steep stairs (Stone Steps, Beacon\'s) down to cobble reef. Stay north of Swami\'s SMCA.'},
+  solana:{n:'Del Mar & Solana Beach reefs',s:'Solana',ll:[32.9911,-117.2756],e:'Sandy entry at Fletcher Cove or Tide Beach Park to low reefs. San Dieguito runoff after rain.'},
+  shores:{n:'La Jolla Shores',s:'Shores',ll:[32.8573,-117.2576],e:'Gentle sandy beach entry. Inside the reserve: check the boundaries before taking anything.'},
+  boomer:{n:'Boomer & Shell Beach',s:'Boomer',ll:[32.8502,-117.2727],e:'Steep, powerful shorebreak. Stay outside the Matlahuayl SMR at the Cove.'},
+  wipeout:{n:'Wipeout & Hospital Point',s:'Wipeout',ll:[32.8446,-117.2796],e:'Sand and cobble entry through the shorebreak; time it with the lulls. Children\'s Pool beach closed Dec 15 – May 15.'},
+  windansea:{n:'Windansea & Marine Street',s:'Windan.',ll:[32.8302,-117.2811],e:'Rock ledges with surge on entry and exit. Stay north of the South La Jolla SMR line.'},
+  oceanbeach:{n:'Ocean Beach',s:'OB',ll:[32.7497,-117.2548],e:'Sandy beach by the pier. Murkiest after rain (San Diego River).'},
+  sunsetcliffs:{n:'Sunset Cliffs',s:'Sunset',ll:[32.7192,-117.2562],e:'Cliff stairs (Ladera Street) to rock reef and kelp. Stay north of Cabrillo SMR.'}};
+const ORDER=Object.keys(BEACH);
+const LAT=Object.fromEntries(ORDER.map(k=>[k,BEACH[k].ll[0]]));
+Object.assign(LAT,{lajolla:32.84,pointloma:32.73,moonlight:33.05});
+const shortOf=r=>(BEACH[r.spot_id]||{}).s||r.short||r.spot;
+const nameOf=id=>(BEACH[id]||{}).n||id;
+const localISO=(d=new Date())=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const addDays=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return localISO(d)};
+const daysBetween=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
 function ago(iso){const m=(Date.now()-new Date(iso))/6e4;if(!(m>=0))return'';if(m<60)return Math.round(m)+' min ago';const h=m/60;if(h<36)return Math.round(h)+' h ago';return Math.round(h/24)+' days ago'}
-function when(iso){const d=new Date(iso);return d.toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})}
+function when(iso){return new Date(iso).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})}
+const visMid=v=>{const s=String(v||'').replace(/ft/,'').trim();if(!s)return 0;if(s[0]==='<')return(+s.slice(1)||5)/2;const [a,b]=s.split(/[-–]/).map(Number);return b?(a+b)/2:a||0};
+// Visibility midpoint → a finer 1-5 number, on the same bands as the rating (5 / 10 / 15 / 25 ft).
+const fine=m=>{const P=[[2.5,1],[7.5,2],[12.5,3],[20,4],[30,5]];if(m<=P[0][0])return 1;for(let i=1;i<P.length;i++)if(m<=P[i][0]){const[a,x]=P[i-1],[b,y]=P[i];return x+(m-a)/(b-a)*(y-x)}return 5};
+const SG={Low:0,Medium:1,High:2};
+// "7:00–8:30 AM", "≈11:30 AM–1:00 PM", "11:30–1:00 PM" → [start, end] in minutes after midnight.
+function win(s){const m=String(s||'').replace('≈','').match(/(\d{1,2}):(\d{2})\s*(AM|PM)?\s*[–-]\s*(\d{1,2}):(\d{2})\s*(AM|PM)/i);if(!m)return null;
+  const h24=(h,ap)=>(+h%12)+(ap.toUpperCase()==='PM'?12:0);const eAp=m[6];let sAp=m[3];
+  if(!sAp)sAp=(+m[1]%12)>(+m[4]%12)&&eAp.toUpperCase()==='PM'?'AM':eAp;
+  return [h24(m[1],sAp)*60+ +m[2],h24(m[4],eAp)*60+ +m[5]]}
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const ICON={
+  wave:'<path d="M2 15c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2 5-1"/><path d="M2 9c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2 5-1"/>',
+  rip:'<path d="M12 3v14"/><path d="m6 11 6 6 6-6"/><path d="M4 21h16"/>',
+  rain:'<path d="M7 16a5 5 0 1 1 1-9.9A6 6 0 0 1 19 9a4 4 0 0 1-1 7.9"/><path d="M8 19l-1 2M12 19l-1 2M16 19l-1 2"/>',
+  wind:'<path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h7"/>',
+  seal:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  warn:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.5"/>',
+  pin:'<path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  depth:'<path d="M3 6c3 0 3 2 6 2s3-2 6-2 3 2 6 2"/><path d="M12 11v9M8 16l4 4 4-4"/>'};
+const svg=(k,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+const SPEAR={yes:['ok','Spearfishing OK'],limited:['lim','Spear: pelagics only'],no:['res','Reserve: check boundaries']};
+// Hazards worth a glance, read from that beach and day's own forecast text.
+function hazards(r){
+  const t=[r.why,r.notes,r.best_time_why].join(' '),w=String(r.wind||''),out=[];
+  if(/high surf advisory|high surf warning/i.test(t))out.push(['warn','High surf advisory']);
+  if(/high rip|rip current|rip risk/i.test(t)&&!/low rip/i.test(t))out.push(['rip','Rip risk']);
+  if(/runoff|storm drain|bacteria/i.test(t)&&!/no [\w ]*runoff/i.test(t))out.push(['rain','Runoff']);
+  if(/gale|(?:2[5-9]|3\d)\s*kt|thunder/i.test(w))out.push(['wind','Strong wind']);
+  const md=+r.date.slice(5,7)*100+ +r.date.slice(8,10);
+  if(r.spot_id==='wipeout'&&(md>=1215||md<=515))out.push(['seal','Children\'s Pool closed (seals)']);
+  return out;
+}
+const hzTags=r=>hazards(r).map(([i,l])=>`<span class="tag hz">${svg(i)}${esc(l)}</span>`).join('');
+const spearTag=r=>SPEAR[r.spear]?`<span class="tag ${SPEAR[r.spear][0]}">${SPEAR[r.spear][1]}</span>`:'';
+
+let D=null,HIST=[],VI=0,TIDE=null,camAll=false,selDate=null,focusSpot=null,openTrack=null,
+  sortBy=store.get('dive-sort','best'),gridMode=store.get('dive-grid','areas');
+if(!['best','ns','sn'].includes(sortBy))sortBy='best';
+
+// Rows for a day, best first: score, then clearer water (range midpoint), then calmer surge, then spear-legal.
+function ranked(rows){return rows.slice().sort((x,y)=>(+y.score||0)-(+x.score||0)||visMid(y.vis_ft)-visMid(x.vis_ft)||(SG[x.surge]??1)-(SG[y.surge]??1)||((x.spear==='no')-(y.spear==='no')))}
+// The forecast writes full notes and a best time for its top 3; keep those three on top, in the order above.
+function dayRank(out,d){const rs=out.filter(r=>r.date===d);const top=ranked(rs.filter(r=>+r.rank>=1&&+r.rank<=3));return [...top,...ranked(rs.filter(r=>!top.includes(r)))]}
+// Today is over once its latest best-time window has ended (or after 4:30 PM if there is none).
+function todayDone(out,today){const ends=out.filter(r=>r.date===today&&r.best_time).map(r=>(win(r.best_time)||[0,990])[1]);return nowMin()>(ends.length?Math.max(...ends):990)}
+const conf=(today,d)=>{const l=daysBetween(today,d);return l>=3?'low':l===2?'med':''};
 
 function render(){
   const out=D.outlook||[],today=localISO();
-  const days=[...new Set(out.map(r=>r.date))].sort().filter(d=>d>=today);
-  const byKey=new Map(out.map(r=>[r.spot_id+'|'+r.date,r]));
+  const allDays=[...new Set(out.map(r=>r.date))].sort().filter(d=>d>=today);
+  const done=allDays[0]===today&&todayDone(out,today);
+  const upcoming=allDays.filter(d=>!(d===today&&done));
   const dayLabel=d=>(out.find(r=>r.date===d)||{}).day||d;
+  const dName=d=>dayLabel(d).replace(/ \d+\/\d+$/,''),dNum=d=>(dayLabel(d).match(/\d+\/\d+$/)||[''])[0];
   const s=D.summary||{};
-  const fut=out.filter(r=>r.date>=today);
-  const best=fut.find(r=>r.day===s.best_day&&r.spot===s.best_spot)||fut.slice().sort((a,b)=>(+b.score||0)-(+a.score||0)||(a.date<b.date?-1:1))[0];
-  let h;
+  const R=Object.fromEntries(allDays.map(d=>[d,dayRank(out,d)]));
+  // Best dive still ahead this week: the highest-rated top-3 beach, then clearer water, calmer surge, sooner.
+  const cands=upcoming.flatMap(d=>R[d].slice(0,3));
+  const best=cands.slice().sort((x,y)=>(+y.score||0)-(+x.score||0)||visMid(y.vis_ft)-visMid(x.vis_ft)||(SG[x.surge]??1)-(SG[y.surge]??1)||(x.date<y.date?-1:1))[0];
+  const buoy201=(D.buoys||[]).find(b=>b.station==='201')||(D.buoys||[])[0];
+  const camToday=(D.cam_history||[]).find(x=>x.date===today&&x.img);
+  let h='';
   if(best){
     const v=snap(best.score),full=Math.floor(v);
     const pills=[0,1,2,3,4].map(i=>`<i class="${i<full?'on':(i===full&&v%1?'hf':'')}"></i>`).join('');
     const t=(best.best_time||'').match(/^(.*?)\s*(AM|PM)$/);
-    h=`<section class="hero block" style="background:color-mix(in srgb,${col(v)} 75%,transparent);--fg:${ink(v)}" aria-label="Best dive: ${esc(best.day)} at ${esc(best.spot)}, rated ${esc(fmtNum(best.score))} out of 5, ${esc(word(v))}">
-      <div class="lbl">Best dive this week</div>
+    const runner=R[best.date].find(r=>r!==best);
+    const parts=String(s.takeaway||'').split(/(?<=[.!?])\s+|:\s+|,\s+then\s+/).map(x=>x.trim().replace(/[.]$/,'')).filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1));
+    const tideW=win(best.best_time);
+    h+=`<section class="hero block${hf(v)}" style="background-color:color-mix(in srgb,${col(v)} 90%,transparent);--fg:${ink(v)}" aria-label="Best dive: ${esc(best.day)} at ${esc(best.spot)}, rated ${esc(fmtNum(best.score))} out of 5, ${esc(word(v))}">
+      ${done&&allDays[0]===today?`<div class="passed">Today's best window has passed, so this shows what's next.</div>`:''}
+      <div class="heroflex"><div>
+      <div class="lbl">${best.date===today?'Best dive today':'Best dive coming up'}</div>
       <div class="big"><div class="num${v%1?' half':''}">${esc(fmtNum(best.score))}</div><div style="padding-bottom:10px"><div class="word">${esc(word(v))}</div><div class="of">out of 5</div><div class="pills" aria-hidden="true">${pills}</div></div></div>
+      </div>${camToday?`<button class="camthumb" type="button" data-camdate="${esc(camToday.date)}" aria-label="Pier cam this morning${camToday.vis_low_ft!=null?', about '+esc(camToday.vis_low_ft)+' to '+esc(camToday.vis_high_ft)+' feet':''}: open"><img src="${esc(camToday.img)}" alt="">Pier cam${camToday.vis_low_ft!=null?' '+esc(camToday.vis_low_ft)+'–'+esc(camToday.vis_high_ft)+' ft':''}</button>`:''}</div>
       <div class="where">${esc(best.day)} · ${esc(best.spot)}</div>
-      <div class="meta"><div><b>${esc(best.vis_ft)} ft</b><small>Visibility</small></div><div><b>${esc(best.surge||'—')}</b><small>Surge</small></div><div><b>${esc(t?t[1]:(best.best_time||'—'))}</b><small>Best time${t?', '+t[2]:''}</small></div></div>
-      ${s.takeaway?`<p>${esc(s.takeaway)}</p>`:''}</section>`;
-  } else h=`<div class="hero"><b>${esc(s.headline||'No forecast yet')}</b>${s.takeaway?`<p>${esc(s.takeaway)}</p>`:''}</div>`;
-  // Each day's beaches, best first: the forecast's rank 1-3 when given, otherwise by score, then calmer surge.
-  const SG={Low:0,Medium:1,High:2};
-  const ranked=d=>{const rs=fut.filter(r=>r.date===d);const top=rs.filter(r=>+r.rank>=1&&+r.rank<=3).sort((x,y)=>x.rank-y.rank);
-    const rest=rs.filter(r=>!top.includes(r)).sort((x,y)=>(+y.score||0)-(+x.score||0)||(SG[x.surge]??1)-(SG[y.surge]??1));return [...top,...rest]};
-  const name=r=>r.best_beach?`${r.spot} (${r.best_beach})`:r.spot;
-  const shortName=r=>r.short||r.best_beach||short[r.spot_id]||r.spot;
-  const SPEAR={yes:['ok','Spearfishing OK'],limited:['lim','Spear: pelagics only'],no:['no','No take (reserve)']};
-  const tag=r=>SPEAR[r.spear]?`<span class="tag ${SPEAR[r.spear][0]}">${SPEAR[r.spear][1]}</span>`:'';
-  if(!days.includes(selDate))selDate=days[0]||null;
-  if(days.length){
-    const AREAS=[['North County','North County'],['La Jolla','La Jolla'],['Point Loma','Point Loma & OB']];
-    const bestIn=(d,area)=>{const rs=fut.filter(r=>r.date===d&&r.area===area);return rs.length?rs.slice().sort((x,y)=>(+y.score)-(+x.score)||((x.rank??9)-(y.rank??9)))[0]:null};
-    h+=`<h2>Best spot each day</h2><div class="grid areas" style="--n:${days.length}" role="table" aria-label="Best rating in each area for each day"><div></div>${days.map(d=>`<div class="h">${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}<br>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</div>`).join('')}`;
-    for(const [area,label] of AREAS){
-      h+=`<div class="sp area">${esc(label)}</div>`+days.map(d=>{const r=bestIn(d,area);return r?`<button class="chip" style="background:${col(r.score)};color:${ink(r.score)}" data-day="${esc(d)}" aria-label="${esc(r.day)} ${esc(label)}: best ${esc(name(r))}, ${esc(fmtNum(r.score))} out of 5"><span>${esc(fmtNum(r.score))}</span><small>${esc(shortName(r))}</small></button>`:'<div></div>'}).join('');
+      <div class="runner">${runner?`Runner-up that day: ${esc(runner.spot)}, ${esc(fmtNum(runner.score))}`:''}</div>
+      <div class="meta"><div><b>${esc(best.vis_ft)} ft</b><small>Visibility</small></div><div><b>${esc(best.surge||'—')}</b><small>Surge</small></div><div><b>${esc(t?t[1]:(best.best_time||'—'))}</b><small>Best time${t?', '+t[2]:''}</small></div>
+        ${buoy201&&buoy201.sst_f!=null?`<div><b>${esc(Math.round(buoy201.sst_f))}°F</b><small>Water</small></div>`:''}<div id="herotide" data-date="${esc(best.date)}" data-mid="${tideW?(tideW[0]+tideW[1])/2:''}"></div></div>
+      ${parts.length?`<ul class="take">${parts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}</section>`;
+  } else h+=`<div class="hero"><b>${esc(s.headline||'No forecast yet')}</b>${s.takeaway?`<p>${esc(s.takeaway)}</p>`:''}</div>`;
+
+  if(!upcoming.includes(selDate))selDate=upcoming[0]||allDays[0]||null;
+  if(allDays.length){
+    const cls=d=>(d===today&&done?' past':'')+(conf(today,d)==='low'?' lowc':'');
+    const tile=(r,label,d)=>r?`<button class="chip${cls(d)}${hf(r.score)}" style="background-color:${col(r.score)};color:${ink(r.score)}" data-day="${esc(d)}" data-spot="${esc(r.spot_id)}" aria-label="${esc(r.day)} ${esc(label)}: ${esc(r.spot)}, ${esc(fmtNum(r.score))} out of 5, ${esc(r.surge)} surge">${r.surge==='High'?svg('wave','sg'):''}<span>${esc(fmtNum(r.score))}</span>${gridMode==='areas'?`<small>${esc(shortOf(r))}</small>`:''}</button>`:'<div></div>';
+    const head=`<div></div>${allDays.map(d=>`<div class="h${d===today&&done?' past':''}">${esc(dName(d))}<br>${esc(dNum(d))}${d===today&&done?'<small>done</small>':conf(today,d)==='low'?'<small>rough</small>':''}</div>`).join('')}`;
+    let rows='';
+    if(gridMode==='all'){
+      for(const id of ORDER){if(!out.some(r=>r.spot_id===id))continue;rows+=`<div class="sp">${esc(BEACH[id].s)}</div>`+allDays.map(d=>tile(out.find(r=>r.date===d&&r.spot_id===id),BEACH[id].s,d)).join('')}
+    }else{
+      for(const [area,label] of [['North County','North County'],['La Jolla','La Jolla'],['Point Loma','Point Loma & OB']]){
+        rows+=`<div class="sp">${esc(label)}</div>`+allDays.map(d=>tile(R[d].filter(r=>r.area===area).sort((x,y)=>(+y.score)-(+x.score)||visMid(y.vis_ft)-visMid(x.vis_ft)||(SG[x.surge]??1)-(SG[y.surge]??1))[0],label,d)).join('')}
     }
-    h+='</div><p class="mute small" style="margin:6px 0 0">Each area’s rating is its best beach’s expected visibility. 1 Poor (under 5 ft) · 2 Fair · 3 Good · 4 Great · 5 Epic (25 ft+). Tap a day for its top 3.</p><p class="wip" role="note"><b>Work in progress:</b> these visibility numbers are still being calibrated against logged dives and can be off by a band or more. Treat them as a rough guide, and log your dives to help tune them.</p>';
+    h+=`<div class="ghead"><h2>Best spot each day</h2><div class="seg" role="group" aria-label="Grid rows"><button type="button" data-grid="areas" aria-pressed="${gridMode==='areas'}">Areas</button><button type="button" data-grid="all" aria-pressed="${gridMode==='all'}">All beaches</button></div></div>
+<div class="gridbox"><div class="grid${gridMode==='all'?' all':''}" style="--n:${allDays.length}" role="table" aria-label="Rating for each day">${head}${rows}</div>
+<details class="info"><summary><i>i</i>What the colors mean</summary><p>Ratings are expected underwater visibility only: 1 Poor (under 5 ft) · 2 Fair (5-10) · 3 Good (10-15) · 4 Great (15-25) · 5 Epic (25 ft+). Striped tiles are half points. ${svg('wave','').replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px"')} marks high surge. Faded days are 3+ days out, so treat them as rough. Tap a tile to jump to that beach.</p></details></div>
+<p class="wip" role="note"><b>Work in progress:</b> visibility is still being calibrated against logged dives and can be off by a band or more. Log your dives to help tune it.</p>`;
   }
-  // How the forecast changed: today's rating for each day vs what earlier runs said for that same day.
+
+  // How the forecast changed since yesterday's run: a small chart of the overall coast rating.
   const T=D.trend;
   if(T&&(T.days||[]).length){
-    const tdays=T.days.filter(x=>x.date>=today);
-    const OV=T.basis==='overall';
-    const lbl=r=>r?new Date(r+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'numeric',day:'numeric'}):'';
-    const dayBefore=r=>{const d=new Date(r+'T12:00:00');d.setDate(d.getDate()-1);return d.toISOString().slice(0,10)};
-    const prevName=T.prev_run===dayBefore(T.latest_run)?'yesterday':lbl(T.prev_run);
-    const short=x=>esc(x.day.replace(/ \d+\/\d+$/,''));
-    const cmp=(now,was)=>{
-      if(was==null)return '<span class="mute">—</span>';
-      const d=Math.round((now-was)*10)/10;
-      if(d===0)return '<span class="chg eq">Same</span>';
-      return `<span class="chg ${d>0?'up':'dn'}">${d>0?'▲ ':'▼ '}${esc(OV?fmt1(Math.abs(d)):fmtNum(Math.abs(d)))}</span>`;
-    };
-    if(tdays.length)h+=`<h2>Is the outlook improving?</h2>
-<div class="scroll"><table class="trend"><thead><tr><th>Day</th><th>${OV?'Overall':'Now'}</th><th>vs ${esc(prevName)}</th></tr></thead><tbody>${tdays.map(x=>`<tr><td><b>${esc(x.day)}</b></td><td><span class="tchip" style="background:${col(x.now)};color:${ink(x.now)}">${esc(OV?fmt1(x.now):fmtNum(x.now))}</span>${OV?'':`<br><span class="tspot">${esc(x.short||x.spot||'')}</span>`}</td><td>${cmp(x.now,x.prev)}</td></tr>`).join('')}</tbody></table></div>`;
+    const td=T.days.filter(x=>x.date>=today);
+    const dayBefore=addDays(T.latest_run,-1);
+    const prevName=T.prev_run===dayBefore?'Yesterday':new Date(T.prev_run+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'});
+    if(td.length){
+      const W=340,H=156,L=20,Rp=16,top=14,bot=48,n=td.length,P0=L+16;
+      const X=i=>n===1?(P0+W-Rp)/2:P0+i*(W-P0-Rp)/(n-1),Y=v=>top+(5-v)/4*(H-top-bot);
+      const now=td.map((x,i)=>[X(i),Y(x.now)]),prev=td.map((x,i)=>x.prev!=null?[X(i),Y(x.prev)]:null);
+      const path=pts=>{let p='',pen=false;for(const q of pts){if(!q){pen=false;continue}p+=(pen?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1);pen=true}return p};
+      const chg=x=>{if(x.prev==null)return['New','eq'];const d=Math.round((x.now-x.prev)*10)/10;return d===0?['Same','eq']:[(d>0?'▲':'▼')+fmt1(Math.abs(d)),d>0?'up':'dn']};
+      const C={up:'#7fe0b6',dn:'#ff9f8a',eq:'#bccad8'};
+      h+=`<h2>Is the outlook improving?</h2><div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Overall coast rating by day, today's forecast versus ${esc(prevName.toLowerCase())}'s: ${td.map(x=>esc(x.day)+' '+fmt1(x.now)+(x.prev!=null?' (was '+fmt1(x.prev)+')':' (new)')).join(', ')}">
+        ${[1,2,3,4,5].map(v=>`<line x1="${L}" x2="${W-Rp}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(238,243,248,.12)"/><text x="${L-8}" y="${Y(v)+4}" fill="#bccad8" font-size="11" text-anchor="end">${v}</text>`).join('')}
+        <path d="${path(prev)}" fill="none" stroke="#8fa3b6" stroke-width="2" stroke-dasharray="5 4"/>
+        <path d="${path(now)}" fill="none" stroke="#eef3f8" stroke-width="2.5"/>
+        ${td.map((x,i)=>{const[c,k]=chg(x);return `<circle cx="${now[i][0]}" cy="${now[i][1]}" r="11" fill="${col(x.now)}"/><text x="${now[i][0]}" y="${now[i][1]+4}" fill="${ink(x.now)}" font-size="10.5" font-weight="800" text-anchor="middle">${fmt1(x.now)}</text>
+          <text x="${now[i][0]}" y="${H-24}" fill="#eef3f8" font-size="12" font-weight="700" text-anchor="middle">${esc(x.day.replace(/ \d+\/\d+$/,''))}</text><text x="${now[i][0]}" y="${H-8}" fill="${C[k]}" font-size="11.5" font-weight="700" text-anchor="middle">${c}</text>`}).join('')}
+      </svg><div class="legend"><span><i></i>Today's forecast</span><span><i class="y"></i>${esc(prevName)}'s</span></div></div>`;
+    }
   }
-  h+=`<div class="tabs" role="tablist">${days.map(d=>`<button role="tab" data-day="${esc(d)}" aria-selected="${d===selDate}"><span>${esc(dayLabel(d).replace(/ \d+\/\d+$/,''))}</span><small>${esc((dayLabel(d).match(/\d+\/\d+$/)||[''])[0])}</small></button>`).join('')}</div>`;
-  const ranks=selDate?ranked(selDate):[];
-  const rankOf=new Map(ranks.slice(0,3).map((r,i)=>[r,i+1]));
-  const pos=new Map(ranks.map((r,i)=>[r,i]));
-  const lat=r=>LAT[r.spot_id]??AREA_LAT[r.area]??0;
-  const SORTS={
-    best:{label:'Best rated',f:(a,b)=>pos.get(a)-pos.get(b)},
-    ns:{label:'North → South',f:(a,b)=>lat(b)-lat(a)},
-    sn:{label:'South → North',f:(a,b)=>lat(a)-lat(b)}};
-  if(!SORTS[sortBy])sortBy='best';
-  const full=sortBy!=='best';
-  const list=full?ranks.slice().sort(SORTS[sortBy].f):ranks.slice(0,3);
-  if(ranks.length>1)h+=`<div class="sort" role="group" aria-label="Sort beaches">${Object.entries(SORTS).map(([k,o])=>`<button data-sort="${k}" aria-pressed="${k===sortBy}">${esc(o.label)}</button>`).join('')}</div>`;
-  h+=`<div class="days">${list.length?list.map(r=>`<article class="day">
-    <div class="dh"><div class="badge" style="background:${col(r.score)};color:${ink(r.score)}">${esc(fmtNum(r.score))}<small>/5</small></div>
-    <div class="t"><div class="d">${rankOf.has(r)?`<span class="rk">#${rankOf.get(r)}</span> `:''}${esc(name(r))}</div>${full&&r.area?`<div class="mute small">${esc(r.area)}</div>`:''}<div class="v">${esc(r.vis_ft)} ft visibility<span class="pill ${esc(r.surge)}">${esc(r.surge)} surge</span></div>${tag(r)}</div></div>
-    ${(r.why||r.best_beach_why)?`<div class="best">Why here <span>${esc(r.why||r.best_beach_why)}</span></div>`:''}
-    ${r.best_time?`<div class="best">Best time <b>${esc(r.best_time)}</b><span>${esc(r.best_time_why||'')}</span></div>`:''}
-    ${r.swell||r.wind?`<dl>${r.swell?`<dt>Swell</dt><dd>${esc(r.swell)}</dd>`:''}${r.wind?`<dt>Wind</dt><dd>${esc(r.wind)}</dd>`:''}</dl>`:''}
-    ${r.notes?`<p class="notes">${esc(r.notes)}</p>`:''}</article>`).join(''):'<p class="mute">No beaches in the latest forecast.</p>'}</div>`;
-  if(!full&&ranks.length>3)h+=`<details class="all"><summary>See all ${ranks.length} beaches for ${esc(dayLabel(selDate))}</summary><ol>${ranks.map(r=>`<li><span class="sc" style="background:${col(r.score)};color:${ink(r.score)}">${esc(fmtNum(r.score))}</span><div><b>${esc(name(r))}</b> <span class="mute small">${esc(r.vis_ft)} ft · ${esc(r.surge)} surge</span>${tag(r)}${(r.why||r.best_beach_why)?`<p>${esc(r.why||r.best_beach_why)}</p>`:''}</div></li>`).join('')}</ol></details>`;
-  if((D.alerts||[]).length)h+=`<h2>Things to watch</h2><div class="alerts">${D.alerts.map(a=>`<div class="al"><b>${esc(a.kind)}</b>${esc(a.text)}</div>`).join('')}</div>`;
+
+  // The day section: tabs stay pinned only while you're in it.
+  h+=`<section class="daysec" id="days" aria-label="Beaches by day"><div class="tabs" role="tablist">${upcoming.map(d=>`<button role="tab" data-day="${esc(d)}" aria-selected="${d===selDate}"><span>${esc(d===today?'Today':dName(d))}</span><small>${esc(dNum(d))}</small></button>`).join('')}</div>`;
+  const ranks=selDate?R[selDate]:[];
+  if(ranks.length){
+    const mode=a=>{const c={};a.filter(Boolean).forEach(x=>c[x]=(c[x]||0)+1);return Object.entries(c).sort((x,y)=>y[1]-x[1])[0]?.[0]||''};
+    const daySwell=mode(ranks.map(r=>r.swell)),dayWind=mode(ranks.map(r=>r.wind));
+    const cf=conf(today,selDate);
+    h+=`<div class="dayinfo">${cf?`<span class="conf">${cf==='low'?'Low confidence: 3+ days out':'Medium confidence: 2 days out'}</span>`:''}
+      <div class="tide" id="tidebox"></div>
+      <dl>${daySwell?`<dt>Swell</dt><dd>${esc(daySwell)}</dd>`:''}${dayWind?`<dt>Wind</dt><dd>${esc(dayWind)}</dd>`:''}</dl></div>`;
+    const pos=new Map(ranks.map((r,i)=>[r,i]));
+    const lat=r=>LAT[r.spot_id]??0;
+    const SORTS={best:['Best',(a,b)=>pos.get(a)-pos.get(b)],ns:['N → S',(a,b)=>lat(b)-lat(a)],sn:['S → N',(a,b)=>lat(a)-lat(b)]};
+    const full=sortBy!=='best';
+    const list=full?ranks.slice().sort(SORTS[sortBy][1]):ranks.slice(0,3);
+    h+=`<div class="sort" role="group" aria-label="Sort beaches">${Object.entries(SORTS).map(([k,o])=>`<button data-sort="${k}" aria-pressed="${k===sortBy}" aria-label="${k==='best'?'Best rated':k==='ns'?'North to south':'South to north'}">${esc(o[0])}</button>`).join('')}</div>`;
+    const card=r=>{const i=pos.get(r),b=BEACH[r.spot_id]||{};const wave=(String(r.why||'').match(/^Waves about[^.]*?(?=\s*(?:\(|\.))/)||[''])[0];
+      const plain=`${r.vis_ft} ft visibility with ${String(r.surge||'').toLowerCase()} surge${wave?'. '+wave.replace(/^Waves/,'Waves'):''}.`;
+      const rest=String(r.why||'').replace(/^Waves about[^.]*\.\s*/,'');
+      const sw=r.swell&&r.swell!==daySwell,wd=r.wind&&r.wind!==dayWind;
+      return `<article class="day" id="b-${esc(r.spot_id)}">
+      <div class="dh"><div class="badge${hf(r.score)}" style="background-color:${col(r.score)};color:${ink(r.score)}">${esc(fmtNum(r.score))}<small>/5</small></div>
+      <div class="t"><div class="d">${i<3?`<span class="rk">#${i+1}</span> `:''}${esc(r.spot)}</div>${full&&r.area?`<div class="mute small">${esc(r.area)}</div>`:''}<div class="v">${esc(r.vis_ft)} ft <span class="fine">(≈${fmt1(fine(visMid(r.vis_ft)))})</span><span class="pill ${esc(r.surge)}">${esc(r.surge)} surge</span></div>
+      <div class="tags">${spearTag(r)}${hzTags(r)}</div></div></div>
+      <p class="plain">${esc(plain)}</p>
+      ${r.best_time?`<div class="best">Best time <b>${esc(r.best_time)}</b><span>${esc(r.best_time_why||'')}</span></div>`:''}
+      <div class="links">${b.ll?`<a href="https://www.google.com/maps/search/?api=1&query=${b.ll[0]},${b.ll[1]}" target="_blank" rel="noopener">${svg('pin')}Map</a><a href="../depth/#16/${b.ll[0]}/${b.ll[1]}">${svg('depth')}Depth map</a>`:''}</div>
+      <details class="more2"><summary>Details</summary>
+        ${rest?`<p class="notes"><b>Why:</b> ${esc(rest)}</p>`:''}
+        ${sw||wd?`<dl>${sw?`<dt>Swell</dt><dd>${esc(r.swell)}</dd>`:''}${wd?`<dt>Wind</dt><dd>${esc(r.wind)}</dd>`:''}</dl>`:''}
+        ${r.notes?`<p class="notes">${esc(r.notes)}</p>`:''}
+        ${b.e?`<p class="entry"><b>Getting in:</b> ${esc(b.e)}</p>`:''}
+      </details></article>`};
+    h+=`<div class="days">${list.map(card).join('')}</div>`;
+    if(!full&&ranks.length>3){const more=ranks.slice(3);
+      h+=`<details class="more" id="moreb"><summary>See ${more.length} more beaches for ${esc(dayLabel(selDate))}</summary><ol start="4">${more.map(r=>`<li id="m-${esc(r.spot_id)}"><span class="sc${hf(r.score)}" style="background-color:${col(r.score)};color:${ink(r.score)}">${esc(fmtNum(r.score))}</span><div><b>${esc(r.spot)}</b> <span class="mute small">${esc(r.vis_ft)} ft · ${esc(r.surge)} surge</span><div class="tags">${spearTag(r)}${hzTags(r)}</div>${r.why?`<p>${esc(r.why)}</p>`:''}<div class="links">${BEACH[r.spot_id]?`<a href="https://www.google.com/maps/search/?api=1&query=${BEACH[r.spot_id].ll.join(',')}" target="_blank" rel="noopener">${svg('pin')}Map</a><a href="../depth/#16/${BEACH[r.spot_id].ll.join('/')}">${svg('depth')}Depth map</a>`:''}</div></div></li>`).join('')}</ol></details>`}
+  } else h+='<p class="mute">No beaches in the latest forecast.</p>';
+  h+='</section>';
+
+  // Things to watch: one line each, tap for the rest. Tide-source notes go to Sources.
+  const watch=(D.alerts||[]).filter(a=>a.kind!=='Tides');
+  if(watch.length)h+=`<h2 id="watch">Things to watch</h2><div class="alerts">${watch.map(a=>{const tx=String(a.text||''),m=tx.match(/^(.+?[.!?])(\s+|$)/),first=m?m[1]:tx,rest=m?tx.slice(m[0].length):'';
+    return `<details class="al"><summary><b>${esc(a.kind)}</b><span>${esc(first)}</span></summary>${rest?`<p>${esc(rest)}</p>`:''}${/rain|runoff/i.test(a.kind+tx)?`<p><a href="https://www.sdbeachinfo.com/" target="_blank" rel="noopener">County beach water quality (closures and advisories)</a></p>`:''}</details>`}).join('')}</div>`;
+
+  // Pier cam: real frames only, each with its visibility reading.
   const c=D.cam||{};
   const camOK=x=>!!(x&&x.img&&/^cam\/\d{4}-\d{2}-\d{2}\.jpg$/.test(x.img));
   const hist=(D.cam_history||[]).filter(camOK).reverse();
-  // Every morning from the first saved frame to the latest, newest first; days with no frame get an "offline" tile.
-  const byDate=new Map((D.cam_history||[]).filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)).map(x=>[x.date,x]));
-  const camDays=[];
-  if(hist.length){const first=hist[hist.length-1].date,last=[...byDate.keys()].sort().pop();
-    for(let d=new Date(last+'T12:00:00');camDays.length<400;d.setDate(d.getDate()-1)){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(k<first)break;camDays.push([k,byDate.get(k)])}}
-  if(c.at||hist.length)h+=`<h2 id="cam">Scripps Pier cam</h2>`;
-  if(c.at)h+=`<p class="camnow"><b>${c.vis_low_ft!=null?esc(c.vis_low_ft)+'–'+esc(c.vis_high_ft)+' ft':'No estimate (dark frame)'}</b> <span class="mute small">at ${esc(when(c.at))} · not used in ratings yet</span></p>`;
-  $('camlink').hidden=!(c.at||hist.length);
-  if(camDays.length){
-    const shown=camAll?camDays:camDays.slice(0,30);
-    h+=`<p class="camkey">Tap a photo to enlarge.</p><div class="hist">${shown.map(([k,x])=>{
-      const dt=new Date(k+'T12:00:00'),lbl=dt.toLocaleDateString(undefined,{weekday:'short'})+' '+(dt.getMonth()+1)+'/'+dt.getDate();
-      const est=x&&x.vis_low_ft!=null,rng=est?x.vis_low_ft+'–'+x.vis_high_ft+' ft':'no estimate';
-      const tile=camOK(x)?`<button data-cam="${hist.indexOf(x)}" aria-label="${esc(lbl)}, ${esc(rng)}: open the frame"><img src="${esc(x.img)}" alt="" loading="lazy"></button>`
-        :`<div class="off" role="img" aria-label="${esc(lbl)}: no screenshot${est?' saved':', cam offline'}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.5 6H13l2 2h3a2 2 0 0 1 2 2v7.5"/><path d="M17.5 20H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1"/><path d="M9.5 11.5a3 3 0 0 0 4 4"/></svg><span>${est?'Not saved':'Cam offline'}</span></div>`;
-      return `<figure>${tile}<figcaption>${esc(lbl)}</figcaption></figure>`}).join('')}</div>`;
-    if(camDays.length>30)h+=`<button class="more" data-camall aria-expanded="${camAll}">${camAll?'Show fewer':`Show ${camDays.length-30} older days`}</button>`;
-  }
   HIST=hist;
-  if((D.buoys||[]).length)h+=`<h2>Buoys</h2><div class="scroll"><table><thead><tr><th>Station</th><th class="n">Swell</th><th class="n">24 h ago</th><th class="n">Period</th><th class="n">From</th><th class="n">Water</th><th>Read</th></tr></thead><tbody>${D.buoys.map(b=>`<tr><td>${esc(b.station)} ${esc(b.name)}<br><span class="mute small">${esc(b.near)}</span></td><td class="n">${esc(b.hs_ft)} ft</td><td class="n">${esc(b.hs_24h_ft)} ft</td><td class="n">${esc(b.tp_s)} s</td><td class="n">${esc(b.dp_deg)}°</td><td class="n">${esc(b.sst_f)}°F</td><td>${esc(when(b.at))}</td></tr>`).join('')}</tbody></table></div>`;
-  const tr=D.track||[];
-  if(tr.length)h+=`<h2>Track record</h2><p class="mute small" style="margin-top:-4px">Your logged dives vs that morning's forecast.</p><div class="scroll"><table><thead><tr><th>Date</th><th>Spot</th><th class="n">You saw</th><th class="n">Forecast</th><th class="n">Your rating</th><th class="n">Ours</th></tr></thead><tbody>${tr.slice(0,20).map(t=>{
-      const seen=t.vis_low_ft!=null?(t.vis_low_ft===t.vis_high_ft?t.vis_low_ft:t.vis_low_ft+'–'+t.vis_high_ft)+' ft':'—';
-      let miss='';if(t.vis_low_ft!=null&&t.fc_low_ft!=null){const m=((+t.vis_low_ft+ +t.vis_high_ft)-(+t.fc_low_ft+ +t.fc_high_ft))/2;miss=` <span class="miss ${m>=0?'up':'dn'}">${m>=0?'+':''}${fmtNum(Math.round(m*2)/2)}</span>`}
-      return `<tr><td>${esc(new Date(t.date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</td><td>${esc(short[t.spot_id]||t.spot||t.spot_id)}</td><td class="n">${esc(seen)}${miss}</td><td class="n">${t.fc_vis_ft?esc(t.fc_vis_ft)+' ft':'—'}</td><td class="n">${t.score!=null?esc(fmtNum(t.score)):'—'}</td><td class="n">${t.fc_score!=null?esc(fmtNum(t.fc_score)):'—'}</td></tr>`}).join('')}</tbody></table></div>`;
-  if((D.sources||[]).length)h+=`<h2>Sources</h2><ul class="src">${D.sources.map(x=>`<li>${esc(x.source)} — ${esc(x.issued)} <span>(${esc(x.via)})</span></li>`).join('')}</ul>`;
+  if(c.at||hist.length){
+    h+=`<h2 id="cam">Scripps Pier cam</h2>`;
+    if(c.at)h+=`<p class="camnow"><b>${c.vis_low_ft!=null?esc(c.vis_low_ft)+'–'+esc(c.vis_high_ft)+' ft':'No estimate (dark frame)'}</b> <span class="mute small">at ${esc(when(c.at))}${c.used_in_scores?' · used for the La Jolla Shores rating':' · not used in ratings yet'}</span></p>`;
+    if(hist.length){
+      const first=hist[hist.length-1].date,last=hist[0].date,span=daysBetween(first,last)+1,off=span-hist.length;
+      const shown=camAll?hist:hist.slice(0,24);
+      h+=`<p class="camkey">Tap a photo to enlarge.${off>0?` The cam was offline on ${off} of the last ${span} days.`:''}</p><div class="hist">${shown.map(x=>{
+        const dt=new Date(x.date+'T12:00:00'),lbl=dt.toLocaleDateString(undefined,{weekday:'short'})+' '+(dt.getMonth()+1)+'/'+dt.getDate();
+        const rng=x.vis_low_ft!=null?x.vis_low_ft+'–'+x.vis_high_ft+' ft':'no estimate';
+        return `<figure><button data-cam="${hist.indexOf(x)}" aria-label="${esc(lbl)}, ${esc(rng)}: open the frame"><img src="${esc(x.img)}" alt="Pier cam ${esc(lbl)}, ${esc(rng)}" loading="lazy"></button><figcaption>${esc(lbl)}<small>${esc(rng)}</small></figcaption></figure>`}).join('')}</div>`;
+      if(hist.length>24)h+=`<button class="morebtn" data-camall aria-expanded="${camAll}">${camAll?'Show fewer':`Show ${hist.length-24} older frames`}</button>`;
+    }
+  }
+  $('camlink').hidden=!(c.at||hist.length);
+
+  // Buoys: one card each; arrows show the change from 24 h ago and where the swell is heading.
+  const B=D.buoys||[];
+  if(B.length){
+    const same=B.every(b=>b.at===B[0].at);
+    const dirW=d=>['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(((+d%360)+360)%360/22.5)%16];
+    const trend=(a,b)=>{if(b==null)return'';const d=Math.round((a-b)*10)/10;return d===0?'<span class="eq">→ same</span>':`<span class="${d>0?'up':'dn'}">${d>0?'▲':'▼'} ${fmt1(Math.abs(d))}</span>`};
+    h+=`<h2 id="buoys">Buoys</h2>${same?`<p class="mute small" style="margin:-6px 0 10px">Read ${esc(when(B[0].at))}</p>`:''}<div class="buoys">${B.map(b=>`<div class="buoy"><div class="bn">${esc(b.station)} ${esc(b.name)}<small>${esc(b.near)}${same?'':' · '+esc(when(b.at))}</small></div>
+      <div class="bv"><div><b>${esc(b.hs_ft)} ft</b><small>${trend(b.hs_ft,b.hs_24h_ft)} vs 24 h</small></div><div><b>${esc(b.tp_s)} s</b><small>Period</small></div>
+      <div><b><svg class="dir" viewBox="0 0 24 24" style="transform:rotate(${(+b.dp_deg+180)%360}deg)" aria-hidden="true"><path d="M12 3v18M6 9l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>${esc(dirW(b.dp_deg))}</b><small>from ${esc(b.dp_deg)}°</small></div>
+      ${b.sst_f!=null?`<div><b>${esc(b.sst_f)}°F</b><small>Water${b.sst_change_f?` ${b.sst_change_f>0?'+':''}${esc(b.sst_change_f)}°`:''}</small></div>`:''}</div></div>`).join('')}</div>`;
+  }
+
+  // Track record: only dives that have a forecast to compare with, plus your own logs still on the way.
+  const tr=(D.track||[]).filter(t=>t.fc_low_ft!=null||t.fc_score!=null);
+  const mine=pendingMine();
+  if(tr.length||mine.length){
+    const vis=tr.filter(t=>t.vis_low_ft!=null&&t.fc_low_ft!=null),rat=tr.filter(t=>t.score!=null&&t.fc_score!=null);
+    const mv=vis.length?vis.reduce((a,t)=>a+((+t.vis_low_ft+ +t.vis_high_ft)-(+t.fc_low_ft+ +t.fc_high_ft))/2,0)/vis.length:null;
+    const mr=rat.length?rat.reduce((a,t)=>a+(+t.score- +t.fc_score),0)/rat.length:null;
+    let sum='';
+    if(mv!=null)sum+=`Over ${vis.length} dive${vis.length>1?'s':''} with visibility logged, the forecast was <b>${fmt1(Math.abs(mv))} ft too ${mv>=0?'low':'high'}</b> on average.`;
+    if(mr!=null)sum+=` You rated ${rat.length>1?'them':'it'} <b>${fmt1(Math.abs(mr))} point${Math.abs(mr)===1?'':'s'} ${mr>=0?'higher':'lower'}</b> than the forecast${rat.length>1?' on average':''}.`;
+    const camBy=new Map((D.cam_history||[]).filter(camOK).map(x=>[x.date,x]));
+    const dl=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+    h+=`<h2 id="track">Track record</h2>${sum?`<div class="trsum">${sum}</div>`:''}<div class="trk">`+
+      mine.map(m=>`<details class="pend" open><summary><span class="dt">${esc(dl(m.date))}</span><span class="sp2">${esc(nameOf(m.spot_id))}</span><span class="cmp">${m.vis_low_ft!=null?`<b>${esc(m.vis_low_ft)}${m.vis_high_ft!=null&&m.vis_high_ft!=m.vis_low_ft?'–'+esc(m.vis_high_ft):''} ft</b>`:''}${m.score?` · ${esc(m.score)}/5`:''}</span></summary><div class="body mute">Just logged. ${m.status==='approved'?'It shows up here with that morning\'s forecast after the next update.':'It counts once it has been checked.'}</div></details>`).join('')+
+      tr.slice(0,20).map(t=>{const key=t.date+'|'+t.spot_id;
+        const seen=t.vis_low_ft!=null?(t.vis_low_ft===t.vis_high_ft?t.vis_low_ft:t.vis_low_ft+'–'+t.vis_high_ft)+' ft':null;
+        let miss='';if(t.vis_low_ft!=null&&t.fc_low_ft!=null){const m=((+t.vis_low_ft+ +t.vis_high_ft)-(+t.fc_low_ft+ +t.fc_high_ft))/2;miss=` <span class="${m>=0?'up':'dn'}">${m>=0?'+':''}${fmtNum(Math.round(m*2)/2)}</span>`}
+        const cam=camBy.get(t.date);
+        return `<details data-track="${esc(key)}"${openTrack===key?' open':''}><summary><span class="dt">${esc(dl(t.date))}</span><span class="sp2">${esc(nameOf(t.spot_id)||t.spot)}</span>
+          <span class="cmp">${seen?`<b>${esc(seen)}</b>${miss}`:t.score!=null?`<b>${esc(fmtNum(t.score))}/5</b>`:''}<br><span class="mute">fc ${t.fc_vis_ft?esc(t.fc_vis_ft)+' ft':'—'}</span></span></summary>
+          <div class="body">You saw ${seen?esc(seen):'—'}${t.score!=null?`, rated ${esc(fmtNum(t.score))}/5`:''}. The forecast that morning said ${t.fc_vis_ft?esc(t.fc_vis_ft)+' ft':'—'}${t.fc_score!=null?`, ${esc(fmtNum(t.fc_score))}/5`:''}.
+          ${cam?`<img src="${esc(cam.img)}" alt="Pier cam ${esc(dl(t.date))}" loading="lazy"><span class="mute small">Pier cam that morning${cam.vis_low_ft!=null?': about '+esc(cam.vis_low_ft)+'–'+esc(cam.vis_high_ft)+' ft':''}</span>`:'<br><span class="mute small">No pier cam frame that day.</span>'}</div></details>`}).join('')+'</div>';
+  }
+
+  if((D.sources||[]).length)h+=`<h2>Sources</h2><ul class="src">${D.sources.map(x=>`<li>${esc(x.source)} — ${esc(x.issued)} <span>(${esc(x.via)})</span></li>`).join('')}${(D.alerts||[]).filter(a=>a.kind==='Tides').map(a=>`<li>Tides note: ${esc(a.text)}</li>`).join('')}</ul>`;
   h+=`<p class="foot">Forecast by Claude, updated every morning around 7 AM. Log your dives below.</p>`;
   $('app').innerHTML=h;
+  drawTide();
+  if(own)runStatus();
+  defaultSpot(R[upcoming[0]]);
 }
+
+/* ---------- Tides: NOAA La Jolla 9410230, half-hourly, fetched in the browser like Tideline ---------- */
+async function loadTide(){
+  const out=(D&&D.outlook)||[];const days=[...new Set(out.map(r=>r.date))].sort();if(!days.length)return;
+  const key=days[0]+'_'+days[days.length-1];
+  try{const c=JSON.parse(store.get('dive-tide','null'));if(c&&c.key===key){TIDE=c.p;drawTide();return}}catch{}
+  try{
+    const f=d=>d.replace(/-/g,'');
+    const u=`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=aradziev_dive&begin_date=${f(days[0])}&end_date=${f(days[days.length-1])}&datum=MLLW&station=9410230&time_zone=lst_ldt&units=english&interval=30&format=json`;
+    const j=await(await fetch(u)).json();
+    if(!j.predictions)return;
+    TIDE=j.predictions.map(p=>[p.t.slice(0,10),+p.t.slice(11,13)*60+ +p.t.slice(14,16),+p.v]);
+    store.set('dive-tide',JSON.stringify({key,p:TIDE}));drawTide();
+  }catch{}
+}
+const tideAt=(d,m)=>{if(!TIDE)return null;const a=TIDE.filter(p=>p[0]===d);for(let i=1;i<a.length;i++)if(a[i][1]>=m){const[,m0,v0]=a[i-1],[,m1,v1]=a[i];return [v0+(v1-v0)*(m-m0)/(m1-m0),v1-v0]}return null};
+const hm=m=>{const h=Math.floor(m/60),mi=Math.round(m%60);return((h+11)%12+1)+(mi?':'+String(mi).padStart(2,'0'):'')+(h<12?' AM':' PM')};
+function drawTide(){
+  const ht=$('herotide');
+  if(ht&&ht.dataset.mid){const t=tideAt(ht.dataset.date,+ht.dataset.mid);ht.innerHTML=t?`<b>${fmt1(t[0])} ft ${t[1]>=0?'↑':'↓'}</b><small>Tide then</small>`:''}
+  const box=$('tidebox');if(!box||!TIDE||!selDate)return;
+  const pts=TIDE.filter(p=>p[0]===selDate&&p[1]>=300&&p[1]<=1200);if(pts.length<3)return;
+  const W=340,H=96,L=6,Rr=6,T=14,Bt=20,m0=300,m1=1200;
+  const vs=pts.map(p=>p[2]),lo=Math.min(...vs)-.3,hi=Math.max(...vs)+.3;
+  const X=m=>L+(m-m0)/(m1-m0)*(W-L-Rr),Y=v=>T+(hi-v)/(hi-lo)*(H-T-Bt);
+  const top=(D.outlook||[]).filter(r=>r.date===selDate&&r.best_time);
+  const r1=dayRank(D.outlook,selDate)[0];
+  const w1=r1&&win(r1.best_time);
+  const line=pts.map((p,i)=>(i?'L':'M')+X(p[1]).toFixed(1)+' '+Y(p[2]).toFixed(1)).join('');
+  const ext=[];for(let i=1;i<pts.length-1;i++){const[a,b,c]=[pts[i-1][2],pts[i][2],pts[i+1][2]];if((b>=a&&b>c)||(b<=a&&b<c))ext.push(pts[i])}
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tide from 5 AM to 8 PM${w1?', best window '+esc(r1.best_time)+' shaded':''}">
+    ${w1?`<rect x="${X(Math.max(m0,w1[0]))}" y="${T-6}" width="${Math.max(2,X(Math.min(m1,w1[1]))-X(Math.max(m0,w1[0])))}" height="${H-T-Bt+6}" fill="rgba(245,160,74,.35)" rx="4"/>`:''}
+    <path d="${line} L${X(pts[pts.length-1][1])} ${H-Bt} L${X(pts[0][1])} ${H-Bt}Z" fill="rgba(80,170,230,.22)"/><path d="${line}" fill="none" stroke="#7cc4f2" stroke-width="2.2"/>
+    ${ext.map(p=>`<text x="${X(p[1])}" y="${Math.max(10,Y(p[2])-5)}" fill="#eef3f8" font-size="10" font-weight="700" text-anchor="${X(p[1])<50?'start':X(p[1])>W-50?'end':'middle'}">${fmt1(p[2])} ft ${hm(p[1])}</text>`).join('')}
+    ${[360,540,720,900,1080].map(m=>`<text x="${X(m)}" y="${H-5}" fill="#bccad8" font-size="10" text-anchor="middle">${hm(m).replace(':00','')}</text>`).join('')}</svg>
+    <div class="cap">Tide at La Jolla${w1?`; shaded: best time at ${esc(r1.spot)} (${esc(r1.best_time)})`:''}.</div>`;
+}
+
+/* ---------- Header, viewer, clicks ---------- */
 function header(){
-  const g=D.generated_at;$('upd').textContent=g?'Updated '+ago(g):'';
-  const hrs=g?(Date.now()-new Date(g))/36e5:99;
+  const g=D.generated_at;const hrs=g?(Date.now()-new Date(g))/36e5:99;
+  $('upd').textContent=g?'Updated '+ago(g)+(hrs>=24?' (late)':''):'';$('upd').classList.toggle('old',hrs>=24);
   $('stale').hidden=hrs<30;
   if(hrs>=30)$('stale').textContent=`This forecast is from ${when(g)} — today's update hasn't arrived yet${navigator.onLine?'':' (you look offline)'}.`;
 }
-function showCam(i){VI=(i+HIST.length)%HIST.length;const x=HIST[VI];let v=$('view');if(!v){v=document.createElement('div');v.id='view';v.className='view';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');document.body.appendChild(v)}
-  v.innerHTML=`<img src="${esc(x.img)}" alt="Scripps Pier cam frame, ${esc(x.date)}"><p><b>${esc(new Date(x.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))}</b><br><span class="mute">${x.vis_low_ft!=null?'Estimated '+esc(x.vis_low_ft)+'–'+esc(x.vis_high_ft)+' ft':'No estimate'}${x.at?' · '+esc(new Date(x.at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})):''}</span></p><div class="row"><button data-v="-1" aria-label="Newer">‹ Newer</button><button data-v="0">Close</button><button data-v="1" aria-label="Older">Older ›</button></div>`;v.hidden=false;v.querySelector('[data-v="0"]').focus()}
+function showCam(i){if(!HIST.length)return;VI=(i+HIST.length)%HIST.length;const x=HIST[VI];let v=$('view');if(!v){v=document.createElement('div');v.id='view';v.className='view';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');document.body.appendChild(v);
+    let sx=null;v.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+    v.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50)showCam(VI+(dx<0?1:-1))})}
+  const rng=x.vis_low_ft!=null?'about '+x.vis_low_ft+'–'+x.vis_high_ft+' ft':'no estimate';
+  v.innerHTML=`<img src="${esc(x.img)}" alt="Scripps Pier cam, ${esc(x.date)}, ${esc(rng)}"><p><b>${esc(new Date(x.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))}</b><br><span class="mute">${x.vis_low_ft!=null?'Estimated '+esc(x.vis_low_ft)+'–'+esc(x.vis_high_ft)+' ft':'No estimate'}${x.at?' · '+esc(new Date(x.at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})):''}</span></p><div class="row"><button data-v="-1" aria-label="Newer">‹ Newer</button><button data-v="0">Close</button><button data-v="1" aria-label="Older">Older ›</button></div><div class="hint">Swipe for other days</div>`;v.hidden=false;v.querySelector('[data-v="0"]').focus()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const d=+b.dataset.v;if(d)showCam(VI+d);else $('view').hidden=true});
 document.addEventListener('keydown',e=>{const v=$('view');if(!v||v.hidden)return;if(e.key==='Escape')v.hidden=true;if(e.key==='ArrowRight')showCam(VI+1);if(e.key==='ArrowLeft')showCam(VI-1)});
+function flash(el){if(!el)return;el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1800)}
 $('app').addEventListener('click',e=>{
-  const sb=e.target.closest('[data-sort]');if(sb){sortBy=sb.dataset.sort;try{localStorage.setItem('dive-sort',sortBy)}catch{}render();document.querySelector('.sort button[aria-pressed=true]')?.focus({preventScroll:true});return}
+  const g=e.target.closest('[data-grid]');if(g){gridMode=g.dataset.grid;store.set('dive-grid',gridMode);render();return}
+  const sb=e.target.closest('[data-sort]');if(sb){sortBy=sb.dataset.sort;store.set('dive-sort',sortBy);render();document.querySelector('.sort button[aria-pressed=true]')?.focus({preventScroll:true});return}
+  const cd=e.target.closest('[data-camdate]');if(cd){const i=HIST.findIndex(x=>x.date===cd.dataset.camdate);if(i>=0)showCam(i);return}
   const cb=e.target.closest('[data-cam]');if(cb){showCam(+cb.dataset.cam);return}
   if(e.target.closest('[data-camall]')){camAll=!camAll;render();document.querySelector('[data-camall]')?.focus({preventScroll:true});return}
-  const t=e.target.closest('[data-day]');if(t){const fromGrid=t.classList.contains('chip');selDate=t.dataset.day;render();if(fromGrid)document.querySelector('.tabs')?.scrollIntoView({behavior:'smooth',block:'start'})}
+  const t=e.target.closest('[data-day]');
+  if(t){const fromGrid=t.classList.contains('chip');selDate=t.dataset.day;
+    if(fromGrid&&t.dataset.spot&&sortBy!=='best'){}
+    render();
+    if(fromGrid){const sp=t.dataset.spot;let el=document.getElementById('b-'+sp);
+      if(!el){const m=document.getElementById('m-'+sp);if(m){$('moreb').open=true;el=m}}
+      (el||$('days')).scrollIntoView({behavior:'smooth',block:'start'});flash(el)}}
 });
+$('app').addEventListener('toggle',e=>{const d=e.target.closest?.('[data-track]');if(d)openTrack=d.open?d.dataset.track:(openTrack===d.dataset.track?null:openTrack)},true);
+// Back-to-top button after the first screen or so.
+addEventListener('scroll',()=>{$('totop').hidden=scrollY<900},{passive:true});
+$('totop').onclick=()=>scrollTo({top:0,behavior:'smooth'});
+
 async function load(){
   try{
     const r=await fetch('data/forecast.json?t='+Date.now(),{cache:'no-store'});
     if(!r.ok)throw new Error(r.status);
-    D=await r.json();try{localStorage.setItem('dive-last',JSON.stringify(D))}catch{}
+    D=await r.json();store.set('dive-last',JSON.stringify(D));
   }catch(err){
-    if(!D){try{D=JSON.parse(localStorage.getItem('dive-last')||'null')}catch{}}
+    if(!D){try{D=JSON.parse(store.get('dive-last','null'))}catch{}}
     if(!D){$('app').innerHTML='<p class="load">Couldn\'t load the forecast. Check your connection and reopen the app.</p>';$('upd').textContent='';return}
   }
-  header();render();
+  header();render();loadTide();
 }
-load();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
-setInterval(()=>D&&header(),60000);
 
 /* ---------- Log a dive: sends to the Cloudflare backend ---------- */
 const API='https://aradziev-api.aradziev.workers.dev';
-const BEACHES=[['shores','La Jolla Shores'],['boomer','Boomer & Shell Beach'],['wipeout','Wipeout & Hospital Point'],['windansea','Windansea & Marine Street'],
-  ['oceanbeach','Ocean Beach'],['sunsetcliffs','Sunset Cliffs'],['solana','Del Mar & Solana Beach reefs'],['leucadia','Leucadia & Encinitas reefs'],['carlsbad','Carlsbad reefs']];
+const BEACHES=ORDER.map(k=>[k,BEACH[k].n]);
 const NAME=Object.fromEntries(BEACHES);
-let own=(()=>{try{return localStorage.getItem('dive-owner')||''}catch{return ''}})();
-BEACHES.sort((a,b)=>LAT[b[0]]-LAT[a[0]]); // north to south
+let own=store.get('dive-owner','');
 $('lspot').innerHTML=BEACHES.map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');
-try{const ls=localStorage.getItem('dive-log-spot');if(ls&&NAME[ls])$('lspot').value=ls}catch{}
+let spotTouched=false;$('lspot').addEventListener('change',()=>spotTouched=true);
+// Default beach: the one you logged last, otherwise today's (or the next day's) #1.
+function defaultSpot(rows){if(spotTouched)return;const ls=store.get('dive-log-spot','');if(ls&&NAME[ls]){$('lspot').value=ls;return}if(rows&&rows[0]&&NAME[rows[0].spot_id])$('lspot').value=rows[0].spot_id}
 $('ldate').value=localISO();$('ldate').max=localISO();
 $('lrate').insertAdjacentHTML('beforeend',[1,2,3,4,5].map(n=>`<label style="--c:${col(n)};--f:${ink(n)}"><input type="radio" name="lrate" value="${n}"><span>${n}<small>${WORD[n-1]}</small></span></label>`).join(''));
 const lmsg=(t,c)=>{$('lmsg').textContent=t;$('lmsg').className='logmsg'+(c?' '+c:'')};
@@ -398,17 +692,28 @@ async function api(path,opt={}){
   if(!r.ok)throw Object.assign(new Error(j.error||('error '+r.status)),{status:r.status});
   return j;
 }
+// Your logs from this phone, shown in the Track record until the forecast picks them up.
+function pendingMine(){let a=[];try{a=JSON.parse(store.get('dive-mine','[]'))}catch{}
+  const have=new Set((D&&D.track||[]).map(t=>t.date+'|'+t.spot_id));const cut=addDays(localISO(),-10);
+  a=a.filter(m=>!have.has(m.date+'|'+m.spot_id)&&m.date>=cut);store.set('dive-mine',JSON.stringify(a));return a}
+// Owner sign-in is hidden: open it with ?owner in the address or a long press on "Log a dive".
+const ownerLink=/[?&]owner\b/.test(location.search);
 function ownerUI(){
   $('lnameRow').hidden=!!own;
   $('lwho').textContent=own?'Signed in as owner: your logs count right away.':'Logs from other divers are checked before they count toward the forecast.';
   $('lown').textContent=own?'Sign out of owner':'Owner sign-in';
+  $('lown').hidden=!(own||ownerLink||$('lown').dataset.shown);
   $('lownbox').hidden=true;$('review').hidden=!own;
-  if(own)loadReview();
+  if(own){loadReview();if(D)runStatus()}
 }
-$('lown').onclick=()=>{if(own){own='';try{localStorage.removeItem('dive-owner')}catch{}ownerUI();lmsg('')}else{$('lownbox').hidden=!$('lownbox').hidden;if(!$('lownbox').hidden)$('lcode').focus()}};
+let lp=null;const lh=$('logH');
+lh.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{$('lown').dataset.shown='1';ownerUI();$('lown').focus()},700)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>lh.addEventListener(ev,()=>clearTimeout(lp)));
+lh.addEventListener('contextmenu',e=>e.preventDefault());
+$('lown').onclick=()=>{if(own){own='';store.set('dive-owner','');try{localStorage.removeItem('dive-owner')}catch{}ownerUI();lmsg('')}else{$('lownbox').hidden=!$('lownbox').hidden;if(!$('lownbox').hidden)$('lcode').focus()}};
 $('lcodego').onclick=async()=>{
   const c=$('lcode').value.trim();if(!c)return;
-  try{own=c;await api('/dive/logs/pending');try{localStorage.setItem('dive-owner',c)}catch{}$('lcode').value='';ownerUI();lmsg('Signed in as owner.','ok')}
+  try{own=c;await api('/dive/logs/pending');store.set('dive-owner',c);$('lcode').value='';ownerUI();lmsg('Signed in as owner.','ok')}
   catch(e){own='';lmsg(e.status===401?'That code is not right.':'Could not reach the log server.','err')}
 };
 $('lcode').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('lcodego').click()}};
@@ -419,12 +724,18 @@ $('logf').onsubmit=async e=>{
   if(!$('ldate').value){lmsg('Pick the date of the dive.','err');return}
   if(!sc&&lo===''){lmsg('Give it a rating or a visibility.','err');return}
   $('lgo').disabled=true;lmsg('Sending…');
+  const rec={date:$('ldate').value,spot_id:$('lspot').value,score:sc||null,vis_low_ft:lo,vis_high_ft:hi===''?lo:hi,
+    time:$('ltime').value,surge:document.querySelector('input[name=lsurge]:checked')?.value||'',water_f:$('ltemp').value,
+    activity:document.querySelector('input[name=lact]:checked')?.value||'',note:$('lnote').value,name:own?'':$('lname').value,website:$('lweb').value};
   try{
-    const j=await api('/dive/logs',{method:'POST',body:JSON.stringify({date:$('ldate').value,spot_id:$('lspot').value,score:sc||null,
-      vis_low_ft:lo,vis_high_ft:hi===''?lo:hi,note:$('lnote').value,name:own?'':$('lname').value,website:$('lweb').value})});
-    try{localStorage.setItem('dive-log-spot',$('lspot').value)}catch{}
-    lmsg(j.status==='approved'?`Logged: ${NAME[$('lspot').value]}. It counts from tomorrow's forecast.`:'Thanks! Your dive is in. It counts once it has been checked.','ok');
-    $('lnote').value='';$('lvlo').value='';$('lvhi').value='';document.querySelectorAll('input[name=lrate]').forEach(r=>r.checked=false);
+    const j=await api('/dive/logs',{method:'POST',body:JSON.stringify(rec)});
+    store.set('dive-log-spot',rec.spot_id);
+    let mine=[];try{mine=JSON.parse(store.get('dive-mine','[]'))}catch{}
+    mine.unshift({date:rec.date,spot_id:rec.spot_id,score:rec.score,vis_low_ft:lo===''?null:+lo,vis_high_ft:(hi===''?lo:hi)===''?null:+(hi===''?lo:hi),status:j.status});
+    store.set('dive-mine',JSON.stringify(mine.slice(0,20)));
+    lmsg(j.status==='approved'?`Logged: ${NAME[rec.spot_id]}. It counts from tomorrow's forecast.`:'Thanks! Your dive is in. It counts once it has been checked.','ok');
+    ['lnote','lvlo','lvhi','ltime','ltemp'].forEach(id=>$(id).value='');document.querySelectorAll('#logf input[type=radio]').forEach(r=>r.checked=false);
+    if(D)render();
     if(own)loadReview();
   }catch(err){
     if(err.status===401&&own){own='';try{localStorage.removeItem('dive-owner')}catch{}ownerUI()}
@@ -435,8 +746,8 @@ async function loadReview(){
   const ul=$('revlist');
   try{
     const {logs}=await api('/dive/logs/pending');
-    ul.innerHTML=logs.length?logs.map(l=>`<li data-id="${l.id}"><b>${esc(NAME[l.spot_id]||l.spot_id)}</b> · ${esc(new Date(l.date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))}<br>
-      <span class="mute small">${l.score!=null?'Rated '+esc(fmtNum(l.score))+' · ':''}${l.vis_low_ft!=null?esc(l.vis_low_ft)+(l.vis_high_ft!=null&&l.vis_high_ft!==l.vis_low_ft?'-'+esc(l.vis_high_ft):'')+' ft':''}${l.name?' · by '+esc(l.name):''}</span>
+    ul.innerHTML=logs.length?logs.map(l=>`<li data-id="${l.id}"><b>${esc(NAME[l.spot_id]||l.spot_id)}</b> · ${esc(new Date(l.date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))}${l.dive_time?' '+esc(l.dive_time):''}<br>
+      <span class="mute small">${l.score!=null?'Rated '+esc(fmtNum(l.score))+' · ':''}${l.vis_low_ft!=null?esc(l.vis_low_ft)+(l.vis_high_ft!=null&&l.vis_high_ft!==l.vis_low_ft?'-'+esc(l.vis_high_ft):'')+' ft':''}${l.surge?' · '+esc(l.surge)+' surge':''}${l.water_f!=null?' · '+esc(l.water_f)+'°F':''}${l.activity?' · '+esc(l.activity):''}${l.name?' · by '+esc(l.name):''}</span>
       ${l.note?`<div class="small">${esc(l.note)}</div>`:''}<div class="acts"><button type="button" class="ok" data-act="approve">Approve</button><button type="button" data-act="reject">Reject</button></div></li>`).join('')
       :'<li class="mute small">Nothing waiting for review.</li>';
   }catch{ul.innerHTML='<li class="mute small">Could not load the review queue.</li>'}
@@ -447,8 +758,52 @@ $('revlist').onclick=async e=>{
   try{await api(`/dive/logs/${li.dataset.id}/${b.dataset.act}`,{method:'POST'});li.remove();if(!$('revlist').children.length)loadReview()}
   catch{li.querySelectorAll('button').forEach(x=>x.disabled=false)}
 };
+// Owner view: how this morning's run went (what it fetched, what failed).
+function runStatus(){
+  const g=D.generated_at,hrs=g?(Date.now()-new Date(g))/36e5:99,run=D.run||{},items=[];
+  items.push([hrs<26,`Ran ${g?when(g)+' ('+ago(g)+')':'never'}`]);
+  for(const s of D.sources||[]){const bad=/block|fail|fallback|lost|stale|mirror lag/i.test(s.via+' '+s.issued);items.push([!bad,`${s.source}: ${s.via}`])}
+  for(const a of D.alerts||[])if(/live access|stale data/i.test(a.kind))items.push([false,`${a.kind}: ${a.text}`]);
+  if(run.missing&&run.missing.length)items.push([false,'Missing from the run: '+run.missing.join(', ')]);
+  if(run.cam_new!=null)items.push([run.cam_new>0,run.cam_new>0?'Pier cam frame saved':'No new pier cam frame']);
+  if(run.share_image!=null)items.push([!!run.share_image,run.share_image?'Share image updated':'Share image not made: '+(run.share_error||'unknown')]);
+  $('runstat').innerHTML=items.map(([ok,t])=>`<li><span class="${ok?'good':'bad'}">${ok?'✓':'✕'}</span> ${esc(t)}</li>`).join('');
+}
+
+/* ---------- Good-day alerts (Web Push through the Cloudflare backend) ---------- */
+const b64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'='.repeat((4-s.length%4)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function notifyUI(){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||location.protocol!=='https:')return;
+  $('notify').hidden=false;
+  const on=store.get('dive-notify','');$('notThr').value=on||'3';
+  $('notGo').textContent=on?'Turn off alerts':'Turn on alerts';$('notGo').className='logbtn'+(on?' sec':'');
+  $('notTxt').textContent=on?`Alerts are on: you'll hear in the morning when any day this week reaches ${on}+ somewhere (once per day).`:'Get a notification in the morning when any day this week reaches your rating. Each good day alerts you once.';
+}
+async function saveThreshold(t){try{const c=await caches.open('dive-settings');await c.put('notify-threshold',new Response(String(t)))}catch{}}
+$('notGo').onclick=async()=>{
+  const on=store.get('dive-notify','');const m=(t,c)=>{$('notMsg').textContent=t;$('notMsg').className='logmsg'+(c?' '+c:'')};
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    if(on){const sub=await reg.pushManager.getSubscription();if(sub){await api('/push/dive/unsubscribe',{method:'POST',body:JSON.stringify({subscription:sub})}).catch(()=>{})}
+      store.set('dive-notify','');m('Alerts off.','ok');notifyUI();return}
+    if(await Notification.requestPermission()!=='granted'){m('Notifications are blocked for this app in your phone settings.','err');return}
+    const {key}=await api('/push/key');
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(key)});
+    const t=$('notThr').value;
+    await api('/push/dive/subscribe',{method:'POST',body:JSON.stringify({subscription:sub,threshold:+t})});
+    await saveThreshold(t);store.set('dive-notify',t);m('Alerts on.','ok');notifyUI();
+  }catch(e){m('Could not set up alerts: '+(e.message||e),'err')}
+};
+$('notThr').onchange=async()=>{if(store.get('dive-notify','')){const t=$('notThr').value;store.set('dive-notify','');$('notGo').click();await saveThreshold(t)}};
+
 ownerUI();
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+load();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+setInterval(()=>{if(D){header()}},60000);
+// Re-render on the hour so "today" rolls over once its best window passes.
+setInterval(()=>{if(D&&!document.hidden)render()},15*60000);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(notifyUI).catch(()=>{});
 }
 </script>
 </body>
