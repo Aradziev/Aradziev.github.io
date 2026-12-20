@@ -155,6 +155,28 @@ background:#0b1b2b url(img/abalone-top.webp) center/cover}
 .wrap>#app>p.mute.small{padding:8px 12px}
 .hero.block{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 .hero,.day,details.all,.al,.wip{box-shadow:0 2px 16px rgba(0,8,16,.45)}
+/* Log a dive (posts to the Cloudflare backend) */
+.logbox{margin-top:30px}
+.logcard{background:rgba(8,20,32,.86);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 2px 16px rgba(0,8,16,.45)}
+.logcard label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
+.logcard input,.logcard select,.logcard textarea{font:500 16px Manrope,sans-serif;color:var(--ink);background:var(--bg2);border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:8px 10px;width:100%}
+.logcard textarea{min-height:64px;resize:vertical}
+.logrow{display:flex;gap:10px}.logrow>*{flex:1}
+.rate{display:flex;gap:6px;border:0;padding:0;margin:0}.rate legend{font-size:13px;font-weight:700;color:var(--mute);margin-bottom:4px;padding:0}
+.rate label{flex:1;position:relative}.rate input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.rate span{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;border-radius:12px;border:1.5px solid var(--line);color:var(--ink);font:800 17px Manrope,sans-serif;line-height:1.1}
+.rate span small{font-size:11px;font-weight:600;opacity:.8}
+.rate input:checked+span{background:var(--c);border-color:var(--c);color:var(--f)}
+.rate input:focus-visible+span{outline:2px solid var(--link);outline-offset:2px}
+.logbtn{min-height:48px;border-radius:999px;border:0;background:var(--acc);color:#1a1206;font:800 16px Manrope,sans-serif;cursor:pointer}
+.logbtn:disabled{opacity:.6}
+.ghost{background:none;border:0;color:var(--link);font:600 14px Manrope,sans-serif;padding:6px 0;cursor:pointer;text-decoration:underline;align-self:flex-start}
+.logmsg{font-size:14px;margin:0}.logmsg.ok{color:#7ddfa8}.logmsg.err{color:#ff9a8a}
+.rev{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.rev li{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.rev .acts{display:flex;gap:8px;margin-top:8px}
+.rev .acts button{flex:1;min-height:40px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:700 14px Manrope,sans-serif;cursor:pointer}
+.rev .acts button.ok{background:#1e9e62;border-color:#1e9e62;color:#fff}
 </style>
 </head>
 <body>
@@ -163,6 +185,35 @@ background:#0b1b2b url(img/abalone-top.webp) center/cover}
   <div class="mute small" id="upd">Loading…</div>
   <div id="stale" hidden class="stale"></div>
   <div id="app"><p class="load">Loading the latest forecast…</p></div>
+  <section class="logbox" id="logbox" aria-labelledby="logH">
+    <h2 id="logH">Log a dive</h2>
+    <form class="logcard" id="logf" novalidate>
+      <div class="logrow">
+        <label>Date<input type="date" id="ldate" required></label>
+        <label>Beach<select id="lspot" required></select></label>
+      </div>
+      <fieldset class="rate" id="lrate"><legend>How was it?</legend></fieldset>
+      <div class="logrow">
+        <label>Visibility from (ft)<input id="lvlo" type="number" inputmode="numeric" min="0" max="120" placeholder="10"></label>
+        <label>to (ft)<input id="lvhi" type="number" inputmode="numeric" min="0" max="120" placeholder="15"></label>
+      </div>
+      <label>Notes (optional)<textarea id="lnote" maxlength="500" placeholder="Surge, temperature, what you saw…"></textarea></label>
+      <label id="lnameRow">Your name (optional)<input id="lname" maxlength="40" autocomplete="nickname"></label>
+      <input type="text" id="lweb" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+      <button class="logbtn" id="lgo" type="submit">Send dive log</button>
+      <p class="logmsg" id="lmsg" role="status" aria-live="polite"></p>
+      <p class="mute small" id="lwho" style="margin:0">Logs from other divers are checked before they count toward the forecast.</p>
+      <button type="button" class="ghost" id="lown">Owner sign-in</button>
+      <div id="lownbox" hidden>
+        <label>Owner code<input id="lcode" type="password" autocomplete="current-password"></label>
+        <button type="button" class="logbtn" id="lcodego" style="margin-top:8px;width:100%">Sign in</button>
+      </div>
+    </form>
+    <div id="review" hidden>
+      <h2>Review queue</h2>
+      <ul class="rev" id="revlist"></ul>
+    </div>
+  </section>
 </div>
 <script>
 {
@@ -295,7 +346,7 @@ function render(){
       let miss='';if(t.vis_low_ft!=null&&t.fc_low_ft!=null){const m=((+t.vis_low_ft+ +t.vis_high_ft)-(+t.fc_low_ft+ +t.fc_high_ft))/2;miss=` <span class="miss ${m>=0?'up':'dn'}">${m>=0?'+':''}${fmtNum(Math.round(m*2)/2)}</span>`}
       return `<tr><td>${esc(new Date(t.date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</td><td>${esc(short[t.spot_id]||t.spot||t.spot_id)}</td><td class="n">${esc(seen)}${miss}</td><td class="n">${t.fc_vis_ft?esc(t.fc_vis_ft)+' ft':'—'}</td><td class="n">${t.score!=null?esc(fmtNum(t.score)):'—'}</td><td class="n">${t.fc_score!=null?esc(fmtNum(t.fc_score)):'—'}</td></tr>`}).join('')}</tbody></table></div>`;
   if((D.sources||[]).length)h+=`<h2>Sources</h2><ul class="src">${D.sources.map(x=>`<li>${esc(x.source)} — ${esc(x.issued)} <span>(${esc(x.via)})</span></li>`).join('')}</ul>`;
-  h+=`<p class="foot">Forecast by Claude, updated every morning around 7 AM. Log your dives on the <a href="https://claude.ai/artifact/7PYS73XknZPNjoMDtBnUV8">full dashboard</a>.</p>`;
+  h+=`<p class="foot">Forecast by Claude, updated every morning around 7 AM. Log your dives below.</p>`;
   $('app').innerHTML=h;
 }
 function header(){
@@ -328,6 +379,74 @@ async function load(){
 load();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 setInterval(()=>D&&header(),60000);
+
+/* ---------- Log a dive: sends to the Cloudflare backend ---------- */
+const API='https://aradziev-api.aradziev.workers.dev';
+const BEACHES=[['shores','La Jolla Shores'],['boomer','Boomer & Shell Beach'],['wipeout','Wipeout & Hospital Point'],['windansea','Windansea & Marine Street'],
+  ['oceanbeach','Ocean Beach'],['sunsetcliffs','Sunset Cliffs'],['solana','Del Mar & Solana Beach reefs'],['leucadia','Leucadia & Encinitas reefs'],['carlsbad','Carlsbad reefs']];
+const NAME=Object.fromEntries(BEACHES);
+let own=(()=>{try{return localStorage.getItem('dive-owner')||''}catch{return ''}})();
+$('lspot').innerHTML=BEACHES.map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');
+try{const ls=localStorage.getItem('dive-log-spot');if(ls&&NAME[ls])$('lspot').value=ls}catch{}
+$('ldate').value=localISO();$('ldate').max=localISO();
+$('lrate').insertAdjacentHTML('beforeend',[1,2,3,4,5].map(n=>`<label style="--c:${col(n)};--f:${ink(n)}"><input type="radio" name="lrate" value="${n}"><span>${n}<small>${WORD[n-1]}</small></span></label>`).join(''));
+const lmsg=(t,c)=>{$('lmsg').textContent=t;$('lmsg').className='logmsg'+(c?' '+c:'')};
+async function api(path,opt={}){
+  const h={'Content-Type':'application/json'};if(own)h.Authorization='Bearer '+own;
+  const r=await fetch(API+path,{...opt,headers:h});let j={};try{j=await r.json()}catch{}
+  if(!r.ok)throw Object.assign(new Error(j.error||('error '+r.status)),{status:r.status});
+  return j;
+}
+function ownerUI(){
+  $('lnameRow').hidden=!!own;
+  $('lwho').textContent=own?'Signed in as owner: your logs count right away.':'Logs from other divers are checked before they count toward the forecast.';
+  $('lown').textContent=own?'Sign out of owner':'Owner sign-in';
+  $('lownbox').hidden=true;$('review').hidden=!own;
+  if(own)loadReview();
+}
+$('lown').onclick=()=>{if(own){own='';try{localStorage.removeItem('dive-owner')}catch{}ownerUI();lmsg('')}else{$('lownbox').hidden=!$('lownbox').hidden;if(!$('lownbox').hidden)$('lcode').focus()}};
+$('lcodego').onclick=async()=>{
+  const c=$('lcode').value.trim();if(!c)return;
+  try{own=c;await api('/dive/logs/pending');try{localStorage.setItem('dive-owner',c)}catch{}$('lcode').value='';ownerUI();lmsg('Signed in as owner.','ok')}
+  catch(e){own='';lmsg(e.status===401?'That code is not right.':'Could not reach the log server.','err')}
+};
+$('lcode').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('lcodego').click()}};
+$('logf').onsubmit=async e=>{
+  e.preventDefault();
+  const sc=document.querySelector('input[name=lrate]:checked')?.value;
+  const lo=$('lvlo').value,hi=$('lvhi').value;
+  if(!$('ldate').value){lmsg('Pick the date of the dive.','err');return}
+  if(!sc&&lo===''){lmsg('Give it a rating or a visibility.','err');return}
+  $('lgo').disabled=true;lmsg('Sending…');
+  try{
+    const j=await api('/dive/logs',{method:'POST',body:JSON.stringify({date:$('ldate').value,spot_id:$('lspot').value,score:sc||null,
+      vis_low_ft:lo,vis_high_ft:hi===''?lo:hi,note:$('lnote').value,name:own?'':$('lname').value,website:$('lweb').value})});
+    try{localStorage.setItem('dive-log-spot',$('lspot').value)}catch{}
+    lmsg(j.status==='approved'?`Logged: ${NAME[$('lspot').value]}. It counts from tomorrow's forecast.`:'Thanks! Your dive is in. It counts once it has been checked.','ok');
+    $('lnote').value='';$('lvlo').value='';$('lvhi').value='';document.querySelectorAll('input[name=lrate]').forEach(r=>r.checked=false);
+    if(own)loadReview();
+  }catch(err){
+    if(err.status===401&&own){own='';try{localStorage.removeItem('dive-owner')}catch{}ownerUI()}
+    lmsg(err.status===429?'Too many logs from here in the last hour. Try again later.':navigator.onLine?'Could not send: '+err.message:'You look offline. Try again when you have signal.','err');
+  }finally{$('lgo').disabled=false}
+};
+async function loadReview(){
+  const ul=$('revlist');
+  try{
+    const {logs}=await api('/dive/logs/pending');
+    ul.innerHTML=logs.length?logs.map(l=>`<li data-id="${l.id}"><b>${esc(NAME[l.spot_id]||l.spot_id)}</b> · ${esc(new Date(l.date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))}<br>
+      <span class="mute small">${l.score!=null?'Rated '+esc(fmtNum(l.score))+' · ':''}${l.vis_low_ft!=null?esc(l.vis_low_ft)+(l.vis_high_ft!=null&&l.vis_high_ft!==l.vis_low_ft?'-'+esc(l.vis_high_ft):'')+' ft':''}${l.name?' · by '+esc(l.name):''}</span>
+      ${l.note?`<div class="small">${esc(l.note)}</div>`:''}<div class="acts"><button type="button" class="ok" data-act="approve">Approve</button><button type="button" data-act="reject">Reject</button></div></li>`).join('')
+      :'<li class="mute small">Nothing waiting for review.</li>';
+  }catch{ul.innerHTML='<li class="mute small">Could not load the review queue.</li>'}
+}
+$('revlist').onclick=async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const li=b.closest('[data-id]');
+  li.querySelectorAll('button').forEach(x=>x.disabled=true);
+  try{await api(`/dive/logs/${li.dataset.id}/${b.dataset.act}`,{method:'POST'});li.remove();if(!$('revlist').children.length)loadReview()}
+  catch{li.querySelectorAll('button').forEach(x=>x.disabled=false)}
+};
+ownerUI();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

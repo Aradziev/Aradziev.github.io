@@ -1,5 +1,5 @@
 // Workout App service worker: app works offline. Bump CACHE when files change.
-const CACHE = 'bench-v11';
+const CACHE = 'bench-v12';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'img/plates.webp'];
 
 self.addEventListener('install', e => {
@@ -17,6 +17,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  if (new URL(req.url).hostname.endsWith('workers.dev')) return; // live backend: never cache
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(res => {
       const copy = res.clone(); caches.open(CACHE).then(c => c.put('index.html', copy)); return res;
@@ -27,4 +28,23 @@ self.addEventListener('fetch', e => {
     if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;
   })));
+});
+
+// Rest timer: the Cloudflare backend sends an empty push when rest ends.
+// If the app is on screen it beeps by itself, so only notify when it isn't.
+self.addEventListener('push', e => {
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    if (list.some(c => c.visibilityState === 'visible')) return;
+    return self.registration.showNotification('Rest over — lift!', {
+      body: 'Your rest timer is done.', icon: 'icon-192.png', badge: 'icon-192.png',
+      tag: 'rest', renotify: true, vibrate: [300, 120, 300, 120, 300],
+    });
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const c = list.find(c => new URL(c.url).pathname.includes('/bench'));
+    return c ? c.focus() : self.clients.openWindow('./');
+  }));
 });

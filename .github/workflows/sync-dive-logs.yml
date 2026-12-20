@@ -1,0 +1,28 @@
+name: Sync dive logs
+
+# Copies approved dive logs from the Cloudflare backend into dive/data/logs.json
+# shortly before the daily forecast runs (~7 AM Pacific), so the forecast can use them.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 14 * * *'   # 6:20 AM PST / 7:20 AM PDT
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download approved logs
+        run: |
+          curl -fsS --retry 3 https://aradziev-api.aradziev.workers.dev/dive/logs -o /tmp/logs.json
+          python3 -c "import json;d=json.load(open('/tmp/logs.json'));assert isinstance(d.get('logs'),list)"
+          python3 -c "import json;d=json.load(open('/tmp/logs.json'));json.dump(d,open('dive/data/logs.json','w'),indent=1)"
+      - name: Commit if changed
+        run: |
+          git add dive/data/logs.json
+          if git diff --cached --quiet; then echo "No new logs"; exit 0; fi
+          git -c user.name="dive-log-sync" -c user.email="actions@github.com" commit -m "Dive logs: sync approved logs"
+          git push

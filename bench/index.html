@@ -163,6 +163,8 @@ input.tdisp{-webkit-background-clip:border-box;background:transparent;color:var(
         <div class="presets"><button type="button" data-preset="90" aria-label="Set rest to 1 minute 30 seconds">1:30</button><button type="button" data-preset="180" aria-label="Set rest to 3 minutes">3:00</button></div>
         <button type="button" class="pri tgo" id="tgo">Start</button>
         <label class="chk"><input type="checkbox" id="auto" checked> Start rest automatically when I add a set</label>
+        <label class="chk" id="pushRow" hidden><input type="checkbox" id="pushOn"> Alert me when rest is over, even with the screen off</label>
+        <p class="sub" id="pushMsg" hidden style="margin:-6px 0 0;font-size:13px"></p>
         <label class="chk" id="wakeRow" hidden><input type="checkbox" id="wake"> Keep screen on while the app is open</label>
       </div>
 
@@ -310,6 +312,7 @@ function drawTimer(){
   $('tgo').textContent=endAt?'Reset':'Start';
   $('tgo').classList.toggle('pri',!endAt);
   if(endAt&&rem<=0&&!beeped){beeped=true;beep()}
+  pushSync();
   document.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.preset===dur)));
 }
 function setDur(sec){dur=Math.max(5,Math.min(3600,Math.round(sec)));store.set('bench-rest',dur)}
@@ -561,6 +564,60 @@ const lb=store.get('bench-lastbackup',null);
 if(workouts.length>5&&(!lb||(new Date(today())-new Date(lb))/864e5>30))$('banner').innerHTML='<div class="banner">It\'s been a while since your last backup — tap Download backup at the bottom.</div>';
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---------- screen-off rest alerts (Cloudflare backend sends a push when rest ends) ---------- */
+const API='https://aradziev-api.aradziev.workers.dev';
+const pushOK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol==='https:';
+var pushSub=null,pushSent=null,pushT=null,pushErr=false; // var: drawTimer runs before this line
+const pushMsg=t=>{$('pushMsg').textContent=t||'';$('pushMsg').hidden=!t};
+const b64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'='.repeat((4-s.length%4)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function getSub(create){
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub&&create){
+    const {key}=await (await fetch(API+'/push/key')).json();
+    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(key)});
+  }
+  return sub;
+}
+async function pushPost(path,body){
+  const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error(r.status);
+}
+/* Called on every timer redraw; only talks to the server when the end time changes. */
+function pushSync(){
+  if(!pushSub)return;
+  const want=endAt&&endAt>Date.now()?endAt:null;
+  if(want===pushSent)return;
+  pushSent=want;clearTimeout(pushT);
+  pushT=setTimeout(()=>{
+    const body={subscription:pushSub.toJSON()};
+    (want?pushPost('/push/timer',{...body,seconds:Math.max(1,(want-Date.now())/1000)}):pushPost('/push/cancel',body))
+      .then(()=>{if(pushErr){pushErr=false;pushMsg('')}}).catch(()=>{pushSent=undefined;pushErr=true;pushMsg(navigator.onLine?'Screen-off alert couldn\'t be set. The in-app beep still works.':'Offline: screen-off alert not set. The in-app beep still works.')});
+  },400);
+}
+async function pushInit(){
+  if(!pushOK)return;
+  $('pushRow').hidden=false;
+  const on=store.get('bench-push',false)&&Notification.permission==='granted';
+  $('pushOn').checked=on;
+  if(on){try{pushSub=await getSub(true);pushSent=undefined;pushSync()}catch{pushMsg('Screen-off alerts couldn\'t start.')}}
+  if(store.get('bench-push',false)&&Notification.permission==='denied')pushMsg('Notifications are blocked for this app in Chrome settings.');
+}
+$('pushOn').onchange=async()=>{
+  if($('pushOn').checked){
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){$('pushOn').checked=false;pushMsg(perm==='denied'?'Notifications are blocked. Allow them for this app in Chrome settings, then try again.':'');return}
+    try{pushSub=await getSub(true);store.set('bench-push',true);pushSent=undefined;pushSync();pushMsg(endAt?'':'On. Start a rest and you\'ll get an alert when it ends.')}
+    catch{$('pushOn').checked=false;pushMsg('Couldn\'t turn on alerts. Check your connection and try again.')}
+  }else{
+    store.set('bench-push',false);
+    const sub=pushSub;pushSub=null;pushSent=null;pushMsg('');
+    if(sub){pushPost('/push/cancel',{subscription:sub.toJSON()}).catch(()=>{});sub.unsubscribe().catch(()=>{})}
+  }
+};
+pushInit();
+
 }
 </script>
 </body>

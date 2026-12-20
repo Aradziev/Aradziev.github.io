@@ -1,5 +1,5 @@
 // Dive Forecast service worker: app works offline. Bump CACHE when files change.
-const CACHE = 'dive-v37';
+const CACHE = 'dive-v38';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'img/abalone-top.webp'];
 
 self.addEventListener('install', e => {
@@ -17,6 +17,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  if (new URL(req.url).hostname.endsWith('workers.dev')) return; // live backend: never cache
   if (new URL(req.url).pathname.includes('/data/')) {
     const key = new URL(req.url); key.search = '';
     e.respondWith(fetch(req).then(res => {

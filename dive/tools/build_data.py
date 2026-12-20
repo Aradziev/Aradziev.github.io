@@ -40,6 +40,18 @@ for p in sorted(glob.glob(os.path.join(obs_dir, "**", "*.json"), recursive=True)
         continue
     obs.append({k: d.get(k) for k in ("date", "spot_id", "vis_low_ft", "vis_high_ft", "score")})
 
+# Dives logged in the app (Cloudflare backend), copied to data/logs.json each morning
+# by the "Sync dive logs" GitHub workflow. Only the owner's own logs go in the track record;
+# other divers' approved logs stay in logs.json for the forecast task to weigh.
+seen = {(o["date"], o["spot_id"]) for o in obs}
+try:
+    for l in json.load(open(os.path.join(os.path.dirname(os.path.abspath(out)), "logs.json"))).get("logs", []):
+        if l.get("source") == "owner" and (l.get("date"), l.get("spot_id")) not in seen:
+            seen.add((l["date"], l["spot_id"]))
+            obs.append({k: l.get(k) for k in ("date", "spot_id", "vis_low_ft", "vis_high_ft", "score")})
+except Exception:
+    pass
+
 # Same-day (lead 0) forecast for each logged dive, newest run for that date.
 lead0 = {}
 for r in flog:
