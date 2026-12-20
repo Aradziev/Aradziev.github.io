@@ -119,12 +119,12 @@ function render(){var t=S.times[S.sel],cs=comps();drawCompass(cs);
 function select(k){S.sel=k;var n=comps().length;if(S.only>=n)S.only=0;render();loadFrame();solveAll();}
 // pick which swell the arrows, shelter colours and tap readout show
 $('swList').addEventListener('click',function(e){var b=e.target.closest('button[data-i]');if(!b)return;var i=+b.dataset.i;
-  S.only=i;render();shelterKey={};updateShelter();pushDeck();showFocus();});
+  S.only=i;render();shelterKey={};updateShelter();pushDeck();showFocus();drawPointer();});
 function shown(i){return S.wi||S.only<0||S.only===i;}
 $('swT').addEventListener('input',function(){select(+this.value);});
 $('swT').addEventListener('change',function(){this.blur();});
 function press(id,on){$(id).setAttribute('aria-pressed',on);}
-$('lyCrest').onclick=function(){S.lay.crest=!S.lay.crest;press('lyCrest',S.lay.crest);pushDeck();};
+$('lyCrest').onclick=function(){S.lay.crest=!S.lay.crest;press('lyCrest',S.lay.crest);$('sevKey').hidden=!S.lay.crest;drawPointer();};
 $('lyHs').onclick=function(){S.lay.hs=!S.lay.hs;press('lyHs',S.lay.hs);showHs();render();};
 $('lyFocus').onclick=function(){S.lay.focus=!S.lay.focus;press('lyFocus',S.lay.focus);showFocus();render();};
 $('lyWi').onclick=function(){S.wi=!S.wi;press('lyWi',S.wi);$('wiRows').hidden=!S.wi;$('tRow').hidden=S.wi||S.times.length<2;
@@ -164,7 +164,7 @@ function loadFrame(){var t=S.times[S.sel];if(!t)return;var k=S.sel;
 function showHs(){if(map.getLayer('mophs'))map.setLayoutProperty('mophs','visibility',S.lay.hs&&!S.wi?'visible':'none');}
 
 // ---------- swell lines + focus (worker)
-var W=new Worker('wave-worker.js?v=4'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
+var W=new Worker('wave-worker.js?v=5'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
 var ready=IDX.then(function(s){W.postMessage({type:'init',base:new URL(TB+'t/',location.href).href,index:Object.keys(s)});});   // solves wait for this
 var DATA={w:-117.46,e:-117.17,s:32.62,n:33.28};
 function lon2x(l){return (l+180)/360;}
@@ -222,33 +222,42 @@ function showFocus(){var f=useFine(),on=S.lay.focus;
   if(map.getLayer('focC'))map.setLayoutProperty('focC','visibility',on&&!f&&swellsReady('coarse')?'visible':'none');
   if(map.getLayer('focF'))map.setLayoutProperty('focF','visibility',on&&f?'visible':'none');}
 
-// ---------- swell arrows: still arrows on the water, one colour per swell, pointing the way that swell travels there
-// (they bend with the seafloor). Size and brightness = how big that swell is at that spot (its offshore height x the
-// seafloor's focus there), so they shrink and fade where reefs and points block it.
-var ARROW=(function(){var c=document.createElement('canvas');c.width=c.height=64;var g=c.getContext('2d');g.fillStyle='#fff';
-  g.beginPath();g.moveTo(32,3);g.lineTo(52,30);g.lineTo(38,30);g.lineTo(38,61);g.lineTo(26,61);g.lineTo(26,30);g.lineTo(12,30);g.closePath();g.fill();return c.toDataURL();})();
-var Ext=new deck.DataFilterExtension({filterSize:1}),EARTH_C=40075016.686*Math.cos(32.9*Math.PI/180);
-// zoomed out, show every 2nd / 4th / 8th arrow so they stay ~46 px apart
-function rankMin(spacing){var mpp=EARTH_C/(512*Math.pow(2,map.getZoom()));return Math.max(0,Math.min(3,Math.ceil(Math.log2(46*mpp/spacing))));}
-// arrows as objects; coarse ones inside the fine window are dropped when the fine ones show
-function arrowData(a,clip){var out=[];for(var k=0;k<a.length;k+=5){var x=a[k],y=a[k+1];
-    if(clip&&x>clip[0][0]&&x<clip[1][0]&&y<clip[0][1]&&y>clip[2][1])continue;out.push({p:[x,y,0],b:a[k+2],f:a[k+3],rk:a[k+4]});}
-  return out;}
-window.swellDeckLayers=function(){if(!S.lay.crest)return [];var out=[],fine=useFine();
-  for(var i=0;i<(want.n||0);i++){if(!shown(i))continue;var h=have[i],w=want[i];if(!h||!w||h.dir!==w.dir||h.tp!==w.tp||!h.coarse)continue;
-    if(!h.coarse.ad)h.coarse.ad=arrowData(h.coarse.arrows);
-    if(fine){if(!h.fine.ad)h.fine.ad=arrowData(h.fine.arrows);if(!h.fine.cad)h.fine.cad=arrowData(h.coarse.arrows,h.fine.bounds);
-      out.push(arrowLayer('arr'+i+'o',h.fine.cad,i,w,512),arrowLayer('arr'+i+'f',h.fine.ad,i,w,192));}
-    else out.push(arrowLayer('arr'+i+'c',h.coarse.ad,i,w,512));}
-  return out;};
-function arrowLayer(id,d,i,w,spacing){var col=COLORS[i],hs=w.hs*FT,rm=rankMin(spacing);
-  return new deck.IconLayer({id:id,data:d,getPosition:function(o){return o.p;},iconAtlas:ARROW,
-    iconMapping:{a:{x:0,y:0,width:64,height:64,mask:true}},getIcon:function(){return 'a';},billboard:false,sizeUnits:'pixels',
-    getSize:function(o){var l=hs*Math.sqrt(Math.max(0,o.f));return 13+15*Math.min(1,l/6);},
-    getAngle:function(o){return -o.b;},
-    getColor:function(o){var l=hs*Math.sqrt(Math.max(0,o.f));return [col[0],col[1],col[2],Math.round(60+195*Math.min(1,l/4))];},
-    getFilterValue:function(o){return o.rk;},filterRange:[rm,3],extensions:[Ext],
-    parameters:{depthCompare:'less-equal'},updateTriggers:{getSize:[hs],getColor:[hs,i]}});}
+// ---------- the pointer: one marker fixed at the centre of the screen (it follows the camera). For each swell it draws an
+// arrow pointing the way that swell travels at that exact spot (after bending over the seafloor), coloured by severity:
+// the biggest waves to expect there (about 1.8 x the swell's height at that spot), green when small, red when big.
+var MAXF=1.8,SEV=[[0,[46,204,96]],[3,[150,215,60]],[5,[245,205,45]],[7,[250,135,40]],[10,[232,48,48]]];
+function sevColor(f){var a=SEV[0],b=SEV[SEV.length-1];for(var i=0;i<SEV.length-1;i++)if(f>=SEV[i][0]&&f<=SEV[i+1][0]){a=SEV[i];b=SEV[i+1];break;}
+  if(f>=b[0])a=b;var t=b[0]>a[0]?(f-a[0])/(b[0]-a[0]):0;return 'rgb('+[0,1,2].map(function(k){return Math.round(a[1][k]+(b[1][k]-a[1][k])*t);}).join(',')+')';}
+var EARTH_C=40075016.686*Math.cos(32.9*Math.PI/180);
+var ptr=document.createElement('div');ptr.id='ptr';ptr.innerHTML='<svg viewBox="-90 -90 180 180" aria-hidden="true"></svg><div class="pi"></div>';document.body.appendChild(ptr);
+// nearest solved sample (direction + focus) to a point, for one swell
+function sampleNear(h,lng,lat){var g=null,lim;
+  if(useFine()&&h.fine){var b=h.fine.bounds;if(lng>b[0][0]&&lng<b[1][0]&&lat<b[0][1]&&lat>b[2][1]){g=h.fine.arrows;lim=260;}}
+  if(!g){g=h.coarse&&h.coarse.arrows;lim=700;}if(!g)return null;
+  var cl=Math.cos(lat*Math.PI/180),best=null,bd=Infinity;
+  for(var k=0;k<g.length;k+=5){var dx=(g[k]-lng)*cl,dy=g[k+1]-lat,d=dx*dx+dy*dy;if(d<bd){bd=d;best=k;}}
+  if(best===null||Math.sqrt(bd)*111320>lim)return null;return {b:g[best+2],f:g[best+3]};}
+function screenAngle(lng,lat,b){var p0=map.project([lng,lat]),r=b*Math.PI/180,
+  p1=map.project([lng+Math.sin(r)*200/(111320*Math.cos(lat*Math.PI/180)),lat+Math.cos(r)*200/111320]);
+  return Math.atan2(p1.x-p0.x,-(p1.y-p0.y));}
+var ptrRaf=0;function schedulePointer(){if(!ptrRaf)ptrRaf=requestAnimationFrame(function(){ptrRaf=0;drawPointer();});}
+map.on('move',schedulePointer);
+function drawPointer(){if(!S.lay.crest){ptr.hidden=true;return;}ptr.hidden=false;
+  var c=map.getCenter(),svg='',rows=[],any=false,list=[];
+  for(var i=0;i<(want.n||0);i++){var h=have[i],w=want[i];if(!h||!w||h.dir!==w.dir||h.tp!==w.tp)continue;var s0=sampleNear(h,c.lng,c.lat);if(s0)list.push([i,h,w,s0]);}
+  // several swells: arrows side by side (parallel, 16 px apart) so ones from similar directions don't hide each other
+  list.forEach(function(it,n){var i=it[0],h=it[1],w=it[2],s=it[3],off=(n-(list.length-1)/2)*16;any=true;
+    var hs=w.hs*Math.sqrt(Math.max(0,s.f))*FT,mx=hs*MAXF,col=sevColor(mx),a=screenAngle(c.lng,c.lat,s.b),x=Math.sin(a),y=-Math.cos(a),
+      L=62,wd=3+Math.min(4,hs*0.6),px=-y,py=x,ox=px*off,oy=py*off,hx=x*L+ox,hy=y*L+oy,bx=x*(L-20)+ox,by=y*(L-20)+oy,tx=-x*L+ox,ty=-y*L+oy,hw=8+Math.min(4,hs*0.6),dim=1;
+    svg+='<g opacity="'+dim+'"><line x1="'+tx+'" y1="'+ty+'" x2="'+bx+'" y2="'+by+'" stroke="rgba(0,0,0,.55)" stroke-width="'+(wd+3)+'" stroke-linecap="round"/>'
+      +'<line x1="'+tx+'" y1="'+ty+'" x2="'+bx+'" y2="'+by+'" stroke="'+col+'" stroke-width="'+wd+'" stroke-linecap="round"/>'
+      +'<path d="M'+hx+' '+hy+'L'+(bx+px*hw)+' '+(by+py*hw)+'L'+(bx-px*hw)+' '+(by-py*hw)+'Z" fill="'+col+'" stroke="rgba(0,0,0,.6)" stroke-width="1.5" stroke-linejoin="round"/>'
+      +'<text x="'+(tx-x*14)+'" y="'+(ty-y*14+4)+'" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" stroke="rgba(0,0,0,.75)" stroke-width="3" paint-order="stroke">'+dirName(w.dir0)+'</text></g>';
+    rows.push('<div><i style="background:'+col+'"></i><b>'+dirName(w.dir0)+' '+Math.round(w.tp0)+' s</b> '+(S.wi?Math.round(Math.sqrt(s.f)*100)+'% of offshore':'~'+(hs<10?hs.toFixed(1):Math.round(hs))+' ft · max ~'+Math.round(mx)+' ft')+'</div>');});
+  svg+='<circle r="5" fill="#fff" stroke="rgba(0,0,0,.7)" stroke-width="2"/>';
+  ptr.querySelector('svg').innerHTML=svg;
+  ptr.querySelector('.pi').innerHTML=rows.length?rows.join(''):(want.n?(any?'':'<div>No swell reaches here</div>'):'<div>Loading swell…</div>');}
+window.swellDeckLayers=function(){schedulePointer();return [];};
 
 // ---------- tap: add the waves at that spot to the depth readout
 function cellAt(lat,lng){var gi=Math.round((lat-G0.lat)/G0.d),gj=Math.round((lng-G0.lon)/G0.d);
