@@ -386,6 +386,7 @@ const BEACHES=[['shores','La Jolla Shores'],['boomer','Boomer & Shell Beach'],['
   ['oceanbeach','Ocean Beach'],['sunsetcliffs','Sunset Cliffs'],['solana','Del Mar & Solana Beach reefs'],['leucadia','Leucadia & Encinitas reefs'],['carlsbad','Carlsbad reefs']];
 const NAME=Object.fromEntries(BEACHES);
 let own=(()=>{try{return localStorage.getItem('dive-owner')||''}catch{return ''}})();
+BEACHES.sort((a,b)=>LAT[b[0]]-LAT[a[0]]); // north to south
 $('lspot').innerHTML=BEACHES.map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');
 try{const ls=localStorage.getItem('dive-log-spot');if(ls&&NAME[ls])$('lspot').value=ls}catch{}
 $('ldate').value=localISO();$('ldate').max=localISO();
