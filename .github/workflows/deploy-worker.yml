@@ -29,11 +29,12 @@ jobs:
 
       - name: Create the database the first time, and fill in its id
         run: |
-          id=$(npx wrangler d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s).find(d=>d.name==="aradziev-db");process.stdout.write(x?x.uuid:"")})')
-          if [ -z "$id" ]; then
-            npx wrangler d1 create aradziev-db
-            id=$(npx wrangler d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).find(d=>d.name==="aradziev-db").uuid))')
-          fi
+          set -e
+          npx wrangler whoami
+          getid() { npx wrangler d1 list --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s.slice(s.indexOf("[")));const x=j.find(d=>d.name==="aradziev-db");process.stdout.write(x?x.uuid:"")}catch{}})'; }
+          id=$(getid)
+          if [ -z "$id" ]; then npx wrangler d1 create aradziev-db; id=$(getid); fi
+          [ -n "$id" ] || { echo "Could not find or create the D1 database"; exit 1; }
           sed -i "s/REPLACE_WITH_D1_ID/$id/" wrangler.toml
           echo "D1 id: $id"
 
