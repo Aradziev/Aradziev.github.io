@@ -1,5 +1,5 @@
 // Service worker: works offline. Bump CACHE when files change.
-const CACHE = 't-v5';
+const CACHE = 't-v6';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'bg/t.webp', 'bg/w.webp'];
 
 self.addEventListener('install', e => {
