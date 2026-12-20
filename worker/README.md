@@ -1,0 +1,44 @@
+# aradziev-api (Cloudflare Worker)
+
+One small backend for the site's apps. Free Cloudflare plan covers it.
+
+| Route | Who | What |
+|---|---|---|
+| `GET /health` | anyone | `{"ok":true}` |
+| `POST /dive/logs` | anyone (from aradziev.github.io) | Log a dive. Others' logs wait for review; with your owner code they're approved at once. 5 per hour per visitor. |
+| `GET /dive/logs` | anyone | Approved logs, for the daily forecast to read. |
+| `GET /dive/logs/pending` | owner | Review queue. |
+| `POST /dive/logs/<id>/approve` · `/reject` | owner | Review. |
+| `GET /push/key` | anyone | Public key the Workout App subscribes with. |
+| `POST /push/timer` `{subscription, seconds}` | app | Rest alert fires on the second, screen off or not. |
+| `POST /push/cancel` `{subscription}` | app | Cancel it. |
+| `GET /tiles/<path>` | anyone | Depth-map tiles from R2 (off until R2 is turned on). |
+
+Owner = header `Authorization: Bearer <OWNER_CODE>`.
+
+Storage: D1 database `aradziev-db` (logs, push subscriptions, the Worker's own push keys),
+one Durable Object per phone for rest timers, R2 bucket `aradziev-tiles` later.
+
+## Deploying
+
+GitHub Actions does it (`.github/workflows/deploy-worker.yml`): it creates the database the
+first time, applies `migrations/`, deploys, and sets the owner code. Repo secrets needed:
+
+- `CLOUDFLARE_API_TOKEN` — Cloudflare → My Profile → API Tokens → Create Token →
+  "Edit Cloudflare Workers" template, then add **Account · D1 · Edit**.
+- `CLOUDFLARE_ACCOUNT_ID` — shown on the Cloudflare dashboard (Workers & Pages, right side).
+- `OWNER_CODE` — any long private code you pick.
+
+The account also needs a workers.dev subdomain (Workers & Pages page, first visit).
+
+Run it: GitHub → Actions → Deploy Cloudflare Worker → Run workflow. After that it
+redeploys itself whenever `worker/` changes on main.
+
+## Local testing
+
+```
+cd worker && npm install
+echo OWNER_CODE=test > .dev.vars
+npx wrangler d1 migrations apply aradziev-db --local
+npx wrangler dev
+```

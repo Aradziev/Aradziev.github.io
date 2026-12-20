@@ -1,0 +1,219 @@
+// aradziev-api: one Worker serving the site's apps.
+//
+//   GET  /health
+//   POST /dive/logs                 anyone: submit a dive (owner code => approved at once)
+//   GET  /dive/logs                 approved logs (the daily forecast reads these)
+//   GET  /dive/logs/pending         owner: review queue
+//   POST /dive/logs/:id/approve     owner
+//   POST /dive/logs/:id/reject      owner
+//   GET  /push/key                  public VAPID key for subscribing
+//   POST /push/timer                {subscription, seconds} start/replace this phone's rest alert
+//   POST /push/cancel               {subscription}
+//   GET  /tiles/<path>              depth-map tiles from R2 (once R2 is on)
+//
+// Owner routes need header  Authorization: Bearer <OWNER_CODE>  (a Worker secret).
+
+import { DurableObject } from 'cloudflare:workers';
+
+const SPOTS = new Set(['carlsbad', 'leucadia', 'solana', 'shores', 'boomer', 'wipeout',
+  'windansea', 'oceanbeach', 'sunsetcliffs', 'lajolla', 'pointloma', 'moonlight']);
+const MAX_PER_HOUR = 5;          // public submissions per IP per hour
+const MAX_TIMER_S = 60 * 60;     // longest rest timer
+
+export default {
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    const origin = req.headers.get('Origin') || '';
+    const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+    const cors = {
+      'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0] || '',
+      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type,Authorization',
+      'Access-Control-Max-Age': '86400',
+      'Vary': 'Origin',
+    };
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    // Browsers may only write from the site itself.
+    if (req.method === 'POST' && origin && !allowed.includes(origin)) return json({ error: 'origin' }, 403, cors);
+
+    try {
+      const p = url.pathname.replace(/\/+$/, '') || '/';
+      if (p === '/health') return json({ ok: true }, 200, cors);
+      if (p.startsWith('/dive/')) return await dive(req, env, p, cors);
+      if (p.startsWith('/push/')) return await push(req, env, p, cors);
+      if (p.startsWith('/tiles/')) return await tiles(req, env, p, cors, ctx);
+      return json({ error: 'not found' }, 404, cors);
+    } catch (e) {
+      return json({ error: 'server', detail: String(e && e.message || e) }, 500, cors);
+    }
+  },
+};
+
+// ---------- dive logs ----------
+async function dive(req, env, p, cors) {
+  if (p === '/dive/logs' && req.method === 'POST') {
+    const b = await body(req);
+    const owner = isOwner(req, env);
+    const d = {
+      date: String(b.date || ''), spot_id: String(b.spot_id || ''),
+      score: num(b.score, 1, 5), vis_low_ft: int(b.vis_low_ft, 0, 120), vis_high_ft: int(b.vis_high_ft, 0, 120),
+      note: String(b.note || '').slice(0, 500), name: String(b.name || '').slice(0, 40),
+    };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return json({ error: 'date' }, 400, cors);
+    const age = (Date.now() - Date.parse(d.date + 'T12:00:00Z')) / 864e5;
+    if (!(age > -1.5 && age < 31)) return json({ error: 'date must be within the last 30 days' }, 400, cors);
+    if (!SPOTS.has(d.spot_id)) return json({ error: 'spot' }, 400, cors);
+    if (d.score == null && d.vis_low_ft == null) return json({ error: 'give a rating or visibility' }, 400, cors);
+    if (d.vis_low_ft != null && d.vis_high_ft != null && d.vis_high_ft < d.vis_low_ft) [d.vis_low_ft, d.vis_high_ft] = [d.vis_high_ft, d.vis_low_ft];
+    if (b.website) return json({ ok: true, status: 'pending' }, 200, cors); // honeypot field
+
+    const ip = await sha(req.headers.get('CF-Connecting-IP') || 'x');
+    if (!owner) {
+      const since = new Date(Date.now() - 3600e3).toISOString();
+      const r = await env.DB.prepare('SELECT COUNT(*) n FROM dive_logs WHERE ip_hash=? AND created_at>?').bind(ip, since).first();
+      if (r.n >= MAX_PER_HOUR) return json({ error: 'too many logs, try again later' }, 429, cors);
+    }
+    const status = owner ? 'approved' : 'pending';
+    const now = new Date().toISOString();
+    const res = await env.DB.prepare(`INSERT INTO dive_logs (created_at,date,spot_id,score,vis_low_ft,vis_high_ft,note,name,status,source,ip_hash,reviewed_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).bind(now, d.date, d.spot_id, d.score, d.vis_low_ft, d.vis_high_ft, d.note, d.name,
+      status, owner ? 'owner' : 'public', ip, owner ? now : null).run();
+    return json({ ok: true, id: res.meta.last_row_id, status }, 200, cors);
+  }
+  if (p === '/dive/logs' && req.method === 'GET') {
+    const { results } = await env.DB.prepare(`SELECT id,date,spot_id,score,vis_low_ft,vis_high_ft,note,source,created_at
+      FROM dive_logs WHERE status='approved' ORDER BY date DESC, id DESC LIMIT 500`).all();
+    return json({ logs: results }, 200, { ...cors, 'Cache-Control': 'max-age=60' });
+  }
+  if (!isOwner(req, env)) return json({ error: env.OWNER_CODE ? 'owner code required' : 'OWNER_CODE secret not set' }, 401, cors);
+  if (p === '/dive/logs/pending' && req.method === 'GET') {
+    const { results } = await env.DB.prepare(`SELECT id,created_at,date,spot_id,score,vis_low_ft,vis_high_ft,note,name
+      FROM dive_logs WHERE status='pending' ORDER BY id`).all();
+    return json({ logs: results }, 200, cors);
+  }
+  const m = p.match(/^\/dive\/logs\/(\d+)\/(approve|reject)$/);
+  if (m && req.method === 'POST') {
+    const st = m[2] === 'approve' ? 'approved' : 'rejected';
+    const r = await env.DB.prepare('UPDATE dive_logs SET status=?, reviewed_at=? WHERE id=?').bind(st, new Date().toISOString(), +m[1]).run();
+    return json({ ok: r.meta.changes > 0, status: st }, r.meta.changes ? 200 : 404, cors);
+  }
+  return json({ error: 'not found' }, 404, cors);
+}
+
+// ---------- push (Workout App rest timer) ----------
+async function push(req, env, p, cors) {
+  if (p === '/push/key' && req.method === 'GET') {
+    const k = await vapid(env);
+    return json({ key: k.pub }, 200, cors);
+  }
+  if ((p === '/push/timer' || p === '/push/cancel') && req.method === 'POST') {
+    const b = await body(req);
+    const ep = b.subscription && b.subscription.endpoint;
+    if (!ep || !/^https:\/\//.test(ep)) return json({ error: 'subscription' }, 400, cors);
+    const id = await sha(ep);
+    await env.DB.prepare('INSERT OR REPLACE INTO push_subs (id,endpoint,app,created_at) VALUES (?,?,?,?)')
+      .bind(id, ep, 'workout', new Date().toISOString()).run();
+    const stub = env.TIMERS.get(env.TIMERS.idFromName(id));
+    if (p === '/push/cancel') { await stub.cancel(); return json({ ok: true }, 200, cors); }
+    const s = num(b.seconds, 1, MAX_TIMER_S);
+    if (s == null) return json({ error: 'seconds' }, 400, cors);
+    const at = await stub.schedule(ep, Date.now() + s * 1000);
+    return json({ ok: true, at }, 200, cors);
+  }
+  return json({ error: 'not found' }, 404, cors);
+}
+
+// One per phone: holds the next alert time and fires it with an alarm.
+export class RestTimer extends DurableObject {
+  async schedule(endpoint, at) {
+    await this.ctx.storage.put('endpoint', endpoint);
+    await this.ctx.storage.setAlarm(at);
+    return at;
+  }
+  async cancel() { await this.ctx.storage.deleteAlarm(); }
+  async alarm() {
+    const ep = await this.ctx.storage.get('endpoint');
+    if (!ep) return;
+    let r;
+    try { r = await sendPush(this.env, ep); } catch { return; } // never retry: a late rest alert is worse than none
+    if (r.status === 404 || r.status === 410) { // phone unsubscribed
+      await this.ctx.storage.deleteAll();
+      await this.env.DB.prepare('DELETE FROM push_subs WHERE endpoint=?').bind(ep).run();
+    }
+  }
+}
+
+// Empty push (no payload, so no message encryption needed); the app's
+// service worker shows "Rest over" when it arrives.
+async function sendPush(env, endpoint) {
+  const k = await vapid(env);
+  const aud = new URL(endpoint).origin;
+  const now = Math.floor(Date.now() / 1000);
+  const enc = o => b64u(new TextEncoder().encode(JSON.stringify(o)));
+  const unsigned = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud, exp: now + 12 * 3600, sub: env.VAPID_SUBJECT });
+  const key = await crypto.subtle.importKey('jwk', k.priv, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(unsigned));
+  return fetch(endpoint, {
+    method: 'POST',
+    headers: { TTL: '120', Urgency: 'high', Authorization: `vapid t=${unsigned}.${b64u(sig)}, k=${k.pub}`, 'Content-Length': '0' },
+  });
+}
+
+// The Worker makes its own push key pair the first time and keeps it in the DB.
+async function vapid(env) {
+  const row = await env.DB.prepare("SELECT v FROM config WHERE k='vapid'").first();
+  if (row) return JSON.parse(row.v);
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const priv = await crypto.subtle.exportKey('jwk', kp.privateKey);
+  const pub = b64u(await crypto.subtle.exportKey('raw', kp.publicKey));
+  const v = { priv, pub };
+  await env.DB.prepare("INSERT OR IGNORE INTO config (k,v) VALUES ('vapid',?)").bind(JSON.stringify(v)).run();
+  const again = await env.DB.prepare("SELECT v FROM config WHERE k='vapid'").first();
+  return JSON.parse(again.v);
+}
+
+// ---------- depth-map tiles ----------
+async function tiles(req, env, p, cors, ctx) {
+  if (!env.TILES) return json({ error: 'tiles not set up yet (R2 off)' }, 501, cors);
+  const key = p.slice('/tiles/'.length);
+  if (!/^[\w\-./]+$/.test(key) || key.includes('..')) return json({ error: 'bad path' }, 400, cors);
+  const cache = caches.default;
+  const hit = await cache.match(req);
+  if (hit) return hit;
+  const obj = await env.TILES.get(key);
+  if (!obj) return new Response('not found', { status: 404, headers: cors });
+  const h = new Headers(cors);
+  obj.writeHttpMetadata(h);
+  h.set('Cache-Control', 'public, max-age=604800');
+  h.set('ETag', obj.httpEtag);
+  const res = new Response(obj.body, { headers: h });
+  ctx.waitUntil(cache.put(req, res.clone()));
+  return res;
+}
+
+// ---------- helpers ----------
+function json(o, status = 200, headers = {}) {
+  return new Response(JSON.stringify(o), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
+}
+async function body(req) {
+  if (+(req.headers.get('Content-Length') || 0) > 8192) throw new Error('too large');
+  try { return await req.json(); } catch { return {}; }
+}
+function num(v, lo, hi) { if (v === '' || v == null) return null; const n = +v; return Number.isFinite(n) && n >= lo && n <= hi ? n : null; }
+function int(v, lo, hi) { const n = num(v, lo, hi); return n == null ? null : Math.round(n); }
+function isOwner(req, env) {
+  const code = env.OWNER_CODE;
+  const got = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!code || !got || got.length !== code.length) return false;
+  let d = 0; for (let i = 0; i < code.length; i++) d |= code.charCodeAt(i) ^ got.charCodeAt(i);
+  return d === 0;
+}
+async function sha(s) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('aradziev:' + s));
+  return b64u(h).slice(0, 32);
+}
+function b64u(buf) {
+  const b = new Uint8Array(buf); let s = '';
+  for (const x of b) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}

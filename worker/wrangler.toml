@@ -1,0 +1,35 @@
+# One Cloudflare Worker for the whole site (aradziev.github.io).
+# Routes:  /dive/*  crowd dive logs (review queue)
+#          /push/*  Workout App rest-timer notifications
+#          /tiles/* depth-map tiles (needs R2, see README)
+name = "aradziev-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGINS = "https://aradziev.github.io"
+VAPID_SUBJECT = "https://aradziev.github.io"
+
+# Database for dive logs, push subscriptions and settings.
+# database_id is filled in once the database exists (see README step 3).
+[[d1_databases]]
+binding = "DB"
+database_name = "aradziev-db"
+database_id = "REPLACE_WITH_D1_ID"
+migrations_dir = "migrations"
+
+# One small timer per phone, so rest-timer alerts fire on the second.
+[[durable_objects.bindings]]
+name = "TIMERS"
+class_name = "RestTimer"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RestTimer"]
+
+# Depth-map tiles. R2 needs a card on file at Cloudflare (free up to 10 GB),
+# so this stays off until you turn R2 on. Then uncomment:
+# [[r2_buckets]]
+# binding = "TILES"
+# bucket_name = "aradziev-tiles"
