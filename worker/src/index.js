@@ -12,6 +12,8 @@
 //   POST /push/dive/subscribe       {subscription, threshold} Dive Forecast good-day alerts
 //   POST /push/dive/unsubscribe     {subscription}
 //   GET  /tiles/<path>              depth-map tiles from R2 (once R2 is on)
+//   POST /sync/push                 {id, app, data} store an app's encrypted backup
+//   POST /sync/pull                 {id, app} read it back (data is ciphertext; only the phone can decrypt)
 //
 // Every morning (cron in wrangler.toml) the Worker reads the dive forecast and sends one empty
 // push to each Dive Forecast subscriber when a day this week newly reaches their rating.
@@ -47,6 +49,7 @@ export default {
       if (p.startsWith('/dive/')) return await dive(req, env, p, cors);
       if (p.startsWith('/push/')) return await push(req, env, p, cors);
       if (p.startsWith('/tiles/')) return await tiles(req, env, p, cors, ctx);
+      if (p.startsWith('/sync/')) return await sync(req, env, p, cors);
       return json({ error: 'not found' }, 404, cors);
     } catch (e) {
       return json({ error: 'server', detail: String(e && e.message || e) }, 500, cors);
@@ -255,6 +258,37 @@ async function tiles(req, env, p, cors, ctx) {
   const res = new Response(obj.body, { headers: h });
   ctx.waitUntil(cache.put(req, res.clone()));
   return res;
+}
+
+// ---------- cloud backup ----------
+// The phone sends {id, app, data}: id is SHA-256 of its private sync key (with a prefix), data is
+// AES-GCM ciphertext made with a different hash of the same key. So this Worker never sees the key
+// or the contents, and only a phone holding the key can find or read a backup.
+const SYNC_APPS = new Set(['workout', 'apnea', 'tip']);
+const SYNC_MAX = 900 * 1024; // D1 rows top out near 1 MB
+async function sync(req, env, p, cors) {
+  if (req.method !== 'POST') return json({ error: 'POST only' }, 405, cors);
+  const len = +(req.headers.get('Content-Length') || 0);
+  if (len > SYNC_MAX + 2048) return json({ error: 'backup too large' }, 413, cors);
+  const text = await req.text();
+  if (text.length > SYNC_MAX + 2048) return json({ error: 'backup too large' }, 413, cors);
+  let b; try { b = JSON.parse(text); } catch { return json({ error: 'json' }, 400, cors); }
+  const id = String(b.id || ''), app = String(b.app || '');
+  if (!/^[A-Za-z0-9_-]{32,64}$/.test(id)) return json({ error: 'id' }, 400, cors);
+  if (!SYNC_APPS.has(app)) return json({ error: 'app' }, 400, cors);
+  if (p === '/sync/push') {
+    const data = String(b.data || '');
+    if (!data || data.length > SYNC_MAX || !/^[A-Za-z0-9+/=.:_-]+$/.test(data)) return json({ error: 'data' }, 400, cors);
+    const now = new Date().toISOString();
+    await env.DB.prepare('INSERT INTO sync_blobs (id,app,data,updated_at) VALUES (?,?,?,?) ON CONFLICT(id,app) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at')
+      .bind(id, app, data, now).run();
+    return json({ ok: true, updated_at: now }, 200, cors);
+  }
+  if (p === '/sync/pull') {
+    const r = await env.DB.prepare('SELECT data, updated_at FROM sync_blobs WHERE id=? AND app=?').bind(id, app).first();
+    return r ? json({ ok: true, data: r.data, updated_at: r.updated_at }, 200, cors) : json({ ok: false, error: 'none' }, 404, cors);
+  }
+  return json({ error: 'not found' }, 404, cors);
 }
 
 // ---------- helpers ----------

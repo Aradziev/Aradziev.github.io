@@ -17,18 +17,11 @@
 <style>
 /* Layout: one-column phone instrument — table tabs, big dial, controls, round ladder below */
 :root{
-  --bg:#eef3f5; --panel:#ffffff; --fg:#0f2530; --muted:#5a7380; --line:#d3dfe4;
-  --rest:#2f7f8a; --hold:#d9562b; --done:#9fb3bb;
+  --rest:#4fb3bf; --hold:#ff7a4d;
   --display:"Big Shoulders Display", "Arial Narrow", system-ui, sans-serif;
   --body:"IBM Plex Sans", system-ui, -apple-system, sans-serif;
   --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#071419; --panel:#0e2129; --fg:#e4eef1; --muted:#8aa3ad; --line:#1d3640;
-  --rest:#4fb3bf; --hold:#ff7a4d; --done:#3b5560; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#071419; --panel:#0e2129; --fg:#e4eef1; --muted:#8aa3ad; --line:#1d3640;
-  --rest:#4fb3bf; --hold:#ff7a4d; --done:#3b5560; color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;padding-inline:max(16px,env(safe-area-inset-left));padding-block:calc(16px + env(safe-area-inset-top)) calc(40px + env(safe-area-inset-bottom))}
 [hidden]{display:none!important}
@@ -39,7 +32,7 @@ h1{font-family:var(--display);font-weight:800;font-size:28px;letter-spacing:.02e
 .wake::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 .pills{display:flex;gap:6px;align-items:center}
 .pill{font:500 12px var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer}
-.pill[aria-pressed="true"]{color:var(--muted);text-decoration:line-through}
+.pill[aria-pressed="true"]{color:var(--muted)}
 .wake.on{color:var(--rest)}
 .maxbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .maxtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -131,6 +124,19 @@ details.opts[open] summary::after{content:"－"}
 .histlist li span:last-child{color:var(--muted);text-align:right}
 .histlist .early{color:var(--hold)}
 .empty{font-size:13px;color:var(--muted);margin:0}
+.home{color:var(--muted);font-size:13px;text-decoration:none;text-shadow:0 1px 3px rgba(0,8,16,.9)}
+.home:hover{color:var(--fg)}
+#contra{background:rgba(7,20,25,.7);border-color:var(--hold);color:var(--hold);min-width:100%;padding:12px;font-size:15px}
+.summary{background:var(--panel);border:1px solid var(--rest);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.summary h2{margin:0;font-size:15px}
+.sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sgrid div{border:1px solid var(--line);border-radius:10px;padding:8px}
+.sgrid b{display:block;font:600 22px var(--display)}
+.sgrid small{color:var(--muted);font-size:11px}
+.histlist .del{background:none;border:0;color:var(--muted);cursor:pointer;font-size:14px;padding:0 0 0 8px}
+.histtools{display:flex;gap:8px;flex-wrap:wrap}
+.cs{border-top:1px solid var(--line);padding-top:12px}
+.row .c{color:var(--muted);font-size:11px}
 /* max test overlay */
 .testview{position:fixed;inset:0;z-index:5;background:rgba(4,12,17,.94);overflow:auto;padding-inline:max(16px,env(safe-area-inset-left));padding-block:calc(16px + env(safe-area-inset-top)) calc(30px + env(safe-area-inset-bottom))}
 .testview .wrap{gap:16px}
@@ -154,6 +160,7 @@ body.dim #breathed,body.dim #tMain.hold{opacity:.55}
 </head>
 <body>
 <div class="wrap" id="main">
+  <a class="home dimmable" href="../">← aradziev</a>
   <header class="dimmable">
     <h1>Apnea Tables</h1>
     <div class="pills"><button class="pill" id="voiceOff" aria-pressed="false">Voice on</button><span class="wake" id="wake" hidden></span></div>
@@ -193,12 +200,14 @@ body.dim #breathed,body.dim #tMain.hold{opacity:.55}
 
   <div class="controls">
     <button id="breathed" hidden>I breathed</button>
+    <button id="contra" hidden>Contraction</button>
     <button id="go" class="dimmable">Start</button>
     <button id="skip" class="dimmable">Skip</button>
     <button id="reset" class="dimmable">Reset</button>
   </div>
   <p class="warnbar" id="o2warn" hidden></p>
 
+  <section class="summary dimmable" id="summary" hidden></section>
   <div class="ladder dimmable" id="ladder"></div>
   <div class="total dimmable" id="total"></div>
 
@@ -221,9 +230,12 @@ body.dim #breathed,body.dim #tMain.hold{opacity:.55}
     <h2>Your progress</h2>
     <div id="chartBox"></div>
     <ul class="histlist" id="histList"></ul>
+    <div class="histtools"><button class="btn" id="expBtn">Download backup</button><button class="btn" id="impBtn">Import backup</button><input type="file" id="impFile" accept=".json,application/json" hidden></div>
+    <p class="empty" id="bkMsg"></p>
+    <div id="cloud"></div>
   </section>
 
-  <p class="note dimmable"><b>Dry only.</b> Lie down on land, never in water. Low beeps count down the last 5 seconds of each rest, a long deep tone starts the hold, a soft tick marks 10 seconds left, and a double tone ends it. Stop if you get tingling or tunnel vision. Do one table a day, and space O2 tables at least 2 days apart.</p>
+  <p class="note dimmable"><b>Dry only.</b> Lie down on land, never in water. During a hold, tap <b>Contraction</b> at your first diaphragm contraction; that time is the best sign of CO2 progress. Low beeps count down the last 5 seconds of each rest, a long deep tone starts the hold, a soft tick marks 10 seconds left, and a double tone ends it. Stop if you get tingling or tunnel vision. Do one table a day, and space O2 tables at least 2 days apart.</p>
 </div>
 
 <section class="testview" id="testView" hidden>
@@ -248,6 +260,7 @@ body.dim #breathed,body.dim #tMain.hold{opacity:.55}
   </div>
 </section>
 <audio id="keepAlive" loop preload="auto"></audio>
+<script src="../sync.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
@@ -263,7 +276,7 @@ let maxS=120,mode="co2";
 const opts=Object.assign({step:15,rounds:8,o2top:80,ready:10,pace:true,vib:true,dim:true,beepVol:1,voiceVol:1},json("apnea-opts",{}));
 const saveOpts=()=>store.set("apnea-opts",JSON.stringify(opts));
 let hist=json("apnea-hist",[]);if(!Array.isArray(hist))hist=[];
-const saveHist=()=>{if(hist.length>300)hist=hist.slice(-300);store.set("apnea-hist",JSON.stringify(hist))};
+const saveHist=()=>{if(hist.length>1000)hist=hist.slice(-1000);store.set("apnea-hist",JSON.stringify(hist));if(window.cloud)cloud.changed()};
 let maxDate=+store.get("apnea-max-date");
 if(!maxDate){maxDate=Date.now();store.set("apnea-max-date",maxDate);if(!hist.some(h=>h.kind==="max")){hist.push({t:maxDate,kind:"max",max:maxS});saveHist()}}
 
@@ -282,10 +295,11 @@ const done=()=>p>=phases.length;
 function render(){
   if(!phases.length)return;
   const big=Math.max(...rounds.map(r=>r.rest+r.hold)),ci=done()?rounds.length:phases[p].i;
-  let h='<div class="row head"><span>#</span><span>Rest</span><span>Hold</span><span></span></div>';
+  let h='<div class="row head"><span>#</span><span>Rest</span><span>Hold</span><span>1st contraction</span></div>';
   rounds.forEach((r,i)=>{const cls=i<ci?"done":i===ci&&started?"now":"",x=res[i];
     const hold=x&&x.skipped?`<span class="early">skip</span>`:x&&!x.full?`<span class="early" title="Breathed at ${fmt(x.held)}">${fmt(x.held)}</span>`:`<span>${fmt(r.hold)}</span>`;
-    h+=`<div class="row ${cls}"><span class="n">${i+1}</span><span>${fmt(r.rest)}</span>${hold}<span class="bars"><i class="r" style="width:${r.rest/big*100}%"></i><i class="h" style="width:${r.hold/big*100}%"></i></span></div>`});
+    const cf=x&&x.c!=null?`<span class="c">at ${fmt(x.c)}</span>`:`<span class="bars"><i class="r" style="width:${r.rest/big*100}%"></i><i class="h" style="width:${r.hold/big*100}%"></i></span>`;
+    h+=`<div class="row ${cls}"><span class="n">${i+1}</span><span>${fmt(r.rest)}</span>${hold}${cf}</div>`});
   $("ladder").innerHTML=h;
   $("total").textContent="Total "+fmt(rounds.reduce((a,r)=>a+r.rest+r.hold,0)+opts.ready);
   $("tab-o2").setAttribute("aria-selected",mode==="o2");$("tab-co2").setAttribute("aria-selected",mode==="co2");
@@ -306,7 +320,9 @@ function draw(){
   $("time").textContent=fmt(Math.ceil(left));
   const holding=!!ph&&ph.type==="hold"&&running;
   document.body.classList.toggle("holding",holding);
-  $("breathed").hidden=!holding;
+  $("breathed").hidden=!holding;$("contra").hidden=!holding;$("go").hidden=holding;
+  if(holding){const ph2=phases[p],r0=res[ph2.i];$("contra").textContent=r0&&r0.c!=null?`Contraction at ${fmt(r0.c)} ✓`:"Contraction";$("contra").disabled=!!(r0&&r0.c!=null)}
+  renderSummary();
   $("phase").textContent=done()?"Done":!started?"Ready":!running?"Paused":ph.type==="ready"?"Get ready":ph.type==="rest"?"Breathe":"Hold";
   let sub=done()?"Session complete":ph.type==="ready"?"Lie down and settle in":`Round ${ph.i+1} of ${rounds.length}`;
   const pc=running&&ph&&ph.type==="rest"?paceAt(len-left,left):null;
@@ -325,7 +341,7 @@ function paceShow(el,pc){
 }
 function resetAll(){
   if(running)stop();
-  saveSession();cur=null;res=[];started=false;p=0;o2ok=false;$("o2warn").hidden=true;
+  saveSession();cur=null;res=[];pend={};started=false;p=0;o2ok=false;$("o2warn").hidden=true;
   build();left=phases[0].len;render();draw();
 }
 
@@ -427,7 +443,7 @@ function mediaOn(){
   if("mediaSession" in navigator){
     const ms=navigator.mediaSession;
     try{ms.setActionHandler("play",()=>{if(!running&&started&&!done())start()});
-      ms.setActionHandler("pause",()=>{if(running)stop()});
+      ms.setActionHandler("pause",()=>{if(running)$("go").click()});
       ms.setActionHandler("nexttrack",()=>$("skip").click());}catch(e){}
     ms.playbackState="playing";mediaMeta();
   }
@@ -459,22 +475,25 @@ document.addEventListener("click",e=>{
 /* ---------- session history ---------- */
 function saveSession(){
   if(!cur||!res.some(Boolean))return;
-  cur.res=res.map(x=>x||null);cur.done=res.filter(x=>x&&x.full).length;cur.finished=done();
+  attachC();cur.res=res.map(x=>x||null);cur.done=res.filter(x=>x&&x.full).length;cur.finished=done();
+  {const cs=res.filter(x=>x&&x.c!=null).map(x=>x.c);cur.avgC=cs.length?Math.round(cs.reduce((a,b)=>a+b,0)/cs.length):null}
   const i=hist.findIndex(h=>h.t===cur.t);if(i>=0)hist[i]=Object.assign({},cur);else hist.push(Object.assign({},cur));
   saveHist();renderHist();
 }
 function markHoldsDone(upTo){ // every hold before phase index upTo that wasn't broken counts as full
   for(let q=0;q<upTo&&q<phases.length;q++){const ph=phases[q];if(ph.type==="hold"&&!res[ph.i])res[ph.i]={held:ph.len,full:true}}
+  attachC();
 }
 const dfmt=t=>new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric"});
 function renderHist(){
-  const list=hist.filter(h=>h.kind!=="max").slice(-10).reverse();
+  const list=hist.filter(h=>h.kind!=="max").slice(-histN).reverse();
+  const more=hist.filter(h=>h.kind!=="max").length>histN;
   $("histList").innerHTML=list.length?list.map(h=>{
-    if(h.kind==="test")return `<li><span>${dfmt(h.t)} · Max test</span><span>${fmt(h.held)}${h.saved?" · set as max":""}</span></li>`;
+    if(h.kind==="test")return `<li><span>${dfmt(h.t)} · Max test</span><span>${fmt(h.held)}${h.saved?" · set as max":""}<button class="del" data-del="${h.t}" aria-label="Delete this entry">✕</button></span></li>`;
     const broke=(h.res||[]).findIndex(x=>x&&!x.full&&!x.skipped),n=h.rounds;
     const tail=broke>=0?`<span class="early">breathed in round ${broke+1}</span> · `:"";
-    return `<li><span>${dfmt(h.t)} · ${h.kind.toUpperCase()} · max ${fmt(h.max)}</span><span>${tail}${h.done}/${n} holds</span></li>`;
-  }).join(""):"";
+    return `<li><span>${dfmt(h.t)} · ${h.kind.toUpperCase()} · max ${fmt(h.max)}</span><span>${tail}${h.done}/${n} holds${h.avgC!=null?` · contr. ${fmt(h.avgC)}`:""}<button class="del" data-del="${h.t}" aria-label="Delete this entry">✕</button></span></li>`;
+  }).join("")+(more?`<li><button class="btn" id="histMore">Show more</button></li>`:""):"";
   // chart: your max over time (line) with max-test results (dots)
   const pts=hist.filter(h=>h.kind==="max"),tests=hist.filter(h=>h.kind==="test");
   const box=$("chartBox");
@@ -490,8 +509,61 @@ function renderHist(){
   const dots=tests.map(h=>`<circle cx="${x(h.t).toFixed(1)}" cy="${y(h.held).toFixed(1)}" r="4" fill="var(--hold)"/>`).join("");
   box.innerHTML=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your max breath hold over time">${g}
     <path d="${stepped}" fill="none" stroke="var(--rest)" stroke-width="2.5"/>${dots}
-    <text x="${L}" y="${H-6}">${dfmt(t0)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">Today</text></svg>
+    ${monthTicks(t0,t1,x)}</svg>
     <p class="empty"><span style="color:var(--rest)">━</span> your max &nbsp; <span style="color:var(--hold)">●</span> max tests</p>`;
+}
+
+/* ---------- contractions + summary ---------- */
+// Hold results live in res[i] = {held, full, c}; c = seconds into the hold of the first contraction.
+let pend={}; // contraction times for holds still in progress (res[i] is only set when a hold ends)
+$("contra").onclick=()=>{
+  if(!running)return;const {q,rem}=locate(),ph=phases[q];if(!ph||ph.type!=="hold")return;
+  if(pend[ph.i]!=null)return;pend[ph.i]=Math.round(ph.len-rem);buzz(30);draw();
+};
+function attachC(){for(const k in pend){if(res[k])res[k].c=pend[k]}}
+function renderSummary(){
+  const box=$("summary");
+  if(!done()||!started||!res.length){box.hidden=true;return}
+  attachC();
+  const holds=res.filter(Boolean),full=holds.filter(x=>x.full).length,tot=holds.reduce((a,x)=>a+(x.skipped?0:x.held),0);
+  const cs=holds.filter(x=>x.c!=null).map(x=>x.c),avgC=cs.length?cs.reduce((a,b)=>a+b,0)/cs.length:null;
+  const broke=res.findIndex(x=>x&&!x.full&&!x.skipped);
+  const prev=hist.filter(h=>h.kind===mode&&h.t!==cur?.t&&h.avgC!=null).pop();
+  box.hidden=false;
+  box.innerHTML=`<h2>${mode.toUpperCase()} table done</h2><div class="sgrid">
+    <div><b>${full}/${rounds.length}</b><small>holds completed</small></div>
+    <div><b>${fmt(tot)}</b><small>total hold time</small></div>
+    <div><b>${avgC!=null?fmt(avgC):"—"}</b><small>avg first contraction</small></div></div>
+    <p class="empty">${broke>=0?`You breathed early in round ${broke+1}. `:""}${avgC!=null&&prev?`Contractions came ${Math.abs(Math.round(avgC-prev.avgC))}s ${avgC>=prev.avgC?"later":"earlier"} than last ${mode.toUpperCase()} session${avgC>=prev.avgC?", a good sign":""}.`:avgC==null?"Tap Contraction during holds next time to track your CO2 tolerance.":""}</p>`;
+}
+
+function monthTicks(t0,t1,x){
+  const span=t1-t0,out=[];
+  if(span<45*DAY){const st=7*DAY*Math.max(1,Math.ceil(span/(5*7*DAY)));for(let t=t0;t<=t1+1;t+=st)out.push([t,dfmt(t)])}
+  else{const d=new Date(t0);d.setDate(1);d.setHours(12);const each=Math.max(1,Math.ceil(span/(30*DAY)/5));
+    for(;d.getTime()<=t1;d.setMonth(d.getMonth()+each))if(d.getTime()>=t0)out.push([d.getTime(),d.getMonth()===0?String(d.getFullYear()):d.toLocaleDateString(undefined,{month:"short"})])}
+  return out.map(([t,l],i)=>`<text x="${x(t).toFixed(1)}" y="${130-6}" text-anchor="${i===0&&x(t)<50?"start":"middle"}">${l}</text>`).join("");
+}
+let histN=10,delUndo=null;
+document.addEventListener("click",e=>{
+  if(e.target.id==="histMore"){histN+=20;renderHist();return}
+  const d=e.target.closest("[data-del]");if(!d)return;
+  const t=+d.dataset.del;if(d.dataset.arm!=="1"){d.dataset.arm="1";d.textContent="Delete?";setTimeout(()=>{if(d.isConnected){d.dataset.arm="";d.textContent="✕"}},3000);return}
+  hist=hist.filter(h=>h.t!==t);saveHist();renderHist();cloud&&cloud.changed();
+});
+$("expBtn").onclick=()=>{
+  const data={v:1,max:maxS,maxDate,opts,hist};
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
+  a.download="apnea-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();$("bkMsg").textContent="Backup downloaded.";
+};
+$("impBtn").onclick=()=>$("impFile").click();
+$("impFile").onchange=async()=>{const f=$("impFile").files[0];$("impFile").value="";if(!f)return;try{$("bkMsg").textContent=mergeData(JSON.parse(await f.text()))}catch(e){$("bkMsg").textContent="That file isn't an Apnea Tables backup."}};
+function mergeData(d){
+  if(!d||!Array.isArray(d.hist))throw new Error("bad");
+  const m=new Map(hist.map(h=>[h.t+h.kind,h]));let n=0;for(const h of d.hist){if(!m.has(h.t+h.kind)){m.set(h.t+h.kind,h);n++}}
+  hist=[...m.values()].sort((a,b)=>a.t-b.t);saveHist();
+  if(d.maxDate>maxDate&&d.max>=30){maxS=d.max;maxDate=d.maxDate;store.set("apnea-max",maxS);store.set("apnea-max-date",maxDate);$("maxIn").value=fmt(maxS);if(!started)resetAll()}
+  renderHist();renderRetest();return n?`Brought in ${n} history entries.`:"Nothing new in that backup.";
 }
 
 /* ---------- run loop ---------- */
@@ -543,7 +615,9 @@ function stop(){
 }
 
 /* ---------- controls ---------- */
-$("go").onclick=()=>running?stop():start();
+$("go").onclick=()=>{
+  if(running){const {q}=locate(),ph=phases[q];if(ph&&ph.type==="hold"){$("breathed").click();return}stop()}else start();
+};
 $("reset").onclick=resetAll;
 $("skip").onclick=()=>{
   if(done())return;const was=running;stop();
@@ -554,7 +628,7 @@ $("skip").onclick=()=>{
 };
 $("breathed").onclick=()=>{
   if(!running)return;const {q,rem}=locate(),ph=phases[q];if(!ph||ph.type!=="hold")return;
-  stop();res[ph.i]={held:Math.round(ph.len-rem),full:false};p=q+1;left=done()?0:phases[p].len;saveSession();buzz([120,100,120]);
+  stop();res[ph.i]={held:Math.round(ph.len-rem),full:false};attachC();p=q+1;left=done()?0:phases[p].len;saveSession();buzz([120,100,120]);
   render();draw();if(!done())start();
 };
 function setMode(m){if(started&&!done())return;mode=m;store.set("apnea-mode",m);resetAll()}
@@ -667,6 +741,8 @@ $("testBtn").onclick=openTest;$("retestBtn").onclick=openTest;
 
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(running){stayAwake();tick()}else if(testRunning())stayAwake()}else saveSession()});
 window.addEventListener("pagehide",saveSession);
+var cloud=window.CloudSync?CloudSync({app:"apnea",get:()=>({v:1,max:maxS,maxDate,opts,hist}),merge:d=>mergeData(d)}):null;
+if(cloud)cloud.mount($("cloud"));
 setVoiceBtn();renderOpts();resetAll();renderHist();renderRetest();
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>

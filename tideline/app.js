@@ -152,11 +152,26 @@ function rebuild() {
   EX = [...exMap.values()].sort((a, b) => a.t - b.t);
   sixPts.sort((a, b) => a[0] - b[0]);
   SIX = []; let last = -Infinity; for (const p of sixPts) if (p[0] !== last) { SIX.push(p); last = p[0]; }
-  if (EX.length) {
-    let lo = Infinity, hi = -Infinity; EX.forEach(e => { lo = Math.min(lo, e.h); hi = Math.max(hi, e.h); });
-    const nr = { min: Math.floor(lo - 0.6), max: Math.ceil(hi + 0.6) };
-    yRange = yRange ? { min: Math.min(yRange.min, nr.min), max: Math.max(yRange.max, nr.max) } : nr;
-  }
+  yRange = null; fitY(true);
+}
+// Vertical scale fits the tides around what's on screen (a day either side), easing as you swipe so it never jumps.
+let yTarget = null, yAnim = 0;
+function fitY(snap) {
+  if (!EX.length) return;
+  const half = (W / 2) / (pxPerMs || 1e-9) + DAY, a = center - half, b = center + half;
+  let lo = Infinity, hi = -Infinity;
+  for (const e of EX) if (e.t >= a && e.t <= b) { lo = Math.min(lo, e.h); hi = Math.max(hi, e.h); }
+  if (lo === Infinity) EX.forEach(e => { lo = Math.min(lo, e.h); hi = Math.max(hi, e.h); });
+  if (hi - lo < 3) { const m = (hi + lo) / 2; lo = m - 1.5; hi = m + 1.5; }
+  yTarget = { min: Math.floor((lo - 0.6) * 2) / 2, max: Math.ceil((hi + 0.6) * 2) / 2 };
+  if (snap || !yRange) { yRange = { ...yTarget }; return; }
+  if (Math.abs(yRange.min - yTarget.min) + Math.abs(yRange.max - yTarget.max) > 0.02 && !yAnim) yAnim = requestAnimationFrame(easeY);
+}
+function easeY() {
+  yAnim = 0; if (!yTarget || !yRange) return;
+  yRange = { min: yRange.min + (yTarget.min - yRange.min) * 0.18, max: yRange.max + (yTarget.max - yRange.max) * 0.18 };
+  if (Math.abs(yRange.min - yTarget.min) + Math.abs(yRange.max - yTarget.max) < 0.02) yRange = { ...yTarget }; else yAnim = requestAnimationFrame(easeY);
+  draw();
 }
 function ensureData() {
   const keys = new Set([monthKey(center - 2 * DAY), monthKey(center), monthKey(center + 2 * DAY)]);
@@ -171,16 +186,18 @@ function ensureData() {
     }).catch(err => {
       if (st.id !== station.id) return;
       failed.add(id);
-      if (st.id === DEFAULT_STATION.id && !months.size && window.FALLBACK) { useFallback(); return; }
       showStatus(navigator.onLine === false ? "Offline: no saved tides for this date" : "Couldn't load tides: " + err.message, true);
-    }).finally(() => { pending.delete(id); if (!pending.size && !document.querySelector(".status.err")) hideStatus(); });
+    }).finally(() => { pending.delete(id); if (!pending.size && !document.querySelector(".status.err")) { hideStatus(); setTimeout(prefetchAhead, 1500); } });
     pending.set(id, p);
   }
 }
-function useFallback() {
-  const m = new Map();
-  window.FALLBACK.forEach(e => { const k = monthKey(e.t); if (!m.has(k)) m.set(k, { hilo: [], six: null }); m.get(k).hilo.push(e); });
-  months = m; rebuild(); showStatus("Offline sample data (Nov–Dec 2026)", true); draw();
+// Save the next few months for this station in the background, so it works offline later (at the beach, no signal).
+let prefetched = "";
+function prefetchAhead() {
+  if (prefetched === station.id || navigator.onLine === false) return; prefetched = station.id;
+  const st = station; let k = monthKey(Date.now());
+  const ks = []; for (let i = 0; i < 4; i++) { ks.push(k); k = k % 100 === 12 ? (Math.floor(k / 100) + 1) * 100 + 1 : k + 1; }
+  (async () => { for (const m of ks) { if (st.id !== station.id) return; if (store.get(`tide:${st.id}:${m}`)) continue; try { await fetchMonth(st, m); } catch { return; } await new Promise(r => setTimeout(r, 400)); } })();
 }
 
 function bsearch(arr, t, get) { let lo = 0, hi = arr.length - 1; if (hi < 0 || t < get(arr[0]) || t > get(arr[hi])) return -1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (get(arr[m]) <= t) lo = m; else hi = m; } return lo; }
@@ -247,7 +264,8 @@ function updateWeather(t) {
   const water = usePier ? pierTemp.v : sst;
   $("water").textContent = water != null ? `${water.toFixed(0)}°F` : "—";
   $("waterK").textContent = usePier ? "Water · pier" : "Water";
-  const sum = [wind && `<b>${wind}</b>`, sh != null && `swell <b>${sh} ft</b>`, water != null && `water <b>${water.toFixed(0)}°</b>`].filter(Boolean);
+  const s0 = sunTimes(localMidnight(t)), sunTxt = s0.polar ? null : (t < s0.rise ? `sunrise <b>${fmtTime.format(s0.rise)}</b>` : t < s0.set ? `sunset <b>${fmtTime.format(s0.set)}</b>` : `sunrise <b>${fmtTime.format(sunTimes(nextMidnight(localMidnight(t))).rise)}</b>`);
+  const sum = [wind && `<b>${wind}</b>`, sh != null && `swell <b>${sh} ft</b>`, water != null && `water <b>${water.toFixed(0)}°</b>`, sunTxt].filter(Boolean);
   $("condSum").innerHTML = sum.length ? sum.join(" · ") : "Sun, moon &amp; conditions";
 }
 
@@ -276,14 +294,14 @@ function skyAt(t) {
   return out;
 }
 let lastSky = "";
-const appEl = document.querySelector(".app"), themeMeta = document.querySelector('meta[name="theme-color"]');
+const themeMeta = document.querySelector('meta[name="theme-color"]');
 // Photo sky: night underneath, day faded in by daylight, sunrise/sunset faded in around the sun's crossing
 // Each photo has a tall (phone) and a 21:9 (desktop) version; the one matching the screen's shape loads, so wide monitors stay sharp
 const pickVer = (wide, tall) => (innerWidth >= innerHeight ? wide : tall);
 const SKY_SRC = { night: "sky-night", day: "sky-day", dusk: "sky-dusk" }, SKY_IMG = {};
 function loadSkies() {
   for (const k in SKY_SRC) {
-    const src = "img/" + SKY_SRC[k] + pickVer("-wide", "-tall") + ".webp?v=5";
+    const src = "img/" + SKY_SRC[k] + pickVer("-wide", "-tall") + ".webp?v=6";
     if (SKY_IMG[k] && SKY_IMG[k].src.endsWith(src.slice(4))) continue;
     const im = new Image(); im.onload = () => { SKY_IMG[k] = im; lastSky = ""; draw(); }; im.src = src;
     if (!SKY_IMG[k]) SKY_IMG[k] = im;
@@ -339,7 +357,7 @@ const xOf = t => W / 2 + (t - center) * pxPerMs;
 const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
 let WATER_IMG = new Image();
 function loadWater() {
-  const src = "img/water-surface" + pickVer("-wide", "-tall") + ".webp?v=3";
+  const src = "img/water-surface" + pickVer("-wide", "-tall") + ".webp?v=4";
   if (WATER_IMG.src.endsWith(src.slice(4))) return;
   const im = new Image(); im.onload = () => { WATER_IMG = im; draw(); }; im.src = src;
   if (!WATER_IMG.src) WATER_IMG = im;
@@ -354,6 +372,7 @@ function draw(forceReadout) {
   const t0 = center - (W / 2) / pxPerMs, t1 = center + (W / 2) / pxPerMs, ds = days(t0, t1);
   const sky = skyAt(center);
   paintPage(sky);
+  fitY(false);
   if (yRange) { ctx.strokeStyle = "rgba(231,241,244,0.10)"; ctx.setLineDash([2, 5]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, yOf(0)); ctx.lineTo(W, yOf(0)); ctx.stroke(); ctx.setLineDash([]); }
 
   // water: build runs where data exists
@@ -396,9 +415,10 @@ function draw(forceReadout) {
 
   ctx.textAlign = "center";
   for (const e of EX) {
-    const x = xOf(e.t); if (x < -60 || x > W + 60) continue;
-    const y = yOf(e.h); ctx.globalAlpha = Math.abs(x - W / 2) < 46 ? 0.25 : 1;
-    const ft = e.h.toFixed(2) + " ft", tm = fmtTime.format(e.t);
+    const x0 = xOf(e.t); if (x0 < -60 || x0 > W + 60) continue;
+    const x = Math.min(Math.max(x0, 34), W - 34); // keep labels whole at the screen edges
+    const y = yOf(e.h); ctx.globalAlpha = Math.abs(x0 - W / 2) < 46 ? 0.25 : 1;
+    const ft = e.h.toFixed(1) + " ft", tm = fmtTime.format(e.t);
     if (e.hi) { ctx.fillStyle = "#e7f1f4"; ctx.font = "500 14px " + MONO; ctx.fillText(ft, x, y - 44); ctx.fillStyle = "rgba(231,241,244,0.78)"; ctx.font = "400 12px " + MONO; ctx.fillText(tm, x, y - 28); }
     else { ctx.fillStyle = e.h < 0 ? "#ffc861" : "#e7f1f4"; ctx.font = "500 14px " + MONO; ctx.fillText(ft, x, y + 26); ctx.fillStyle = "rgba(231,241,244,0.7)"; ctx.font = "400 12px " + MONO; ctx.fillText(tm, x, y + 42); }
     ctx.globalAlpha = 1;
@@ -414,7 +434,7 @@ function draw(forceReadout) {
     ctx.beginPath(); ctx.arc(cx, cy, 12, 0, 7); ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
     ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, 7); ctx.fillStyle = "#fff"; ctx.fill();
     ctx.restore();
-    const l1 = ch.toFixed(2) + " ft", l2 = fmtTime.format(center);
+    const l1 = ch.toFixed(1) + " ft", l2 = fmtTime.format(center);
     ctx.font = "500 13px " + MONO; const bw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 20, bh = 42;
     const bx = cx + 22 + bw > W - 8 ? cx - 22 - bw : cx + 22, by = cy - bh / 2;
     ctx.fillStyle = "rgba(4,13,18,0.82)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, bw, bh, 8) : ctx.rect(bx, by, bw, bh); ctx.fill();
@@ -427,17 +447,25 @@ function draw(forceReadout) {
 // ---------- readout ----------
 let lastMin = null, lastDay = null, lastMoonDay = null;
 function dur(ms) { const m = Math.round(ms / MIN), h = Math.floor(m / 60), mm = m % 60; return (h ? h + (h === 1 ? " hr " : " hrs ") : "") + mm + (mm === 1 ? " min" : " mins"); }
+const durS = ms => { const m = Math.round(ms / MIN), h = Math.floor(m / 60); return (h ? h + "h " : "") + (m % 60) + "m"; };
 function updateReadout(force) {
   const min = Math.floor(center / MIN); if (min === lastMin && !force) return; lastMin = min;
   const t = min * MIN, h = heightAt(t);
   $("h").textContent = Number.isNaN(h) ? "—" : h.toFixed(1);
   $("t").textContent = fmtTime.format(t);
-  const nx = nextExtreme(t);
-  $("next").innerHTML = nx && !Number.isNaN(h) ? `<span aria-hidden="true">${nx.hi ? "▲" : "▼"}</span> ${nx.hi ? "High" : "Low"} ${nx.h.toFixed(1)} ft in <b>${dur(nx.t - t)}</b>` : (pending.size ? "Loading tides…" : "—");
+  const nx = nextExtreme(t), rate = (heightAt(t + 15 * MIN) - heightAt(t - 15 * MIN)) * 2; // ft per hour
+  const trend = Number.isNaN(rate) ? "" : Math.abs(rate) < 0.05 ? "Slack" : `${rate > 0 ? "Rising" : "Falling"} ${Math.abs(rate).toFixed(1)} ft/hr`;
+  $("trend").textContent = Number.isNaN(h) ? "" : (rate > 0.05 ? "↑ " : rate < -0.05 ? "↓ " : "") + trend;
+  $("next").innerHTML = nx && !Number.isNaN(h) ? `${nx.hi ? "High" : "Low"} ${nx.h.toFixed(1)} ft at <b>${fmtTime.format(nx.t)}</b> <span style="white-space:nowrap">(in ${durS(nx.t - t)})</span>` : (pending.size ? "Loading tides…" : "—");
   const day = localMidnight(t), age = moonAge(t);
   if (day !== lastDay || force) {
     lastDay = day; $("date").textContent = fmtDate.format(t);
     const s = sunTimes(day); $("rise").textContent = s.polar ? "—" : fmtTime.format(s.rise); $("set").textContent = s.polar ? "—" : fmtTime.format(s.set);
+  }
+  { // the day's tide range (biggest high minus lowest low that day): a small swing usually means clearer water
+    const d0 = localMidnight(t), d1 = nextMidnight(d0); let lo = Infinity, hi = -Infinity;
+    for (const e of EX) if (e.t >= d0 && e.t < d1) { lo = Math.min(lo, e.h); hi = Math.max(hi, e.h); }
+    $("range").textContent = hi > lo ? `${(hi - lo).toFixed(1)} ft` : "—";
   }
   const moonKey = Math.floor(t / HOUR);
   if (moonKey !== lastMoonDay) { lastMoonDay = moonKey; drawMoon(age); $("phase").textContent = phaseName(age); $("illum").textContent = Math.round((1 - Math.cos(2 * Math.PI * age / SYN)) / 2 * 100) + "% lit"; }
@@ -500,6 +528,7 @@ function glideTo(to) {
   anim = requestAnimationFrame(step);
 }
 $("now").addEventListener("click", () => glideTo(Date.now()));
+$("zin").addEventListener("click", () => setZoom(zoom * 1.4)); $("zout").addEventListener("click", () => setZoom(zoom / 1.4));
 $("calBtn").addEventListener("click", () => { const i = $("dateInput"); i.value = inputValue(center); if (i.showPicker) { try { i.showPicker(); return; } catch {} } i.focus(); i.click(); });
 $("dateInput").addEventListener("change", e => { if (!e.target.value) return; const p = parts(center); const sameTime = (p.hour * 60 + p.minute) * MIN; glideTo(localDateFromInput(e.target.value) - 12 * HOUR + sameTime); });
 
@@ -511,6 +540,9 @@ function setStation(st) {
   $("stMeta").textContent = `NOAA ${st.id} · MLLW${st.type === "S" ? " · high/low only" : ""}`;
   $("fav").setAttribute("aria-pressed", favs.some(f => f.id === st.id) ? "true" : "false");
   draw(true); loadWeather(st); loadPierTemp(st);
+  const sd = st.lat > 32.5 && st.lat < 33.35 && st.lng > -117.45 && st.lng < -117.05;
+  $("sdLinks").hidden = !sd;
+  if (sd) $("depthLink").href = `../depth/#13/${st.lat.toFixed(4)}/${st.lng.toFixed(4)}`;
 }
 $("fav").addEventListener("click", () => {
   const i = favs.findIndex(f => f.id === station.id);
@@ -592,7 +624,6 @@ function renderList() {
 let onboarding = false;
 function openSheet(welcome = false) {
   onboarding = welcome; $("welcome").hidden = !welcome; $("closeSheet").textContent = welcome ? "Skip" : "Close";
-  $("locate").classList.toggle("ghost", true);
   $("sheet").hidden = false; renderList();
   if (!stations) loadStations().then(renderList).catch(() => { $("list").prepend(Object.assign(document.createElement("div"), { className: "empty", textContent: "Couldn't load the station list. Check your connection." })); });
   setTimeout(() => $("q").focus(), 50);
@@ -606,7 +637,7 @@ $("locate").addEventListener("click", () => {
   if (!navigator.geolocation) { $("locate").textContent = "Location unavailable"; return; }
   $("locate").textContent = "Locating…";
   navigator.geolocation.getCurrentPosition(async p => {
-    $("locate").textContent = "Use my location instead";
+    $("locate").textContent = "Use my location";
     await choosePlace({ name: "your location", lat: p.coords.latitude, lng: p.coords.longitude });
   }, () => { $("locate").textContent = "Location unavailable"; }, { timeout: 10000, maximumAge: 10 * MIN });
 });

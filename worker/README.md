@@ -12,11 +12,13 @@ One small backend for the site's apps. Free Cloudflare plan covers it.
 | `GET /push/key` | anyone | Public key the Workout App subscribes with. |
 | `POST /push/timer` `{subscription, seconds}` | app | Rest alert fires on the second, screen off or not. |
 | `POST /push/cancel` `{subscription}` | app | Cancel it. |
+| `POST /sync/push` `{id, app, data}` | app | Store an app's backup. The phone encrypts it with its sync key first, so only ciphertext is stored. |
+| `POST /sync/pull` `{id, app}` | app | Read the backup back (only a phone with the key can decrypt it). |
 | `GET /tiles/<path>` | anyone | Depth-map tiles from R2 (off until R2 is turned on). |
 
 Owner = header `Authorization: Bearer <OWNER_CODE>`.
 
-Storage: D1 database `aradziev-db` (logs, push subscriptions, the Worker's own push keys),
+Storage: D1 database `aradziev-db` (logs, push subscriptions, the Worker's own push keys, encrypted app backups),
 one Durable Object per phone for rest timers, R2 bucket `aradziev-tiles` later.
 
 ## Deploying
