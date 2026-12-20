@@ -270,6 +270,7 @@ function renderDraft(){
   $('editing').hidden=!draft.edit; if(draft.edit)$('editing').textContent='Editing the workout from '+fmtDate(draft.date)+'. Changes save automatically. Tap Done editing when you\'re finished.';
   $('clear').textContent=draft.edit?'Done editing':'Finish workout';
   if(typeof workouts!=='undefined'&&workouts.length)lastTime();
+  if(typeof defaultW==='function')defaultW();
   store.set('bench-draft',draft); tickElapsed();
 }
 /* Tapping weight or reps selects the whole number; the first digit typed replaces it. */
@@ -303,9 +304,25 @@ function lastTime(){
   const top=sets.reduce((a,s)=>s.w>a.w||(s.w===a.w&&s.r>a.r)?s:a,sets[0]);
   el.hidden=false;
   el.innerHTML=`Last time (${esc(fmtDate(prev.date))}): <b>${esc(groupText(sets))}</b> <button type="button" id="useLast">Use ${esc(top.w)} × ${esc(top.r)}</button>`;
-  $('useLast').onclick=()=>{$('w').value=top.w;$('r').value=top.r;plates()};
+  $('useLast').onclick=()=>{wTouched=true;$('w').value=top.w;$('r').value=top.r;plates()};
 }
-$('ex').addEventListener('input',()=>{lastTime();plates()});
+/* Weight starts at what you last lifted for this exercise: the last set in this workout,
+   or for a new workout the top weight from your previous one. Anything you type wins. */
+let wTouched=false,wFor=null;
+function defaultW(){
+  if(wFor!==draft){wFor=draft;wTouched=false}
+  if(wTouched||draft.edit)return;
+  const ex=exKey($('ex').value),mine=draft.sets.filter(s=>exKey(s.ex)===ex);
+  let w=mine.length?mine[mine.length-1].w:null;
+  if(w==null){
+    const prev=workouts.find(x=>x.id!==draft.id&&x.date<=draft.date&&(x.sets||[]).some(s=>exKey(s.ex)===ex));
+    if(prev)w=Math.max(...prev.sets.filter(s=>exKey(s.ex)===ex).map(s=>+s.w||0));
+  }
+  if(w>0&&+$('w').value!==w){$('w').value=w;plates()}
+}
+$('w').addEventListener('input',()=>{wTouched=true});
+document.querySelectorAll('[data-w]').forEach(b=>b.addEventListener('click',()=>{wTouched=true}));
+$('ex').addEventListener('input',()=>{lastTime();wTouched=false;defaultW();plates()});
 document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{$('r').value=Math.max(0,(+$('r').value||0)+ +b.dataset.r)});
 $('add').onclick=()=>{
   const w=+$('w').value, r=+$('r').value; if(!(w>0)||!(r>=0)){$('w').focus();return}
@@ -429,7 +446,7 @@ function setData(list){
   workouts=list.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.id<b.id?1:-1));
   const yrs=[...new Set(workouts.map(w=>w.date.slice(0,4)))];const cur=$('yr').value;
   $('yr').innerHTML='<option value="">All years</option>'+yrs.map(y=>`<option${y===cur?' selected':''}>${esc(y)}</option>`).join('');
-  renderExs();renderStats();drawChart();renderLog();lastTime();
+  renderExs();renderStats();drawChart();renderLog();lastTime();defaultW();
 }
 function renderExs(){
   const seen=new Map();for(const w of workouts)for(const s of w.sets||[]){const k=exKey(s.ex);if(!seen.has(k))seen.set(k,{name:String(s.ex||'Bench').trim()||'Bench',n:0});seen.get(k).n++}

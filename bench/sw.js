@@ -1,5 +1,5 @@
 // Workout App service worker: app works offline. Bump CACHE when files change.
-const CACHE = 'bench-v16';
+const CACHE = 'bench-v17';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'img/plates.webp?v=2', 'img/plates-wide.webp', '../sync.js'];
 
 self.addEventListener('install', e => {
