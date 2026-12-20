@@ -131,6 +131,9 @@ var phone=matchMedia('(max-width:640px)').matches;
 function openCard(on){$('swell').classList.toggle('closed',!on);$('swHead').setAttribute('aria-expanded',on);}
 openCard(!phone);$('swHead').onclick=function(){openCard($('swell').classList.contains('closed'));};
 
+// layers can only be added once the map style has loaded
+// (checks the style itself, not the 'load' event, which waits for every outside tile server to answer)
+function whenStyle(fn){if(map.style&&map.style._loaded&&map.getLayer('mpafill'))fn();else setTimeout(function(){whenStyle(fn);},250);}
 // ---------- wave height layer (MOP grid -> image in map projection, so it lines up exactly)
 // warm colours that fade out where waves are small, so sheltered water keeps its depth colours and exposed water glows
 var HS_STOPS=[[0,[110,60,190,0]],[1,[140,70,205,0.12]],[2,[190,70,190,0.24]],[3,[235,80,140,0.34]],[4,[250,120,80,0.42]],[6,[255,180,60,0.52]],[9,[255,240,160,0.62]]];
@@ -149,14 +152,14 @@ function drawHs(fr){var H=NR*2,W=NC,c=document.createElement('canvas');c.width=W
 function hsCoords(){return [[HB.w,HB.n],[HB.e,HB.n],[HB.e,HB.s],[HB.w,HB.s]];}
 function loadFrame(){var t=S.times[S.sel];if(!t)return;var k=S.sel;
   frame(t).then(function(fr){if(S.sel!==k)return;curFrame=fr;return drawHs(fr).then(function(url){if(S.sel!==k)return;
-    var src=map.getSource('mophs');if(src)src.updateImage({url:url,coordinates:hsCoords()});
+    whenStyle(function(){var src=map.getSource('mophs');if(src)src.updateImage({url:url,coordinates:hsCoords()});
     else map.addSource('mophs',{type:'image',url:url,coordinates:hsCoords()}),map.addLayer({id:'mophs',type:'raster',source:'mophs',paint:{'raster-opacity':1,'raster-fade-duration':0,'raster-resampling':'linear'}},'mpafill');
-    if(hsUrl)setTimeout(URL.revokeObjectURL.bind(URL,hsUrl),2000);hsUrl=url;showHs();});})
+    if(hsUrl)setTimeout(URL.revokeObjectURL.bind(URL,hsUrl),2000);hsUrl=url;showHs();});});})
   .catch(function(){if(S.sel===k){curFrame=null;}});}
 function showHs(){if(map.getLayer('mophs'))map.setLayoutProperty('mophs','visibility',S.lay.hs&&!S.wi?'visible':'none');}
 
 // ---------- swell lines + focus (worker)
-var W=new Worker('wave-worker.js?v=2'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
+var W=new Worker('wave-worker.js?v=3'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
 var ready=IDX.then(function(s){W.postMessage({type:'init',base:new URL(TB+'t/',location.href).href,index:Object.keys(s)});});   // solves wait for this
 var DATA={w:-117.46,e:-117.17,s:32.62,n:33.28};
 function lon2x(l){return (l+180)/360;}
@@ -205,10 +208,10 @@ function updateShelter(){['coarse','fine'].forEach(function(kind){var list=swell
     var key=list.map(function(x){return x.g.bounds[0].join()+x.wt.toFixed(3);}).join('|')+list.map(function(x,i){return have[i].dir+'/'+have[i].tp;}).join();
     if(shelterKey[kind]===key)return;shelterKey[kind]=key;var g=list[0].g,C=combined(list);shelterF[kind]={F:C,nx:g.nx,ny:g.ny,bounds:g.bounds};
     var c=document.createElement('canvas');c.width=g.nx;c.height=g.ny;c.getContext('2d').putImageData(new ImageData(shelterRGBA(C),g.nx,g.ny),0,0);
-    c.toBlob(function(b){var url=URL.createObjectURL(b),id=kind==='fine'?'focF':'focC',src=map.getSource(id);
+    c.toBlob(function(b){whenStyle(function(){var url=URL.createObjectURL(b),id=kind==='fine'?'focF':'focC',src=map.getSource(id);
       if(src)src.updateImage({url:url,coordinates:g.bounds});
       else{map.addSource(id,{type:'image',url:url,coordinates:g.bounds});map.addLayer({id:id,type:'raster',source:id,paint:{'raster-opacity':0.8,'raster-fade-duration':0,'raster-resampling':'linear'}},'mpafill');}
-      if(shelterUrls[id])setTimeout(URL.revokeObjectURL.bind(URL,shelterUrls[id]),2000);shelterUrls[id]=url;showFocus();});});}
+      if(shelterUrls[id])setTimeout(URL.revokeObjectURL.bind(URL,shelterUrls[id]),2000);shelterUrls[id]=url;showFocus();});});});}
 function useFine(){return !!(swellsReady('fine')&&map.getZoom()>=12);}
 function showFocus(){var f=useFine(),on=S.lay.focus;
   if(map.getLayer('focC'))map.setLayoutProperty('focC','visibility',on&&!f&&swellsReady('coarse')?'visible':'none');
