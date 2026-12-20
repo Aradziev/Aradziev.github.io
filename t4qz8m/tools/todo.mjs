@@ -3,6 +3,9 @@
 //   TODO_CODE=... node todo.mjs list [YYYY-MM-DD]
 //   TODO_CODE=... node todo.mjs add "text" [YYYY-MM-DD] [--star]
 //   TODO_CODE=... node todo.mjs set <id> '{"done":true}'      (any fields: text, date, done, star, deleted)
+//   TODO_CODE=... node todo.mjs log "App name" '["what we did", "..."]' [YYYY-MM-DD]
+//       Done & worked on entry: one per app per day; logging the same app again that day adds the new lines.
+//   TODO_CODE=... node todo.mjs import entries.json   ([{title, notes:[...], date}, ...], same merging)
 // Set TODO_API to test against another server.
 import { webcrypto as crypto } from 'node:crypto';
 const API = process.env.TODO_API || 'https://aradziev-api.aradziev.workers.dev';
@@ -37,10 +40,36 @@ async function put(t) {
   return t;
 }
 const [cmd, a, b, c] = process.argv.slice(2);
-if (cmd === 'list') {
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+async function logEntries(entries) {
+  const items = await all(), rows = [];
+  let order = Date.now();
+  for (const e of entries) {
+    const date = e.date || ymd(tzNow()), id = 'w' + date.replace(/-/g, '') + '-' + slug(e.title);
+    const cur = items[id] && !items[id].deleted ? items[id] : null;
+    const notes = [...(cur?.notes || [])];
+    for (const n of e.notes || []) if (!notes.includes(n)) notes.push(n);
+    const t = { ...(cur || { id, kind: 'log', title: e.title, date, order: order++, createdAt: Date.now(), by: 'claude' }), notes, deleted: false };
+    t.updated = Math.max(Date.now(), (cur?.updated || 0) + 1);
+    items[id] = t;
+    rows.push(t);
+  }
+  for (let i = 0; i < rows.length; i += 100) {
+    const chunk = rows.slice(i, i + 100);
+    await post('/todo/push', { list, rows: await Promise.all(chunk.map(async t => ({ tid: t.id, updated: t.updated, blob: await seal(t) }))) });
+  }
+  return rows;
+}
+if (cmd === 'log') {
+  const r = await logEntries([{ title: a, notes: JSON.parse(b || '[]'), date: /^\d{4}-\d{2}-\d{2}$/.test(c || '') ? c : undefined }]);
+  console.log('logged', r[0].id, r[0].notes.length, 'lines');
+} else if (cmd === 'import') {
+  const r = await logEntries(JSON.parse((await import('node:fs')).readFileSync(a, 'utf8')));
+  console.log('logged', r.length, 'entries');
+} else if (cmd === 'list') {
   const items = Object.values(await all()).filter(t => !t.deleted && (!a || t.date === a))
     .sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : (y.star ? 1 : 0) - (x.star ? 1 : 0) || x.order - y.order);
-  for (const t of items) console.log(`${t.date}  ${t.done ? '[x]' : '[ ]'}${t.star ? ' *' : '  '} ${t.text}   (${t.id})`);
+  for (const t of items) console.log(t.kind === 'log' ? `${t.date}  [log] ${t.title}: ${(t.notes || []).join(' | ')}   (${t.id})` : `${t.date}  ${t.done ? '[x]' : '[ ]'}${t.star ? ' *' : '  '} ${t.text}   (${t.id})`);
   if (!items.length) console.log('(empty)');
 } else if (cmd === 'add') {
   const star = process.argv.includes('--star');
@@ -56,5 +85,5 @@ if (cmd === 'list') {
   if (patch.done === false) patch.doneAt = null;
   console.log('saved', (await put({ ...t, ...patch })).id);
 } else {
-  console.log('commands: list [date] | add "text" [date] [--star] | set <id> \'{json}\'');
+  console.log('commands: list [date] | add | set | log | import');
 }

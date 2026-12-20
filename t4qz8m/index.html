@@ -119,7 +119,16 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .empty{padding:40px 20px;text-align:center;color:var(--dusk);border:1px dashed var(--line);border-radius:18px}
 .empty b{display:block;font:300 26px "Inter Tight",sans-serif;color:var(--soft);margin-bottom:4px}
 .hidden{display:none!important}
-.closed ul{display:none}
+.closed .dw{display:none}
+.logs{gap:10px;margin-top:10px}
+.logs:empty{display:none}
+.logi{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 48px 14px 18px;animation:in .3s ease}
+.logi b{display:flex;align-items:center;gap:8px;font:500 17px "Inter Tight",sans-serif}
+.logi b::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--rose);flex:none}
+.logi ul{list-style:disc;padding-left:18px;margin:6px 0 0;color:var(--soft);font-size:15px;display:block}
+.logi li{margin:3px 0}
+.logi .del{position:absolute;top:4px;right:2px}
+.logi:hover .del{opacity:1}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 18px;display:flex;align-items:center;gap:12px;transition:transform .3s;font-size:15px;max-width:calc(100% - 32px);z-index:9}
 .toast.show{transform:translate(-50%,0)}
 .toast button{color:#c2185b;font-weight:600;padding:10px 14px}
@@ -144,9 +153,12 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 
   <div class="sec hidden" id="donesec">
     <h2><span id="doneh">Done</span><button id="donetog" aria-expanded="true">Hide</button></h2>
-    <ul id="done"></ul>
+    <div class="dw" id="dw">
+      <ul id="done"></ul>
+      <ul id="logs" class="logs"></ul>
+    </div>
   </div>
-  <p class="hint">Tap a task to edit it · Star to pin it to the top · Syncs across your devices, encrypted with your private code</p>
+  <p class="hint">Tap a task to edit it · Star to pin it to the top · Ticked tasks and app work go to Done & worked on · Syncs across your devices, encrypted with your private code</p>
   <button class="lockb" id="lock">Lock on this device</button>
 </section>
 </main>
@@ -275,6 +287,19 @@ function fill(li,t,early){
   const st=li.querySelector('.star');st.classList.toggle('on',!!t.star);st.setAttribute('aria-pressed',!!t.star);
   li.querySelector('.move').classList.toggle('hidden',!early);
 }
+function syncLogs(arr){
+  const box=$('logs'),want=new Set(arr.map(t=>t.id));
+  for(const el of [...box.children])if(!want.has(el.dataset.id))el.remove();
+  arr.forEach((t,i)=>{
+    let el=[...box.children].find(c=>c.dataset.id===t.id);
+    if(!el){el=document.createElement('li');el.className='logi';el.innerHTML=`<b></b><ul></ul><button class="del" aria-label="Delete entry">${X}</button>`}
+    el.dataset.id=t.id;
+    el.querySelector('b').textContent=t.title||'';
+    const ul=el.querySelector('ul'),notes=Array.isArray(t.notes)?t.notes:[];
+    if(ul.dataset.v!==JSON.stringify(notes)){ul.dataset.v=JSON.stringify(notes);ul.innerHTML='';for(const n of notes){const li=document.createElement('li');li.textContent=n;ul.append(li)}}
+    if(box.children[i]!==el)box.insertBefore(el,box.children[i]||null);
+  });
+}
 function sync(box,arr,early){
   const want=new Set(arr.map(t=>t.id));
   for(const el of [...box.children])if(!want.has(el.dataset.id))el.remove();
@@ -285,16 +310,18 @@ function sync(box,arr,early){
   });
 }
 function render(){
-  const all=live();
+  const every=live(),all=every.filter(t=>t.kind!=='log');
   const day=all.filter(t=>t.date===view);
+  const logs=every.filter(t=>t.kind==='log'&&t.date===view).sort((a,b)=>(a.order||0)-(b.order||0));
+  syncLogs(logs);
   const open=day.filter(t=>!t.done||ticking.has(t.id)).sort(cmp);
   const done=day.filter(t=>t.done&&!ticking.has(t.id)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   const early=view===today?all.filter(t=>!t.done&&t.date<today).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:cmp(a,b)):[];
   sync($('list'),open,false);sync($('done'),done,false);sync($('early'),early,true);
   $('earlysec').classList.toggle('hidden',!early.length);
   $('earlyh').textContent=`Unfinished from earlier · ${early.length}`;
-  $('donesec').classList.toggle('hidden',!done.length);
-  $('doneh').textContent=`Done · ${done.length}`;
+  $('donesec').classList.toggle('hidden',!done.length&&!logs.length);
+  $('doneh').textContent=`Done & worked on · ${done.length+logs.length}`;
   $('empty').classList.toggle('hidden',open.length>0);
 
   const d=parse(view),dn=day.filter(t=>t.done).length,tot=day.length,p=tot?Math.round(dn/tot*100):0;
@@ -362,6 +389,7 @@ function onKey(e){
   if(e.key==='Enter'){e.preventDefault();tx.blur()}
   if(e.key==='Escape'){tx.textContent=items[tx.closest('.task').dataset.id]?.text||'';tx.blur()}
 }
+$('logs').addEventListener('click',e=>{const li=e.target.closest('.logi');if(li&&e.target.closest('.del'))remove(li.dataset.id)});
 for(const b of['list','done','early']){$(b).addEventListener('click',onList);$(b).addEventListener('focusout',onBlur);$(b).addEventListener('keydown',onKey)}
 $('addf').addEventListener('submit',e=>{e.preventDefault();add()});
 $('new').addEventListener('input',()=>{$('go').disabled=!$('new').value.trim()});
@@ -370,7 +398,7 @@ $('prev').onclick=()=>{view=shift(view,-1);render()};
 $('next').onclick=()=>{view=shift(view,1);render()};
 $('tdy').onclick=()=>{view=today;render()};
 $('undo').onclick=()=>{if(undoId)change(undoId,{deleted:false});undoId=null;$('toast').classList.remove('show')};
-$('moveall').onclick=()=>{let o=Date.now();for(const t of live().filter(t=>!t.done&&t.date<today))change(t.id,{date:today,order:o++})};
+$('moveall').onclick=()=>{let o=Date.now();for(const t of live().filter(t=>t.kind!=='log'&&!t.done&&t.date<today))change(t.id,{date:today,order:o++})};
 $('donetog').onclick=()=>{const c=$('donesec').classList.toggle('closed');$('donetog').textContent=c?'Show':'Hide';$('donetog').setAttribute('aria-expanded',!c)};
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!document.activeElement.isContentEditable){e.preventDefault();$('new').focus()}});
 setInterval(()=>{const n=ymd(new Date());if(n!==today){if(view===today)view=n;today=n;render()}},30000);
