@@ -146,6 +146,25 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .logi ul{list-style:disc;padding-left:18px;margin:6px 0 0;color:var(--soft);font-size:15px;display:block}
 .logi li{margin:3px 0}
 .logi .del{position:absolute;top:4px;right:2px}
+.logi b time{margin-left:auto;color:var(--dusk);font:400 13px Inter,sans-serif;white-space:nowrap}
+.logi li{display:flex;gap:10px;align-items:baseline}
+.logi li::before{content:"•";color:var(--dusk)}
+.logi ul{list-style:none;padding-left:0}
+.logi .nt{margin-left:auto;color:var(--dusk);font-size:13px;white-space:nowrap;padding-left:8px}
+.todoc{padding-right:18px;margin-bottom:10px}
+.appw{padding-right:18px}
+.aw{position:relative;padding:12px 36px 2px 0;border-top:1px solid var(--line);margin-top:12px}
+.aw h4{margin:0;display:flex;gap:8px;font:500 15px Inter,sans-serif;color:var(--ink)}
+.aw h4 time{margin-left:auto;color:var(--dusk);font:400 13px Inter,sans-serif;white-space:nowrap}
+.aw ul{margin-top:4px}
+.aw .del{position:absolute;top:2px;right:-12px}
+.aw:hover .del{opacity:1}
+.todoc li{align-items:center;gap:8px}
+.todoc li::before{display:none}
+.todoc .un{width:32px;height:32px;flex:none;display:grid;place-items:center;margin-left:-6px}
+.todoc .un span{width:20px;height:20px;border-radius:50%;background:var(--rose);display:grid;place-items:center}
+.todoc .un svg{width:12px}
+.todoc .tx{color:var(--soft)}
 .logi:hover .del{opacity:1}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 18px;display:flex;align-items:center;gap:12px;transition:transform .3s;font-size:15px;max-width:calc(100% - 32px);z-index:9}
 .toast.show{transform:translate(-50%,0)}
@@ -172,7 +191,7 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
   <div class="sec hidden" id="donesec">
     <h2><span id="doneh">Done</span><button id="donetog" aria-expanded="true">Hide</button></h2>
     <div class="dw" id="dw">
-      <ul id="done"></ul>
+      <div class="logi todoc hidden" id="todoc"><b>To-do list<time id="todot"></time></b><ul id="done"></ul></div>
       <ul id="logs" class="logs"></ul>
     </div>
   </div>
@@ -315,18 +334,39 @@ function fill(li,t,early){
   const st=li.querySelector('.star');st.classList.toggle('on',!!t.star);st.setAttribute('aria-pressed',!!t.star);
   li.querySelector('.move').classList.toggle('hidden',!early);
 }
+const hm=ms=>{if(!ms)return'';const d=new Date(ms),h=d.getHours(),m=d.getMinutes();return`${h%12||12}:${pad(m)} ${h<12?'AM':'PM'}`};
+function syncDone(arr){
+  $('todoc').classList.toggle('hidden',!arr.length);
+  $('todot').textContent=arr.length?hm(Math.max(...arr.map(t=>t.doneAt||0))):'';
+  const box=$('done'),sig=JSON.stringify(arr.map(t=>[t.id,t.text,t.doneAt]));
+  if(box.dataset.v===sig)return;box.dataset.v=sig;box.innerHTML='';
+  for(const t of [...arr].sort((a,b)=>(a.doneAt||0)-(b.doneAt||0))){
+    const li=document.createElement('li');li.dataset.id=t.id;
+    li.innerHTML=`<button class="un" aria-label="Mark not done"><span>${TICK}</span></button><span class="tx"></span><span class="nt"></span>`;
+    li.querySelector('.tx').textContent=t.text||'';li.querySelector('.nt').textContent=hm(t.doneAt);
+    box.append(li);
+  }
+}
+const noteText=n=>typeof n==='string'?n:n?.t||'';
+const noteAt=n=>n&&typeof n==='object'&&+n.at||0; // (strings have a built-in .at, so check the type)
+const entryAt=t=>Math.max(+t.at||0,...(t.notes||[]).map(noteAt))||t.updated||0;
 function syncLogs(arr){
-  const box=$('logs'),want=new Set(arr.map(t=>t.id));
-  for(const el of [...box.children])if(!want.has(el.dataset.id))el.remove();
-  arr.forEach((t,i)=>{
-    let el=[...box.children].find(c=>c.dataset.id===t.id);
-    if(!el){el=document.createElement('li');el.className='logi';el.innerHTML=`<b></b><ul></ul><button class="del" aria-label="Delete entry">${X}</button>`}
-    el.dataset.id=t.id;
-    el.querySelector('b').textContent=t.title||'';
-    const ul=el.querySelector('ul'),notes=Array.isArray(t.notes)?t.notes:[];
-    if(ul.dataset.v!==JSON.stringify(notes)){ul.dataset.v=JSON.stringify(notes);ul.innerHTML='';for(const n of notes){const li=document.createElement('li');li.textContent=n;ul.append(li)}}
-    if(box.children[i]!==el)box.insertBefore(el,box.children[i]||null);
-  });
+  const box=$('logs'),sig=JSON.stringify(arr.map(t=>[t.id,t.title,t.notes,t.at,t.updated]));
+  if(box.dataset.v===sig)return;box.dataset.v=sig;box.innerHTML='';
+  if(!arr.length)return;
+  const card=document.createElement('li');card.className='logi appw';
+  const head=document.createElement('b'),ht=document.createElement('time');
+  head.append('App work',ht);ht.textContent=hm(Math.max(...arr.map(entryAt)));card.append(head);
+  for(const t of arr){
+    const sec=document.createElement('div');sec.className='aw';sec.dataset.id=t.id;
+    const h=document.createElement('h4'),tm_=document.createElement('time');h.append(t.title||'',tm_);tm_.textContent=hm(entryAt(t));
+    const ul=document.createElement('ul'),notes=Array.isArray(t.notes)?t.notes:[];
+    const times=new Set(notes.map(n=>noteAt(n)?hm(noteAt(n)):''));
+    for(const n of notes){const li=document.createElement('li'),x=document.createElement('span'),y=document.createElement('span');x.textContent=noteText(n);y.className='nt';y.textContent=times.size>1&&noteAt(n)?hm(noteAt(n)):'';li.append(x,y);ul.append(li)}
+    const del=document.createElement('button');del.className='del';del.setAttribute('aria-label','Delete '+(t.title||'entry'));del.innerHTML=X;
+    sec.append(h,ul,del);card.append(sec);
+  }
+  box.append(card);
 }
 function sync(box,arr,early){
   const want=new Set(arr.map(t=>t.id));
@@ -340,12 +380,12 @@ function sync(box,arr,early){
 function render(){
   const every=live(),all=every.filter(t=>t.kind!=='log');
   const day=all.filter(t=>t.date===view);
-  const logs=every.filter(t=>t.kind==='log'&&t.date===view).sort((a,b)=>(a.order||0)-(b.order||0));
+  const logs=every.filter(t=>t.kind==='log'&&t.date===view).sort((a,b)=>entryAt(b)-entryAt(a));
   syncLogs(logs);
   const open=day.filter(t=>!t.done||ticking.has(t.id)).sort(cmp);
   const done=day.filter(t=>t.done&&!ticking.has(t.id)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   const early=view===today?all.filter(t=>!t.done&&t.date<today).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:cmp(a,b)):[];
-  sync($('list'),open,false);sync($('done'),done,false);sync($('early'),early,true);
+  sync($('list'),open,false);syncDone(done);sync($('early'),early,true);
   $('earlysec').classList.toggle('hidden',!early.length);
   $('earlyh').textContent=`Unfinished from earlier · ${early.length}`;
   $('donesec').classList.toggle('hidden',!done.length&&!logs.length);
@@ -417,7 +457,8 @@ function onKey(e){
   if(e.key==='Enter'){e.preventDefault();tx.blur()}
   if(e.key==='Escape'){tx.textContent=items[tx.closest('.task').dataset.id]?.text||'';tx.blur()}
 }
-$('logs').addEventListener('click',e=>{const li=e.target.closest('.logi');if(li&&e.target.closest('.del'))remove(li.dataset.id)});
+$('done').addEventListener('click',e=>{const li=e.target.closest('li');if(li&&e.target.closest('.un'))change(li.dataset.id,{done:false,doneAt:null})});
+$('logs').addEventListener('click',e=>{const sec=e.target.closest('.aw');if(sec&&e.target.closest('.del'))remove(sec.dataset.id)});
 for(const b of['list','done','early']){$(b).addEventListener('click',onList);$(b).addEventListener('focusout',onBlur);$(b).addEventListener('keydown',onKey)}
 $('addf').addEventListener('submit',e=>{e.preventDefault();add()});
 $('new').addEventListener('input',()=>{$('go').disabled=!$('new').value.trim()});

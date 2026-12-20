@@ -5,7 +5,8 @@
 //   TODO_CODE=... node todo.mjs set <id> '{"done":true}'      (any fields: text, date, done, star, deleted)
 //   TODO_CODE=... node todo.mjs log "App name" '["what we did", "..."]' [YYYY-MM-DD]
 //       Done & worked on entry: one per app per day; logging the same app again that day adds the new lines.
-//   TODO_CODE=... node todo.mjs import entries.json   ([{title, notes:[...], date}, ...], same merging)
+//   TODO_CODE=... node todo.mjs import entries.json   ([{title, notes:[...], date, at?, replace?}, ...], same merging)
+//       Each line logged now gets the current time; 'at' (ms) sets when an imported entry happened.
 // Set TODO_API to test against another server.
 import { webcrypto as crypto } from 'node:crypto';
 const API = process.env.TODO_API || 'https://aradziev-api.aradziev.workers.dev';
@@ -60,9 +61,10 @@ async function logEntries(entries) {
   for (const e of entries) {
     const date = e.date || ymd(tzNow()), id = 'w' + date.replace(/-/g, '') + '-' + slug(e.title);
     const cur = items[id] && !items[id].deleted ? items[id] : null;
-    const notes = [...(cur?.notes || [])];
-    for (const n of e.notes || []) if (!notes.includes(n)) notes.push(n);
-    const t = { ...(cur || { id, kind: 'log', title: e.title, date, order: order++, createdAt: Date.now(), by: 'claude' }), notes, deleted: false };
+    const at = e.at || Date.now(), txt = n => typeof n === 'string' ? n : n?.t;
+    const notes = e.replace ? [] : [...(cur?.notes || [])];
+    for (const n of e.notes || []) if (!notes.some(x => txt(x) === txt(n))) notes.push(typeof n === 'string' && !e.at ? { t: n, at } : n);
+    const t = { ...(cur || { id, kind: 'log', title: e.title, date, order: order++, createdAt: Date.now(), by: 'claude' }), notes, at: Math.max(cur?.at || 0, at), deleted: false };
     t.updated = Math.max(Date.now(), (cur?.updated || 0) + 1);
     items[id] = t;
     rows.push(t);
