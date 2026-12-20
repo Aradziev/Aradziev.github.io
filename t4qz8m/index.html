@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Today</title>
+<meta name="theme-color" content="#1a0f1f">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--panel:#23152a;--line:#3a2742;--ink:#fff;--soft:#c9bcd3;--dusk:#8f7aa8;--rose:#ff8fa3;--rose2:#ff8fa322}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:12px}
+button:focus-visible,input:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+
+<style>
+.app{max-width:1240px;margin:0 auto;padding:28px 20px 120px;display:grid;gap:28px}
+@media(min-width:900px){.app{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;padding:56px 40px 80px}.side{position:sticky;top:40px;align-self:start}}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--dusk);font-size:14px}
+.status{display:flex;align-items:center;gap:8px}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--dusk)}
+.status.live i{background:var(--rose);box-shadow:0 0 0 4px var(--rose2)}
+.nav{display:flex;gap:4px}
+.nav button{width:44px;height:44px;display:grid;place-items:center;color:var(--soft)}
+.nav button:hover{background:var(--panel)}
+.nav .t{width:auto;padding:0 14px;font-size:14px}
+h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:-0.03em;margin:22px 0 4px}
+.sub{font:300 clamp(20px,3vw,26px)/1.2 "Inter Tight",sans-serif;color:var(--soft);margin:0}
+.hero{display:flex;align-items:center;gap:24px;margin-top:28px}
+.ring{width:132px;height:132px;flex:none;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}
+.ring .bg{stroke:var(--line)}
+.ring .fg{stroke:var(--rose);stroke-linecap:round;transition:stroke-dasharray .6s cubic-bezier(.2,.8,.2,1)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:300 34px "Inter Tight",sans-serif}
+.stats{display:grid;gap:4px;color:var(--soft);font-size:15px}
+.stats strong{color:var(--ink);font-weight:600}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:32px}
+.week button{padding:10px 0 12px;display:grid;justify-items:center;gap:4px;color:var(--dusk);min-height:44px}
+.week button:hover{background:var(--panel)}
+.week .n{font:500 18px "Inter Tight",sans-serif;color:var(--soft)}
+.week .on{background:var(--panel)}
+.week .on .n{color:var(--ink)}
+.week .td .n{color:var(--rose)}
+.week u{display:block;width:60%;height:3px;border-radius:2px;background:var(--line);overflow:hidden;text-decoration:none}
+.week u s{display:block;height:100%;background:var(--rose)}
+.install{margin-top:28px;padding:12px 16px;border:1px solid var(--line);color:var(--soft);font-size:14px;display:none}
+.install:hover{border-color:var(--rose);color:var(--ink)}
+</style>
+<main class="app">
+<section class="side">
+  <div class="top">
+    <span class="status" id="status"><i></i><span id="stxt">On this device</span></span>
+    <div class="nav">
+      <button id="prev" aria-label="Previous day">‹</button>
+      <button id="tdy" class="t">Today</button>
+      <button id="next" aria-label="Next day">›</button>
+    </div>
+  </div>
+  <h1 id="dayname">Today</h1>
+  <p class="sub" id="datestr"></p>
+  <div class="hero">
+    <div class="ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" id="arc" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100"/></svg><b id="pct">0%</b></div>
+    <div class="stats" id="stats"><span>Nothing planned yet</span></div>
+  </div>
+  <nav class="week" id="week" aria-label="This week"></nav>
+  <button class="install" id="install">Install app</button>
+</section>
+
+<style>
+.list{display:grid;gap:22px;align-content:start}
+.add{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:6px 6px 6px 18px;transition:border-color .2s}
+.add:focus-within{border-color:var(--rose)}
+.add input{flex:1;background:none;border:0;outline:0;color:var(--ink);font:16px Inter,sans-serif;padding:12px 0}
+.add input::placeholder{color:var(--dusk)}
+.add .star{width:44px;height:44px}
+.go{height:44px;padding:0 18px;background:var(--rose);color:#1a0f1f;font-weight:600}
+.go:disabled{opacity:.4}
+.sec h2{font:500 13px Inter,sans-serif;color:var(--dusk);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+.sec h2 button{color:var(--rose);font-size:13px;padding:8px 10px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.task{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 2px;border-radius:14px;animation:in .3s ease}
+.task:hover{background:var(--panel)}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.check{width:44px;height:44px;flex:none;display:grid;place-items:center}
+.check span{width:24px;height:24px;border-radius:50%;border:2px solid var(--dusk);display:grid;place-items:center;transition:.2s}
+.check:hover span{border-color:var(--rose)}
+.done .check span,.ticking .check span{background:var(--rose);border-color:var(--rose)}
+.check svg{width:14px;opacity:0;transition:.2s}
+.done .check svg,.ticking .check svg{opacity:1}
+.body{flex:1;padding:8px 0}
+.text{display:block;outline:0;font-size:17px;overflow-wrap:anywhere;border-radius:6px}
+.text:focus{background:var(--bg);box-shadow:0 0 0 6px var(--bg)}
+.done .text{color:var(--dusk);text-decoration:line-through;text-decoration-color:var(--dusk)}
+.meta{display:block;font-size:13px;color:var(--dusk)}
+.meta:empty{display:none}
+.star,.del,.move{width:44px;height:44px;flex:none;display:grid;place-items:center;color:var(--dusk)}
+.star svg{width:20px}
+.star.on{color:var(--rose)}
+.star.on svg path{fill:var(--rose)}
+.del{opacity:0;transition:opacity .15s}
+.task:hover .del,.del:focus-visible{opacity:1}
+@media(hover:none){.del{opacity:.6}}
+.del:hover{color:var(--rose)}
+.move{width:auto;padding:0 12px;font-size:14px;color:var(--rose)}
+.star:hover,.move:hover{background:var(--bg)}
+.early{border:1px dashed var(--line);border-radius:18px;padding:12px 10px 6px}
+.empty{padding:40px 20px;text-align:center;color:var(--dusk);border:1px dashed var(--line);border-radius:18px}
+.empty b{display:block;font:300 26px "Inter Tight",sans-serif;color:var(--soft);margin-bottom:4px}
+.hidden{display:none!important}
+.closed ul{display:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 18px;display:flex;align-items:center;gap:12px;transition:transform .3s;font-size:15px;max-width:calc(100% - 32px);z-index:9}
+.toast.show{transform:translate(-50%,0)}
+.toast button{color:#c2185b;font-weight:600;padding:10px 14px}
+.hint{font-size:13px;color:var(--dusk);margin:0}
+</style>
+<section class="list">
+  <form class="add" id="addf" autocomplete="off">
+    <input id="new" placeholder="Add a task…" aria-label="New task" maxlength="300" enterkeyhint="done">
+    <button type="button" class="star" id="newstar" aria-label="Mark important" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8-4.3-4.1 5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+    <button class="go" id="go" disabled>Add</button>
+  </form>
+
+  <div class="sec early hidden" id="earlysec">
+    <h2><span id="earlyh">Unfinished from earlier</span><button id="moveall">Move all to today</button></h2>
+    <ul id="early"></ul>
+  </div>
+
+  <div class="sec" id="opensec">
+    <ul id="list"></ul>
+    <div class="empty hidden" id="empty"><b>A clear day</b>Add something above, or ask Claude to fill it in.</div>
+  </div>
+
+  <div class="sec hidden" id="donesec">
+    <h2><span id="doneh">Done</span><button id="donetog" aria-expanded="true">Hide</button></h2>
+    <ul id="done"></ul>
+  </div>
+  <p class="hint">Tap a task to edit it · Star to pin it to the top · Syncs across your devices, encrypted with your private code</p>
+  <button class="lockb" id="lock">Lock on this device</button>
+</section>
+</main>
+
+<div class="toast" id="toast" role="status"><span id="ttxt"></span><button id="undo">Undo</button></div>
+
+
+<style>
+.lockb{margin-top:8px;padding:10px 0;color:var(--dusk);font-size:13px;display:block}
+.lockb:hover{color:var(--rose)}
+.gate{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:24px;z-index:20}
+.gate form{width:min(360px,100%);display:grid;gap:14px;text-align:center}
+.gate h2{font:200 56px/1 "Inter Tight",sans-serif;margin:0}
+.gate p{color:var(--soft);margin:0}
+.gate input{font:16px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;outline:0;text-align:center}
+.gate input:focus{border-color:var(--rose)}
+.gate button{height:48px;background:var(--rose);color:#1a0f1f;font-weight:600}
+.gate output{min-height:1.5em;color:var(--rose);font-size:14px}
+.app{padding-top:max(28px,env(safe-area-inset-top))}
+</style>
+<div class="gate hidden" id="gate"><form id="gatef" autocomplete="off">
+  <h2>Today</h2><p>Enter your private code to open your list.</p>
+  <input id="code" type="password" placeholder="Code" aria-label="Private code">
+  <button>Unlock</button><output id="gmsg"></output>
+</form></div>
+
+<script>
+{
+const API='https://aradziev-api.aradziev.workers.dev';
+/* The list has its own random key, kept here encrypted with your private site code.
+   Your code opens it once per device; after that only the list key is remembered. */
+const LIST={"s":"FaY6tLpfjRnVCBrMTrgrrg==","i":"syYI/mXMumFod78w","c":"Be3V4DPHotsMITtJu/1uQi1oJ/NYFXjOatoOdOgC/WboreZYs1Lx35IQyK4="};
+const $=i=>document.getElementById(i);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const shift=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+const d64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+const STAR='<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8-4.3-4.1 5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+const TICK='<svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="#1a0f1f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const X='<svg viewBox="0 0 16 16" width="14"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+/* ---- state, kept on this device too so it opens instantly and works offline ---- */
+let items={},dirty=new Set(),seq=0,K=null,online=false;
+try{items=JSON.parse(ls.get('todo-items')||'{}')||{};dirty=new Set(JSON.parse(ls.get('todo-dirty')||'[]'));seq=+ls.get('todo-seq')||0}catch{items={}}
+let today=ymd(new Date()),view=today,newStar=false,ticking=new Set();
+const save=()=>{ls.set('todo-items',JSON.stringify(items));ls.set('todo-dirty',JSON.stringify([...dirty]));ls.set('todo-seq',String(seq))};
+const live=()=>Object.values(items).filter(t=>!t.deleted);
+
+/* ---- keys: everything is derived from your private code, which never leaves the device ---- */
+async function derive(code){
+  const base=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveBits']);
+  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('aradziev-todo-v1'),iterations:300000,hash:'SHA-256'},base,512));
+  return{id:b64u(bits.slice(0,32)),aes:await crypto.subtle.importKey('raw',bits.slice(32),'AES-GCM',false,['encrypt','decrypt'])};
+}
+async function listKey(code){
+  if(!LIST)return null;
+  try{const base=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveKey']);
+    const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:d64(LIST.s),iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    return dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d64(LIST.i)},k,d64(LIST.c)))}catch{return null}
+}
+async function seal(obj){const iv=crypto.getRandomValues(new Uint8Array(12));return b64u(iv)+'.'+b64u(await crypto.subtle.encrypt({name:'AES-GCM',iv},K.aes,enc.encode(JSON.stringify(obj))))}
+async function open_(s){const[iv,ct]=s.split('.');return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(iv)},K.aes,ub64(ct))))}
+async function post(path,body){const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+
+/* ---- sync: push this device's edits, pull everyone else's; newest edit of a task wins ---- */
+let pushing=false,pushAgain=false,pt;
+function status(txt,ok){$('stxt').textContent=txt;$('status').classList.toggle('live',!!ok)}
+function schedulePush(ms=250){clearTimeout(pt);pt=setTimeout(push,ms)}
+async function push(){
+  if(!K||!dirty.size)return;
+  if(pushing){pushAgain=true;return}
+  pushing=true;
+  try{
+    const ids=[...dirty].slice(0,200),snap=ids.map(id=>items[id]);
+    const rows=await Promise.all(snap.map(async t=>({tid:t.id,updated:t.updated,blob:await seal(t)})));
+    await post('/todo/push',{list:K.id,rows});
+    ids.forEach((id,i)=>{if(items[id]===snap[i])dirty.delete(id)});
+    save();online=true;status('Synced',true);
+  }catch{online=false;status('Offline · saved on this device')}
+  pushing=false;
+  if(pushAgain||dirty.size&&online){pushAgain=false;schedulePush(400)}
+}
+let pulling=false;
+async function pull(){
+  if(!K||pulling)return;pulling=true;
+  try{
+    const r=await post('/todo/pull',{list:K.id,since:Math.max(0,seq-5000)});
+    let changed=false;
+    for(const row of r.rows||[]){
+      seq=Math.max(seq,row.seq);
+      const cur=items[row.tid];
+      if(cur&&cur.updated>=row.updated)continue;
+      try{const t=await open_(row.blob);t.id=row.tid;t.updated=row.updated;items[row.tid]=t;dirty.delete(row.tid);changed=true}catch{}
+    }
+    save();if(changed)render();
+    online=true;if(!dirty.size)status('Synced',true);else schedulePush(0);
+  }catch{online=false;status('Offline · saved on this device')}
+  pulling=false;
+}
+function change(id,patch){
+  const t={...(items[id]||{id}),...patch,id,updated:Math.max(Date.now(),(items[id]?.updated||0)+1)};
+  items[id]=t;dirty.add(id);save();render();status('Saving…');schedulePush();
+}
+
+/* ---- drawing ---- */
+const cmp=(a,b)=>(b.star?1:0)-(a.star?1:0)||(a.order||0)-(b.order||0);
+function make(){
+  const li=document.createElement('li');li.className='task';
+  li.innerHTML=`<button class="check" aria-label="Toggle done"><span>${TICK}</span></button><div class="body"><span class="text" contenteditable="true" spellcheck="false"></span><span class="meta"></span></div><button class="move">Today →</button><button class="star" aria-label="Important">${STAR}</button><button class="del" aria-label="Delete">${X}</button>`;
+  return li;
+}
+function fill(li,t,early){
+  li.dataset.id=t.id;
+  li.classList.toggle('done',!!t.done&&!ticking.has(t.id));
+  const tx=li.querySelector('.text');
+  if(document.activeElement!==tx&&tx.textContent!==t.text)tx.textContent=t.text||'';
+  const meta=[];
+  if(early)meta.push('from '+parse(t.date).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}));
+  if(t.by==='claude')meta.push('added by Claude');
+  li.querySelector('.meta').textContent=meta.join(' · ');
+  const st=li.querySelector('.star');st.classList.toggle('on',!!t.star);st.setAttribute('aria-pressed',!!t.star);
+  li.querySelector('.move').classList.toggle('hidden',!early);
+}
+function sync(box,arr,early){
+  const want=new Set(arr.map(t=>t.id));
+  for(const el of [...box.children])if(!want.has(el.dataset.id))el.remove();
+  arr.forEach((t,i)=>{
+    const el=[...box.children].find(c=>c.dataset.id===t.id)||make();
+    fill(el,t,early);
+    if(box.children[i]!==el)box.insertBefore(el,box.children[i]||null);
+  });
+}
+function render(){
+  const all=live();
+  const day=all.filter(t=>t.date===view);
+  const open=day.filter(t=>!t.done||ticking.has(t.id)).sort(cmp);
+  const done=day.filter(t=>t.done&&!ticking.has(t.id)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  const early=view===today?all.filter(t=>!t.done&&t.date<today).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:cmp(a,b)):[];
+  sync($('list'),open,false);sync($('done'),done,false);sync($('early'),early,true);
+  $('earlysec').classList.toggle('hidden',!early.length);
+  $('earlyh').textContent=`Unfinished from earlier · ${early.length}`;
+  $('donesec').classList.toggle('hidden',!done.length);
+  $('doneh').textContent=`Done · ${done.length}`;
+  $('empty').classList.toggle('hidden',open.length>0);
+
+  const d=parse(view),dn=day.filter(t=>t.done).length,tot=day.length,p=tot?Math.round(dn/tot*100):0;
+  const wk=d.toLocaleDateString(undefined,{weekday:'long'});
+  const rel=view===today?'Today':view===shift(today,1)?'Tomorrow':view===shift(today,-1)?'Yesterday':wk;
+  $('dayname').textContent=rel;
+  $('datestr').textContent=d.toLocaleDateString(undefined,rel===wk?{month:'long',day:'numeric',year:'numeric'}:{weekday:'long',month:'long',day:'numeric'});
+  document.title=rel==='Today'?`Today · ${tot-dn} to go`:'Today';
+  $('arc').setAttribute('stroke-dasharray',`${p} 100`);
+  $('pct').textContent=p+'%';
+  $('stats').innerHTML='';
+  if(!tot){const s=document.createElement('span');s.textContent='Nothing planned yet';$('stats').append(s)}
+  else for(const[n,l]of[[dn,'done'],[tot-dn,'to go'],[day.filter(t=>t.star&&!t.done).length,'starred']]){const s=document.createElement('span'),b=document.createElement('strong');b.textContent=n;s.append(b,' '+l);$('stats').append(s)}
+  $('tdy').classList.toggle('hidden',view===today);
+
+  const mon=shift(view,-((d.getDay()+6)%7));
+  $('week').innerHTML='';
+  for(let i=0;i<7;i++){
+    const s=shift(mon,i),dd=parse(s),list=all.filter(t=>t.date===s),f=list.length?list.filter(t=>t.done).length/list.length*100:0;
+    const b=document.createElement('button');
+    b.className=(s===view?'on ':'')+(s===today?'td':'');
+    b.setAttribute('aria-label',dd.toDateString());
+    b.innerHTML=`<span>${'MTWTFSS'[i]}</span><span class="n">${dd.getDate()}</span><u><s style="width:${list.length?Math.max(f,6):0}%"></s></u>`;
+    b.onclick=()=>{view=s;render()};
+    $('week').append(b);
+  }
+}
+
+/* ---- actions ---- */
+const newId=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function add(){
+  const text=$('new').value.trim().slice(0,300);if(!text)return;
+  $('new').value='';$('go').disabled=true;
+  change(newId(),{text,date:view,done:false,star:newStar,order:Date.now(),createdAt:Date.now(),by:'you'});
+  newStar=false;setNewStar();
+}
+function setNewStar(){$('newstar').classList.toggle('on',newStar);$('newstar').setAttribute('aria-pressed',newStar)}
+let undoId=null,tt;
+function toast(msg,id){
+  undoId=id||null;$('ttxt').textContent=msg;$('undo').classList.toggle('hidden',!id);
+  $('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>{$('toast').classList.remove('show');undoId=null},5000);
+}
+function remove(id){change(id,{deleted:true});toast('Task deleted',id)}
+function onList(e){
+  const li=e.target.closest('.task');if(!li)return;
+  const id=li.dataset.id,t=items[id];if(!t)return;
+  if(e.target.closest('.check')){
+    if(!t.done){ticking.add(id);li.classList.add('ticking');
+      setTimeout(()=>{ticking.delete(id);li.classList.remove('ticking');change(id,{done:true,doneAt:Date.now()})},420);
+    }else change(id,{done:false,doneAt:null});
+  }else if(e.target.closest('.star'))change(id,{star:!t.star});
+  else if(e.target.closest('.move'))change(id,{date:today,order:Date.now()});
+  else if(e.target.closest('.del'))remove(id);
+}
+function onBlur(e){
+  const tx=e.target;if(!tx.classList?.contains('text'))return;
+  const id=tx.closest('.task').dataset.id,t=items[id];if(!t)return;
+  const v=tx.textContent.replace(/\s+/g,' ').trim().slice(0,300);
+  if(!v){remove(id);return}
+  tx.textContent=v;
+  if(v!==t.text)change(id,{text:v});
+}
+function onKey(e){
+  const tx=e.target;if(!tx.classList?.contains('text'))return;
+  if(e.key==='Enter'){e.preventDefault();tx.blur()}
+  if(e.key==='Escape'){tx.textContent=items[tx.closest('.task').dataset.id]?.text||'';tx.blur()}
+}
+for(const b of['list','done','early']){$(b).addEventListener('click',onList);$(b).addEventListener('focusout',onBlur);$(b).addEventListener('keydown',onKey)}
+$('addf').addEventListener('submit',e=>{e.preventDefault();add()});
+$('new').addEventListener('input',()=>{$('go').disabled=!$('new').value.trim()});
+$('newstar').onclick=()=>{newStar=!newStar;setNewStar()};
+$('prev').onclick=()=>{view=shift(view,-1);render()};
+$('next').onclick=()=>{view=shift(view,1);render()};
+$('tdy').onclick=()=>{view=today;render()};
+$('undo').onclick=()=>{if(undoId)change(undoId,{deleted:false});undoId=null;$('toast').classList.remove('show')};
+$('moveall').onclick=()=>{let o=Date.now();for(const t of live().filter(t=>!t.done&&t.date<today))change(t.id,{date:today,order:o++})};
+$('donetog').onclick=()=>{const c=$('donesec').classList.toggle('closed');$('donetog').textContent=c?'Show':'Hide';$('donetog').setAttribute('aria-expanded',!c)};
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!document.activeElement.isContentEditable){e.preventDefault();$('new').focus()}});
+setInterval(()=>{const n=ymd(new Date());if(n!==today){if(view===today)view=n;today=n;render()}},30000);
+
+/* ---- install as an app (Android / desktop Chrome) ---- */
+let bip=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;$('install').style.display='block'});
+$('install').onclick=async()=>{if(!bip)return;bip.prompt();await bip.userChoice.catch(()=>{});bip=null;$('install').style.display='none'};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---- unlock and start ---- */
+$('lock').onclick=()=>{ls.del('todo-k');['todo-items','todo-dirty','todo-seq'].forEach(ls.del);location.reload()};
+async function start(code){
+  status('Connecting…');
+  K=await derive(code);
+  $('gate').classList.add('hidden');
+  render();pull();schedulePush(0);
+  setInterval(()=>{if(document.visibilityState==='visible')pull()},5000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
+  addEventListener('online',()=>{pull();schedulePush(0)});
+}
+$('gatef').onsubmit=async e=>{
+  e.preventDefault();const c=$('code').value.trim();if(!c)return;
+  $('gmsg').textContent='Checking…';
+  const k=await listKey(c);
+  if(!k){$('gmsg').textContent='Wrong code';return}
+  ls.set('todo-k',k);$('code').value='';$('gmsg').textContent='';start(k);
+};
+render();
+(async()=>{
+  let k=ls.get('todo-k');
+  if(!k){const pk=ls.get('pk');if(pk){k=await listKey(pk);if(k)ls.set('todo-k',k)}}
+  if(k)start(k);
+  else{$('gate').classList.remove('hidden');$('code').focus()}
+})();
+}
+</script>
+</body>
+</html>

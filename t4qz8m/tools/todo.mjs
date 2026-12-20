@@ -1,0 +1,60 @@
+// Read and edit the Today list from a terminal (used by Claude).
+// TODO_CODE is the list key (not the site code): a random key Claude keeps in memory.
+//   TODO_CODE=... node todo.mjs list [YYYY-MM-DD]
+//   TODO_CODE=... node todo.mjs add "text" [YYYY-MM-DD] [--star]
+//   TODO_CODE=... node todo.mjs set <id> '{"done":true}'      (any fields: text, date, done, star, deleted)
+// Set TODO_API to test against another server.
+import { webcrypto as crypto } from 'node:crypto';
+const API = process.env.TODO_API || 'https://aradziev-api.aradziev.workers.dev';
+const code = process.env.TODO_CODE;
+if (!code) { console.error('Set TODO_CODE'); process.exit(1); }
+const enc = new TextEncoder(), dec = new TextDecoder();
+const b64u = b => Buffer.from(b).toString('base64url'), ub64 = s => new Uint8Array(Buffer.from(s, 'base64url'));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const tzNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: process.env.TZ_LIST || 'America/Los_Angeles' }));
+
+const base = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']);
+const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode('aradziev-todo-v1'), iterations: 300000, hash: 'SHA-256' }, base, 512));
+const list = b64u(bits.slice(0, 32));
+const aes = await crypto.subtle.importKey('raw', bits.slice(32), 'AES-GCM', false, ['encrypt', 'decrypt']);
+const seal = async o => { const iv = crypto.getRandomValues(new Uint8Array(12)); return b64u(iv) + '.' + b64u(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, enc.encode(JSON.stringify(o)))); };
+const open = async s => { const [iv, ct] = s.split('.'); return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(iv) }, aes, ub64(ct)))); };
+async function post(path, body) {
+  const r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(path + ' HTTP ' + r.status + ' ' + await r.text());
+  return r.json();
+}
+async function all() {
+  const r = await post('/todo/pull', { list, since: 0 });
+  const out = {};
+  for (const row of r.rows) { try { const t = await open(row.blob); t.id = row.tid; t.updated = row.updated; out[row.tid] = t; } catch {} }
+  return out;
+}
+async function put(t) {
+  t.updated = Math.max(Date.now(), (t.updated || 0) + 1);
+  await post('/todo/push', { list, rows: [{ tid: t.id, updated: t.updated, blob: await seal(t) }] });
+  return t;
+}
+const [cmd, a, b, c] = process.argv.slice(2);
+if (cmd === 'list') {
+  const items = Object.values(await all()).filter(t => !t.deleted && (!a || t.date === a))
+    .sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : (y.star ? 1 : 0) - (x.star ? 1 : 0) || x.order - y.order);
+  for (const t of items) console.log(`${t.date}  ${t.done ? '[x]' : '[ ]'}${t.star ? ' *' : '  '} ${t.text}   (${t.id})`);
+  if (!items.length) console.log('(empty)');
+} else if (cmd === 'add') {
+  const star = process.argv.includes('--star');
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(b || '') ? b : ymd(tzNow());
+  const id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const t = await put({ id, text: a, date, done: false, star, order: Date.now(), createdAt: Date.now(), by: 'claude' });
+  console.log('added', t.id, t.date, t.text);
+} else if (cmd === 'set') {
+  const items = await all(); const t = items[a];
+  if (!t) { console.error('no task', a); process.exit(1); }
+  const patch = JSON.parse(b || '{}');
+  if (patch.done === true && !t.done) patch.doneAt = Date.now();
+  if (patch.done === false) patch.doneAt = null;
+  console.log('saved', (await put({ ...t, ...patch })).id);
+} else {
+  console.log('commands: list [date] | add "text" [date] [--star] | set <id> \'{json}\'');
+}

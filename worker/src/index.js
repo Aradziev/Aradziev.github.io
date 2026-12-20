@@ -14,6 +14,8 @@
 //   GET  /tiles/<path>              depth-map tiles from R2 (once R2 is on)
 //   POST /sync/push                 {id, app, data} store an app's encrypted backup
 //   POST /sync/pull                 {id, app} read it back (data is ciphertext; only the phone can decrypt)
+//   POST /todo/pull                 {list, since} encrypted to-do rows changed since a server seq
+//   POST /todo/push                 {list, rows:[{tid, updated, blob}]} store rows (newest edit wins)
 //
 // Every morning (cron in wrangler.toml) the Worker reads the dive forecast and sends one empty
 // push to each Dive Forecast subscriber when a day this week newly reaches their rating.
@@ -50,6 +52,7 @@ export default {
       if (p.startsWith('/push/')) return await push(req, env, p, cors);
       if (p.startsWith('/tiles/')) return await tiles(req, env, p, cors, ctx);
       if (p.startsWith('/sync/')) return await sync(req, env, p, cors);
+      if (p.startsWith('/todo/')) return await todo(req, env, p, cors);
       return json({ error: 'not found' }, 404, cors);
     } catch (e) {
       return json({ error: 'server', detail: String(e && e.message || e) }, 500, cors);
@@ -287,6 +290,36 @@ async function sync(req, env, p, cors) {
   if (p === '/sync/pull') {
     const r = await env.DB.prepare('SELECT data, updated_at FROM sync_blobs WHERE id=? AND app=?').bind(id, app).first();
     return r ? json({ ok: true, data: r.data, updated_at: r.updated_at }, 200, cors) : json({ ok: false, error: 'none' }, 404, cors);
+  }
+  return json({ error: 'not found' }, 404, cors);
+}
+
+// ---------- to-do list ----------
+// Rows are encrypted on the device; the server only sees a hashed list id, task ids and ciphertext.
+const TODO_BLOB_MAX = 8 * 1024, TODO_ROWS_MAX = 200;
+async function todo(req, env, p, cors) {
+  if (req.method !== 'POST') return json({ error: 'POST only' }, 405, cors);
+  const text = await req.text();
+  if (text.length > 1024 * 1024) return json({ error: 'too large' }, 413, cors);
+  let b; try { b = JSON.parse(text); } catch { return json({ error: 'json' }, 400, cors); }
+  const list = String(b.list || '');
+  if (!/^[A-Za-z0-9_-]{32,64}$/.test(list)) return json({ error: 'list' }, 400, cors);
+  if (p === '/todo/pull') {
+    const since = Math.max(0, +b.since || 0);
+    const r = await env.DB.prepare('SELECT tid, updated, seq, blob FROM todo_items WHERE list=? AND seq>? ORDER BY seq LIMIT 2000').bind(list, since).all();
+    return json({ ok: true, rows: r.results || [], now: Date.now() }, 200, cors);
+  }
+  if (p === '/todo/push') {
+    const rows = Array.isArray(b.rows) ? b.rows.slice(0, TODO_ROWS_MAX) : [];
+    const seq = Date.now(), stmts = [];
+    for (const x of rows) {
+      const tid = String(x.tid || ''), blob = String(x.blob || ''), upd = Math.round(+x.updated || 0);
+      if (!/^[A-Za-z0-9_-]{4,64}$/.test(tid) || !blob || blob.length > TODO_BLOB_MAX || !/^[A-Za-z0-9_.-]+$/.test(blob) || !(upd > 0)) continue;
+      stmts.push(env.DB.prepare('INSERT INTO todo_items (list,tid,updated,seq,blob) VALUES (?,?,?,?,?) ON CONFLICT(list,tid) DO UPDATE SET updated=excluded.updated, seq=excluded.seq, blob=excluded.blob WHERE excluded.updated>=todo_items.updated')
+        .bind(list, tid, upd, seq, blob));
+    }
+    if (stmts.length) await env.DB.batch(stmts);
+    return json({ ok: true, seq, saved: stmts.length }, 200, cors);
   }
   return json({ error: 'not found' }, 404, cors);
 }
