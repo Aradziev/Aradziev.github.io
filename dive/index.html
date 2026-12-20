@@ -26,7 +26,7 @@
 <style>
 /* Dive Forecast — phone app for the daily San Diego shore-dive visibility forecast.
    "Color block" on midnight navy: the best dive gets a solid card in its rating colour
-   (1 Poor red · 2 Fair orange · 3 Good green · 4 Great blue · 5 Epic purple). Half points are striped. */
+   (1 Terrible red · 2 Bad orange · 3 Fair green · 4 Good blue · 5 Epic purple). Half points are striped. */
 :root{--bg:#0b1b2b;--bg2:#102438;--card:#132a40;--line:#2a4864;--ink:#eef3f8;--mute:#bccad8;--acc:#f5a04a;--link:#a8d4f5;--warn:#ffc46b;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{scroll-padding-top:76px;scroll-behavior:smooth}
@@ -63,6 +63,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .block .pills i{width:22px;height:8px;border-radius:4px;background:var(--fg);opacity:.28}
 .block .pills i.on{opacity:1}.block .pills i.hf{opacity:1;background:linear-gradient(90deg,var(--fg) 50%,color-mix(in srgb,var(--fg) 28%,transparent) 50%)}
 .block .where{font-weight:800;font-size:20px;line-height:1.2}
+.block .rough{display:flex;align-items:center;gap:7px;margin-top:6px;font-weight:800;font-size:15px;background:rgba(110,30,25,.9);color:#ffe1da;border-radius:10px;padding:6px 10px;width:fit-content}
+.block .rough svg{width:18px;height:18px;flex:none}
 .block .runner{font-size:14px;margin:3px 0 12px;opacity:.92}
 .block .meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;border-top:1px solid color-mix(in srgb,var(--fg) 35%,transparent);padding-top:10px}
 .block .meta b{display:block;font-weight:800;font-size:17px;line-height:1.15}
@@ -275,7 +277,7 @@ background:#0b1b2b url(img/abalone-top.webp) center/cover}
       <p id="notTxt">Get a notification in the morning when any day this week reaches your rating. Each good day alerts you once.</p>
       <div class="row2">
         <label class="small" for="notThr" style="font-weight:700">Alert me at</label>
-        <select id="notThr"><option value="3">3+ (Good)</option><option value="3.5">3.5+</option><option value="4">4+ (Great)</option></select>
+        <select id="notThr"><option value="3">3+ (Fair)</option><option value="3.5">3.5+</option><option value="4">4+ (Good)</option></select>
         <button type="button" class="logbtn" id="notGo">Turn on alerts</button>
       </div>
       <p class="logmsg" id="notMsg" role="status" aria-live="polite" style="margin-top:8px"></p>
@@ -333,7 +335,7 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Rating colours, in half steps. fg = text colour that stays readable on it. Half steps also get stripes.
 const SCALE={1:['#d64545','#fff'],1.5:['#e0663a','#fff'],2:['#e8913a','#1a1206'],2.5:['#a19700','#1a1406'],3:['#1e9e62','#fff'],3.5:['#0095a4','#fff'],4:['#1479c9','#fff'],4.5:['#4767d6','#fff'],5:['#6b4fd8','#fff']};
-const WORD=['Poor','Fair','Good','Great','Epic'];
+const WORD=['Terrible','Bad','Fair','Good','Epic'];
 const snap=s=>Math.max(1,Math.min(5,Math.round((+s||1)*2)/2));
 const col=s=>SCALE[snap(s)][0], ink=s=>SCALE[snap(s)][1], hf=s=>snap(s)%1?' half':'';
 const word=s=>{const v=snap(s);return WORD[Math.floor(v)-1]+(v%1?'+':'')};
@@ -430,6 +432,10 @@ function render(){
     const runner=R[best.date].find(r=>r!==best);
     const parts=String(s.takeaway||'').split(/(?<=[.!?])\s+|:\s+|,\s+then\s+/).map(x=>x.trim().replace(/[.]$/,'')).filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1));
     const tideW=win(best.best_time);
+    // Waves aren't in the visibility number, so call out a rough day right under it.
+    const wv=String(best.why||'').match(/Waves about ([\d.]+\s*[-–]\s*[\d.]+) ft, sets to ([\d.]+) ft/);
+    const sets=wv?+wv[2]:0;
+    const rough=best.surge==='High'||sets>=5?`Rough water: ${wv?'waves '+wv[1]+' ft with sets to '+wv[2]+' ft':'big surf'}${best.surge?', '+best.surge.toLowerCase()+' surge':''}`:'';
     h+=`<section class="hero block${hf(v)}" style="background-color:color-mix(in srgb,${col(v)} 90%,transparent);--fg:${ink(v)}" aria-label="Best dive: ${esc(best.day)} at ${esc(best.spot)}, rated ${esc(fmtNum(best.score))} out of 5, ${esc(word(v))}">
       ${done&&allDays[0]===today?`<div class="passed">Today's best window has passed, so this shows what's next.</div>`:''}
       <div class="heroflex"><div>
@@ -437,9 +443,10 @@ function render(){
       <div class="big"><div class="num${v%1?' half':''}">${esc(fmtNum(best.score))}</div><div style="padding-bottom:10px"><div class="word">${esc(word(v))}</div><div class="of">out of 5</div><div class="pills" aria-hidden="true">${pills}</div></div></div>
       </div>${camToday?`<button class="camthumb" type="button" data-camdate="${esc(camToday.date)}" aria-label="Scripps Pier cam at La Jolla Shores this morning${camToday.vis_low_ft!=null?', about '+esc(camToday.vis_low_ft)+' to '+esc(camToday.vis_high_ft)+' feet':''}: open"><img src="${esc(camToday.img)}" alt=""><span class="ct">Scripps Pier cam, this morning</span>${camToday.vis_low_ft!=null?esc(camToday.vis_low_ft)+'–'+esc(camToday.vis_high_ft)+' ft':''} at La Jolla Shores${best.spot_id!=='shores'?`<span class="cw">Not at ${esc(shortOf(best))}: visibility there can differ</span>`:''}</button>`:''}</div>
       <div class="where">${esc(best.day)} · ${esc(best.spot)}</div>
+      ${rough?`<div class="rough">${svg('wave')}${esc(rough)}</div>`:''}
       <div class="runner">${runner?`Runner-up that day: ${esc(runner.spot)}, ${esc(fmtNum(runner.score))}`:''}</div>
       <div class="meta"><div><b>${esc(best.vis_ft)} ft</b><small>Visibility</small></div><div><b>${esc(best.surge||'—')}</b><small>Surge</small></div><div><b>${esc(t?t[1]:(best.best_time||'—'))}</b><small>Best time${t?', '+t[2]:''}</small></div>
-        ${buoy201&&buoy201.sst_f!=null?`<div><b>${esc(Math.round(buoy201.sst_f))}°F</b><small>Water</small></div>`:''}<div id="herotide" data-date="${esc(best.date)}" data-mid="${tideW?(tideW[0]+tideW[1])/2:''}"></div></div>
+        ${wv?`<div><b>${esc(wv[1])} ft</b><small>Waves, sets ${esc(wv[2])}</small></div>`:''}${buoy201&&buoy201.sst_f!=null?`<div><b>${esc(Math.round(buoy201.sst_f))}°F</b><small>Water</small></div>`:''}<div id="herotide" data-date="${esc(best.date)}" data-mid="${tideW?(tideW[0]+tideW[1])/2:''}"></div></div>
       ${parts.length?`<ul class="take">${parts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}</section>`;
   } else h+=`<div class="hero"><b>${esc(s.headline||'No forecast yet')}</b>${s.takeaway?`<p>${esc(s.takeaway)}</p>`:''}</div>`;
 
@@ -457,7 +464,7 @@ function render(){
     }
     h+=`<div class="ghead"><h2>Best spot each day</h2><div class="seg" role="group" aria-label="Grid rows"><button type="button" data-grid="areas" aria-pressed="${gridMode==='areas'}">Areas</button><button type="button" data-grid="all" aria-pressed="${gridMode==='all'}">All beaches</button></div></div>
 <div class="gridbox"><div class="grid${gridMode==='all'?' all':''}" style="--n:${allDays.length}" role="table" aria-label="Rating for each day">${head}${rows}</div>
-<details class="info"><summary><i>i</i>What the colors mean</summary><p>Ratings are expected underwater visibility only: 1 Poor (under 5 ft) · 2 Fair (5-10) · 3 Good (10-15) · 4 Great (15-25) · 5 Epic (25 ft+). Striped tiles are half points. ${svg('wave','').replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px"')} marks high surge. Faded days are 3+ days out, so treat them as rough. Tap a tile to jump to that beach.</p></details></div>
+<details class="info"><summary><i>i</i>What the colors mean</summary><p>The number is expected underwater visibility only (waves and surge are shown separately): 1 Terrible (under 5 ft) · 2 Bad (5-10) · 3 Fair (10-15) · 4 Good (15-25) · 5 Epic (25 ft+). Striped tiles are half points. ${svg('wave','').replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px"')} marks high surge. Faded days are 3+ days out, so treat them as rough. Tap a tile to jump to that beach.</p></details></div>
 <p class="wip" role="note"><b>Work in progress:</b> visibility is still being calibrated against logged dives and can be off by a band or more. Log your dives to help tune it.</p>`;
   }
 
