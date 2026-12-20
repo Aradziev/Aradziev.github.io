@@ -164,7 +164,7 @@ function loadFrame(){var t=S.times[S.sel];if(!t)return;var k=S.sel;
 function showHs(){if(map.getLayer('mophs'))map.setLayoutProperty('mophs','visibility',S.lay.hs&&!S.wi?'visible':'none');}
 
 // ---------- swell lines + focus (worker)
-var W=new Worker('wave-worker.js?v=5'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
+var W=new Worker('wave-worker.js?v=6'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
 var ready=IDX.then(function(s){W.postMessage({type:'init',base:new URL(TB+'t/',location.href).href,index:Object.keys(s)});});   // solves wait for this
 var DATA={w:-117.46,e:-117.17,s:32.62,n:33.28};
 function lon2x(l){return (l+180)/360;}
@@ -256,7 +256,11 @@ function drawPointer(){if(!S.lay.crest){ptr.hidden=true;return;}ptr.hidden=false
     rows.push('<div><i style="background:'+col+'"></i><b>'+dirName(w.dir0)+' '+Math.round(w.tp0)+' s</b> '+(S.wi?Math.round(Math.sqrt(s.f)*100)+'% of offshore':'~'+(hs<10?hs.toFixed(1):Math.round(hs))+' ft · max ~'+Math.round(mx)+' ft')+'</div>');});
   svg+='<circle r="5" fill="#fff" stroke="rgba(0,0,0,.7)" stroke-width="2"/>';
   ptr.querySelector('svg').innerHTML=svg;
-  ptr.querySelector('.pi').innerHTML=rows.length?rows.join(''):(want.n?(any?'':'<div>No swell reaches here</div>'):'<div>Loading swell…</div>');}
+  var pi=ptr.querySelector('.pi');
+  if(rows.length||!want.n){pi.innerHTML=rows.length?rows.join(''):'<div>Loading swell…</div>';return;}
+  // nothing near the centre: on land, or a spot the swell can't reach
+  var k=c.lng.toFixed(4)+c.lat.toFixed(4);pi.dataset.k=k;
+  elevAt(c.lng,c.lat).then(function(h){if(pi.dataset.k!==k)return;pi.innerHTML='<div>'+(h===null||h>0?'Move the center over water':'Sheltered: almost no swell gets here')+'</div>';});}
 window.swellDeckLayers=function(){schedulePointer();return [];};
 
 // ---------- tap: add the waves at that spot to the depth readout

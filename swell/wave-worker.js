@@ -172,7 +172,7 @@ function crests(G,D,T,F,tp,minDepth){var nx=G.nx,ny=G.ny,dl=tp/PHASES,pts=new Ma
 // each swell (slot) gets its own staggered grid so arrows of different swells don't sit on top of each other
 function arrows(G,D,T,F,step,minDepth,slot){var nx=G.nx,ny=G.ny,o=[],ox=slot?Math.round(step/2):0,oy=slot===1?Math.round(step/2):0;
   for(var j=step+oy;j<ny-step;j+=step)for(var i=step+ox;i<nx-step;i+=step){var k=j*nx+i;
-    if(!(T[k]<Infinity)||D[k]<minDepth||!(F[k]>0.06))continue;
+    if(!(T[k]<Infinity)||D[k]<minDepth||!(F[k]>=0))continue;
     var l=T[k-1],r=T[k+1],u=T[k-nx],d=T[k+nx];if(!(l<Infinity&&r<Infinity&&u<Infinity&&d<Infinity))continue;
     var gx=r-l,gy=d-u;if(!(gx||gy))continue;
     var a=(i-ox)/step,b=(j-oy)/step,rk=0;while(rk<3&&a%2===0&&b%2===0){rk++;a/=2;b/=2;}
