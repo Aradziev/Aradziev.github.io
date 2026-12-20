@@ -114,49 +114,44 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 
 <style>
 .list{display:grid;gap:22px;align-content:start}
-.day{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px 10px}
-.dayh{display:flex;justify-content:space-between;font-size:13px;color:var(--dusk);margin-bottom:10px}
+.day{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px 14px}
+.dayh{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--dusk);margin-bottom:12px}
 .dayr{display:flex;align-items:center;gap:12px}
 .seg{display:inline-flex;background:rgba(6,12,28,.5);border:1px solid var(--line);border-radius:999px;padding:2px}
 .seg button{font-size:12px;padding:4px 10px;border-radius:999px;color:var(--dusk);min-height:28px}
-.seg button[aria-pressed=true]{background:var(--rose);color:#0b1428;font-weight:600}
+.seg button[aria-pressed=true]{background:rgba(255,255,255,.12);color:var(--ink);font-weight:600}
 .dayh>span:first-child{color:var(--ink);font:500 15px Inter,sans-serif}
-.lanes{position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
-.lanes.scroll{padding-bottom:12px}
+.lanes{position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent;padding-top:4px}
+.lanes.scroll{padding-bottom:10px}
 .tl{position:relative;min-width:100%}
-.axis{position:relative;height:20px;margin-bottom:6px;font-size:12px;color:var(--dusk);font-variant-numeric:tabular-nums}
-.axis span{position:absolute;bottom:0;transform:translateX(-50%);white-space:nowrap}
+.axis{position:relative;height:22px;margin-bottom:6px;font-size:11.5px;letter-spacing:.01em;color:var(--dusk);font-variant-numeric:tabular-nums}
+.axis span{position:absolute;bottom:2px;transform:translateX(-50%);white-space:nowrap;transition:opacity .15s}
 .axis span.first{transform:none}.axis span.last{transform:translateX(-100%)}
 .axis span.ap{color:var(--soft)}
-.track{position:relative;border-radius:10px;background-color:rgba(6,12,28,.5);
-  background-image:linear-gradient(90deg,rgba(255,255,255,.11) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+.axis span.hid{opacity:0}
+.axis .nowp{bottom:0;padding:3px 7px;border-radius:6px;background:#fff;color:#0b1428;font-weight:600;font-size:11px;letter-spacing:0;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:4}
+.track{position:relative;border-radius:10px;background-color:rgba(255,255,255,.035);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+  background-image:linear-gradient(90deg,rgba(255,255,255,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
   background-size:var(--pxh,72px) 100%,calc(var(--pxh,72px)/2) 100%}
-.past{position:absolute;left:0;top:0;bottom:0;background:rgba(0,0,0,.22);border-radius:10px 0 0 10px;pointer-events:none}
-.blk{position:absolute;border:0;border-radius:8px;padding:0 8px;display:flex;flex-direction:column;justify-content:center;gap:1px;overflow:hidden;text-align:left;font-family:inherit;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}
-.blk b{font:600 13px/1.2 Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.blk small{font-size:11.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;opacity:.85}
-.blk.plan{background:var(--c,#f7a77e);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 8px rgba(0,0,0,.3);color:#141b2b;cursor:pointer}
-.blk.shift{background:rgba(167,182,207,.24);color:#fff;box-shadow:inset 3px 0 0 #a7b6cf,0 2px 8px rgba(0,0,0,.25)}
-.blab{position:absolute;display:flex;flex-direction:column;justify-content:center;gap:1px;pointer-events:none;white-space:nowrap;color:var(--ink);text-shadow:0 1px 4px rgba(0,0,0,.6)}
-.blab b{font:600 13px/1.2 Inter,sans-serif}.blab small{font-size:11.5px;line-height:1.2;color:var(--soft);font-variant-numeric:tabular-nums}
-.single .blk.plan,.single .blk.shift{background:var(--rose);color:#141b2b;border-radius:7px;box-shadow:0 0 0 2px #0b1428,inset 0 1px 0 rgba(255,255,255,.35)}
-.single .blk.shift{cursor:pointer}
-.single .blk.tiny b,.single .blk.tiny small{display:none}
-.single .blk.narrow small{display:none}
-.ovl{position:absolute;z-index:2;border:0;padding:0;cursor:pointer;font-family:inherit;border-radius:4px;
-  background:#ff6b81 repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 5px,transparent 5px 10px);
-  box-shadow:inset 0 0 0 1px rgba(120,10,30,.45);display:grid;place-items:center}
-.ovl span{font:700 11px/1 Inter,sans-serif;color:#3a0610}
-.slab{position:absolute;z-index:3;pointer-events:none;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:0 8px;overflow:hidden;color:#141b2b}
-.slab b{font:600 13px/1.2 Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.slab small{font-size:11.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
-.slab.narrow small{display:none}
-.ulab{position:absolute;z-index:3;pointer-events:none;white-space:nowrap;font-size:12px;line-height:16px;color:var(--soft);padding-left:7px;border-left:2px solid var(--rose)}
-.ulab.wk{border-left-color:#a7b6cf}
-.ulab b{color:var(--ink);font-weight:600;margin-right:6px}
-.blk.drag{cursor:grabbing;z-index:3;box-shadow:0 0 0 2px #fff,0 8px 20px rgba(0,0,0,.5)}
-.now{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.6);z-index:2;pointer-events:none}
-.now::before{content:"";position:absolute;top:-4px;left:-4px;width:10px;height:10px;border-radius:50%;background:#fff}
+.blk{position:absolute;border:0;border-radius:6px;padding:0 9px;display:flex;flex-direction:column;justify-content:center;gap:1px;overflow:hidden;text-align:left;font-family:inherit;cursor:pointer;transition:filter .15s,opacity .2s;
+  --c:var(--rose);background:color-mix(in srgb,var(--c) 30%,rgba(9,16,34,.7));box-shadow:inset 3px 0 0 var(--c),inset 0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent);color:#fff}
+.blk:hover{filter:brightness(1.15)}
+.blk b{font:600 12.5px/1.25 Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk small{font-size:11.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;color:var(--soft)}
+.blk.shift{--c:#a7b6cf}
+.blk.gone{opacity:.45}
+.single .blk,.single .blk.shift{--c:#8fc4ff;background:color-mix(in srgb,var(--c) 34%,rgba(9,16,34,.55))}
+.single .ulab::before{background:#8fc4ff}
+.blab{position:absolute;display:flex;flex-direction:column;justify-content:center;gap:1px;pointer-events:none;white-space:nowrap;color:var(--ink)}
+.blab b{font:500 13px/1.25 Inter,sans-serif}.blab small{font-size:11.5px;line-height:1.25;color:var(--dusk);font-variant-numeric:tabular-nums}
+.ovl{position:absolute;z-index:1;border:0;padding:0;cursor:pointer;font-family:inherit;border-radius:6px;
+  background:repeating-linear-gradient(135deg,rgba(255,107,129,.5) 0 3px,rgba(255,107,129,.12) 3px 7px);box-shadow:inset 0 0 0 1px rgba(255,107,129,.85)}
+.ovb{position:absolute;z-index:4;top:-9px;min-width:18px;height:18px;padding:0 5px;margin-left:-9px;border:0;border-radius:9px;background:#ff6b81;color:#fff;font:700 11px/18px Inter,sans-serif;text-align:center;cursor:pointer;box-shadow:0 0 0 2px #0e1830}
+.ulab{position:absolute;z-index:3;pointer-events:none;white-space:nowrap;font-size:12px;line-height:18px;color:var(--dusk);padding-left:8px;font-variant-numeric:tabular-nums}
+.ulab::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:2px;border-radius:1px;background:var(--rose)}
+.ulab.gone{opacity:.5}
+.ulab b{color:var(--ink);font-weight:500;margin-right:7px}
+.now{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:#fff;border-radius:1px;box-shadow:0 0 0 1px rgba(11,20,40,.6);z-index:5;pointer-events:none}
 .dayhint{margin:8px 0 2px;font-size:13px;color:var(--dusk)}
 .task{flex-wrap:wrap}
 .clk,.onbar{width:36px;height:44px;flex:none;display:grid;place-items:center;color:var(--dusk)}
@@ -474,6 +469,11 @@ function drawAxis(lo,hi,pxh,X){
     sp.className=(first?'first ':'')+(last?'last ':'')+(ap?'ap':'');tk.append(sp);
   }
 }
+function nowPill(isToday,nowM,lo,hi,X){
+  if(!isToday||nowM<lo||nowM>hi)return;const tk=$('ticks'),x=X(nowM),d=new Date();
+  const p=document.createElement('span');p.className='nowp';p.textContent=`${d.getHours()%12||12}:${pad(d.getMinutes())}`;p.style.left=x+'px';tk.append(p);
+  for(const sp of tk.querySelectorAll('span:not(.nowp)'))if(Math.abs(parseFloat(sp.style.left)-x)<34)sp.classList.add('hid');
+}
 function finishDay(plan,ln,isToday,nowM,X,W,pxh,lo){
   const key=view+'|'+lo+'|'+W;if(ln.dataset.k!==key){ln.dataset.k=key;ln.scrollLeft=isToday?Math.max(0,X(nowM)-pxh):Math.max(0,plan[0]?X(plan[0].a)-pxh/2:0)}
   const pm=plan.reduce((a,x)=>a+x.b-x.a,0);
@@ -498,40 +498,43 @@ function renderDay(day){
   const X=m=>(m-lo)/60*pxh;
   $('day').classList.toggle('single',barMode==='single');
   if(barMode==='single'){
-    // One bar, one color. Where tasks overlap, that stretch is striped red so clashes stand out.
-    const RH=54;tr.style.height=RH+6+'px';tr.style.setProperty('--pxh',pxh+'px');tr.innerHTML='';
-    if(isToday&&nowM>lo){const p=document.createElement('div');p.className='past';p.style.width=Math.min(W,X(nowM))+'px';p.style.bottom='auto';p.style.height=RH+6+'px';tr.append(p)}
-    // where two or more tasks overlap
+    // One rail. Tasks that overlap share it side by side in thinner lanes (the way Google, Apple and
+    // Notion Calendar lay out clashes), over a fine red hatch; a badge shows how many clash.
+    const RH=44,gone=x=>isToday&&x.b<=nowM;
+    tr.style.height=RH+'px';tr.style.setProperty('--pxh',pxh+'px');tr.innerHTML='';
+    tr.style.backgroundSize='';tr.style.backgroundRepeat='';
     const pts=[...new Set(plan.flatMap(x=>[x.a,x.b]))].sort((p,q)=>p-q),ovs=[];
     for(let i=0;i<pts.length-1;i++){const p=pts[i],q=pts[i+1],n=plan.filter(x=>x.a<q&&x.b>p).length;
       if(n>=2){const l=ovs[ovs.length-1];if(l&&l.b===p){l.b=q;l.n=Math.max(l.n,n)}else ovs.push({a:p,b:q,n})}}
+    // clusters of blocks that touch each other through overlaps, each split into lanes
+    const byStart=[...plan].sort((p,q)=>p.a-q.a||q.b-p.b),clusters=[];let cur=null;
+    for(const x of byStart){if(cur&&x.a<cur.end){cur.items.push(x);cur.end=Math.max(cur.end,x.b)}else{cur={items:[x],end:x.b};clusters.push(cur)}}
+    for(const c of clusters){const lanes=[];for(const x of c.items){let k=lanes.findIndex(e=>e<=x.a);if(k<0){k=lanes.length;lanes.push(0)}lanes[k]=x.b;x.lane=k}c.n=lanes.length;for(const x of c.items)x.nl=c.n}
+    for(const o of ovs){const d=document.createElement('button');d.className='ovl';d.dataset.a=o.a;d.dataset.b=o.b;d.setAttribute('aria-label','Show what overlaps');
+      Object.assign(d.style,{left:X(o.a)+'px',width:Math.max(X(o.b)-X(o.a),3)+'px',top:'0',height:RH+'px'});tr.append(d)}
     for(const x of plan){
-      const b=document.createElement('button'),w=Math.max(X(x.b)-X(x.a)-1,6);
-      b.className='blk '+(x.t.kind==='shift'?'shift':'plan');
-      Object.assign(b.style,{left:X(x.a)+'px',width:w+'px',top:'3px',height:RH+'px'});
+      const b=document.createElement('button'),w=Math.max(X(x.b)-X(x.a)-2,5),h=(RH-4-(x.nl-1)*2)/x.nl;
+      b.className='blk '+(x.t.kind==='shift'?'shift':'plan')+(gone(x)?' gone':'');
+      Object.assign(b.style,{left:X(x.a)+1+'px',width:w+'px',top:2+x.lane*(h+2)+'px',height:h+'px',zIndex:2});
       b.title=barTitle(x.t)+' · '+slotText(x.t.slot);b.dataset.id=x.t.id;b.setAttribute('aria-label',b.title);tr.append(b);
     }
-    for(const o of ovs){const d=document.createElement('button'),w=Math.max(X(o.b)-X(o.a),3);d.className='ovl';d.dataset.a=o.a;d.dataset.b=o.b;d.setAttribute('aria-label','Show what overlaps');
-      Object.assign(d.style,{left:X(o.a)+'px',width:w+'px',top:'3px',height:RH+'px'});
-      if(w>=40){const t=document.createElement('span');t.textContent=w>=78?o.n+' at once':'×'+o.n;d.append(t)}
-      d.title='Overlap '+slotText({s:pad(Math.floor(o.a/60))+':'+pad(o.a%60),m:o.b-o.a})+': '+plan.filter(x=>x.a<o.b&&x.b>o.a).map(x=>barTitle(x.t)).join(', ');tr.append(d)}
-    // names and times sit in a tidy list under the bar, each starting under its own block
+    for(const o of ovs){const g=document.createElement('button');g.className='ovb';g.textContent=o.n;g.dataset.a=o.a;g.dataset.b=o.b;g.setAttribute('aria-label',o.n+' tasks overlap');
+      g.style.left=(X(o.a)+X(o.b))/2+'px';tr.append(g)}
     const cv=renderDay.cv||(renderDay.cv=document.createElement('canvas').getContext('2d'));
     const tw=(txt,f)=>{cv.font=f;return cv.measureText(txt).width};
-    const under=[...plan].sort((p,q)=>p.a-q.a||q.b-p.b);
     const urows=[];
-    for(const x of under){
-      const txt=slotText(x.t.slot),w=tw(barTitle(x.t),'600 12px Inter, sans-serif')+tw(txt,'12px Inter, sans-serif')+22,left=X(x.a);
-      let r=urows.findIndex(end=>end<=left);if(r<0){r=urows.length;urows.push(0)}urows[r]=left+w+10;
-      const l=document.createElement('div');l.className='ulab'+(x.t.kind==='shift'?' wk':'');l.dataset.for=x.t.id;
-      Object.assign(l.style,{left:left+'px',top:RH+12+r*20+'px'});
+    for(const x of byStart){
+      const txt=slotText(x.t.slot),w=tw(barTitle(x.t),'500 12px Inter, sans-serif')+tw(txt,'12px Inter, sans-serif')+26,left=X(x.a)+1;
+      let r=urows.findIndex(end=>end<=left);if(r<0){r=urows.length;urows.push(0)}urows[r]=left+w+12;
+      const l=document.createElement('div');l.className='ulab'+(gone(x)?' gone':'');l.dataset.for=x.t.id;
+      Object.assign(l.style,{left:left+'px',top:RH+10+r*22+'px'});
       const t1=document.createElement('b');t1.textContent=barTitle(x.t);l.append(t1,txt);tr.append(l);
     }
-    tr.style.height=RH+6+(urows.length?urows.length*20+8:0)+'px';
-    tr.style.backgroundSize=`var(--pxh,72px) ${RH+6}px,calc(var(--pxh,72px)/2) ${RH+6}px`;tr.style.backgroundRepeat='repeat-x';
-    if(isToday&&nowM>=lo&&nowM<=hi){const nw=document.createElement('div');nw.className='now';nw.style.left=X(nowM)+'px';nw.style.bottom='auto';nw.style.height=RH+16+'px';tr.append(nw)}
-    drawAxis(lo,hi,pxh,X);finishDay(plan,ln,isToday,nowM,X,W,pxh,lo);return;
+    tr.style.height=RH+'px';$('tl').style.paddingBottom=(urows.length?urows.length*22+10:0)+'px';
+    if(isToday&&nowM>=lo&&nowM<=hi){const nw=document.createElement('div');nw.className='now';nw.style.left=X(nowM)+'px';tr.append(nw)}
+    drawAxis(lo,hi,pxh,X);nowPill(isToday,nowM,lo,hi,X);finishDay(plan,ln,isToday,nowM,X,W,pxh,lo);return;
   }
+  $('tl').style.paddingBottom='';
   // stack overlapping blocks into rows so nothing hides behind anything else
   const cv=renderDay.cv||(renderDay.cv=document.createElement('canvas').getContext('2d'));
   const tw=(txt,f)=>{cv.font=f;return cv.measureText(txt).width};
@@ -545,10 +548,9 @@ function renderDay(day){
   tr.style.backgroundSize='';tr.style.backgroundRepeat='';
   const RH=48,n=Math.max(1,rows.length);
   tr.style.height=n*RH+6+'px';tr.style.setProperty('--pxh',pxh+'px');tr.innerHTML='';
-  if(isToday&&nowM>lo){const p=document.createElement('div');p.className='past';p.style.width=Math.min(W,X(nowM))+'px';tr.append(p)}
   for(const x of plan){
     const b=document.createElement('button'),w=x.w;
-    b.className='blk '+(x.t.kind==='shift'?'shift':'plan')+(x.out?' mini':'');if(x.t.kind!=='shift')b.style.setProperty('--c',colorOf(x.t));
+    b.className='blk '+(x.t.kind==='shift'?'shift':'plan')+(x.out?' mini':'')+(isToday&&x.b<=nowM?' gone':'');if(x.t.kind!=='shift')b.style.setProperty('--c',colorOf(x.t));
     Object.assign(b.style,{left:X(x.a)+1+'px',width:w+'px',top:3+x.r*RH+'px',height:RH-6+'px'});
     const t1=document.createElement('b'),t2=document.createElement('small');t1.textContent=barTitle(x.t);t2.textContent=slotText(x.t.slot);
     b.title=barTitle(x.t)+' · '+slotText(x.t.slot);b.dataset.id=x.t.id;b.setAttribute('aria-label',b.title);
@@ -557,7 +559,7 @@ function renderDay(day){
     else{b.append(t1,t2);tr.append(b)}
   }
   if(isToday&&nowM>=lo&&nowM<=hi){const nw=document.createElement('div');nw.className='now';nw.style.left=X(nowM)+'px';nw.title='Now';tr.append(nw)}
-  drawAxis(lo,hi,pxh,X);
+  drawAxis(lo,hi,pxh,X);nowPill(isToday,nowM,lo,hi,X);
   finishDay(plan,ln,isToday,nowM,X,W,pxh,lo);
 }
 // Put a task on the bar at the first free gap: from now (rounded up to 15 min) on today, 9 AM on other days.
@@ -610,10 +612,13 @@ function openPop(el){
 }
 {
   $('lplan').addEventListener('click',e=>{
-    const o=e.target.closest('.ovl');if(o){e.stopPropagation();openPop(o);return}
+    const o=e.target.closest('.ovl,.ovb');if(o){e.stopPropagation();openPop(o);return}
+    const bk=e.target.closest('.blk');
+    if(bk&&barMode==='single'){const m=barRange.lo+(e.clientX-$('lplan').getBoundingClientRect().left)/barRange.pxh*60;
+      const hit=[...$('lplan').querySelectorAll('.ovl')].find(v=>m>=+v.dataset.a&&m<=+v.dataset.b);if(hit){e.stopPropagation();openPop(hit);return}}
     const b=e.target.closest('.blk');if(b){closePop();jumpTo(b.dataset.id)}
   });
-  document.addEventListener('click',e=>{if(!e.target.closest('.ovpop')&&!e.target.closest('.ovl'))closePop()});
+  document.addEventListener('click',e=>{if(!e.target.closest('.ovpop')&&!e.target.closest('.ovl,.ovb,.blk'))closePop()});
   addEventListener('keydown',e=>{if(e.key==='Escape')closePop()});
   addEventListener('resize',()=>{closePop();clearTimeout(window.__rz);window.__rz=setTimeout(()=>renderDay(live().filter(t=>t.kind!=='log'&&t.date===view)),150)});
 }
