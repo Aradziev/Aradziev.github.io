@@ -126,8 +126,8 @@ input.tdisp{-webkit-background-clip:border-box;background:transparent;color:var(
 .hint{font-size:14px;color:var(--mute);margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .hint b{color:var(--ink);font-weight:500}
 .hint button{min-height:32px;padding:0 12px;font-size:13px}
-.plates{font-size:13px;color:var(--mute);margin:6px 0 0}
-.plates button{min-height:28px;padding:0 10px;font-size:12px;margin-left:6px}
+.opts{display:flex;flex-direction:column;gap:16px}.opts h2{margin-bottom:2px}
+.optrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
 .exs{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 16px}
 .exs button{min-height:34px;padding:0 13px;font-size:14px;color:var(--mute)}
 .exs button[aria-pressed=true]{border-color:var(--gold);color:var(--goldhi);background:rgba(226,194,126,.12)}
@@ -161,10 +161,7 @@ input.tdisp{-webkit-background-clip:border-box;background:transparent;color:var(
           <div class="step"><button type="button" data-w="-1" id="wMinus" aria-label="Lower weight">−5</button><input id="w" type="number" inputmode="decimal" value="215"><button type="button" data-w="1" id="wPlus" aria-label="Raise weight">+5</button></div></div>
         <div class="f"><label for="r">Reps</label>
           <div class="step"><button type="button" data-r="-1" aria-label="Minus 1 rep">−1</button><input id="r" type="number" inputmode="decimal" value="5"><button type="button" data-r="1" aria-label="Plus 1 rep">+1</button></div></div>
-        <div style="flex:0 1 90px"><label for="n">Sets</label><input id="n" type="number" inputmode="numeric" min="1" max="10" value="1"></div>
       </div>
-      <p class="plates" id="plates"></p>
-      <p class="hint" id="lastTime" hidden></p>
       <div class="row" style="margin-top:10px">
         <div class="f2"><label for="sn">Set note (optional)</label><input id="sn" placeholder="e.g. butt lift on last rep"></div>
         <button class="pri" id="add" type="button">Add set</button>
@@ -181,10 +178,6 @@ input.tdisp{-webkit-background-clip:border-box;background:transparent;color:var(
         <div class="bar" aria-hidden="true"><i id="tbar"></i></div>
         <div class="presets"><button type="button" data-preset="90" aria-label="Set rest to 1 minute 30 seconds">1:30</button><button type="button" data-preset="180" aria-label="Set rest to 3 minutes">3:00</button></div>
         <button type="button" class="pri tgo" id="tgo">Start</button>
-        <label class="chk"><input type="checkbox" id="auto" checked> Start rest automatically when I add a set</label>
-        <label class="chk" id="pushRow" hidden><input type="checkbox" id="pushOn"> Alert me when rest is over, even with the screen off</label>
-        <p class="sub" id="pushMsg" hidden style="margin:-6px 0 0;font-size:13px"></p>
-        <label class="chk" id="wakeRow" hidden><input type="checkbox" id="wake"> Keep screen on while the app is open</label>
       </div>
 
       <ul class="sets" id="sets"></ul>
@@ -221,6 +214,17 @@ input.tdisp{-webkit-background-clip:border-box;background:transparent;color:var(
   </div>
   <div class="log" id="log"></div>
   <button type="button" class="more" id="more" hidden>Show more</button>
+</div>
+
+<div class="band">
+  <section class="card opts" aria-labelledby="optH">
+    <h2 id="optH">Options</h2>
+    <label class="chk"><input type="checkbox" id="auto"> Start rest automatically when I add a set</label>
+    <label class="chk" id="pushRow" hidden><input type="checkbox" id="pushOn"> Alert me when rest is over, even with the screen off</label>
+    <p class="sub" id="pushMsg" hidden style="margin:-6px 0 0 30px;font-size:13px"></p>
+    <label class="chk" id="wakeRow" hidden><input type="checkbox" id="wake"> Keep screen on while the app is open</label>
+    <div class="optrow"><span>Weight buttons step by</span><div class="seg" id="stepSeg" role="group" aria-label="Weight step"><button type="button" data-step="5">5 lb</button><button type="button" data-step="2.5">2.5 lb</button></div></div>
+  </section>
 </div>
 
 <div class="band">
@@ -269,7 +273,6 @@ function renderDraft(){
   $('sets').innerHTML=draft.sets.length?draft.sets.map((s,i)=>`<li><span class="n">${i+1}</span><span class="wr">${esc(s.w)} × ${esc(s.r)}</span>${isBench(s)?'':`<span class="ex">${esc(s.ex)}</span>`}<span class="note">${esc(s.note||'')}</span><button class="ghost" data-del="${i}" aria-label="Remove set ${i+1}">✕</button></li>`).join(''):'<li class="empty">No sets yet — add your first one above.</li>';
   $('editing').hidden=!draft.edit; if(draft.edit)$('editing').textContent='Editing the workout from '+fmtDate(draft.date)+'. Changes save automatically. Tap Done editing when you\'re finished.';
   $('clear').textContent=draft.edit?'Done editing':'Finish workout';
-  if(typeof workouts!=='undefined'&&workouts.length)lastTime();
   if(typeof defaultW==='function')defaultW();
   store.set('bench-draft',draft); tickElapsed();
 }
@@ -285,27 +288,9 @@ function selectOnTap(el){
 }
 selectOnTap($('w'));selectOnTap($('r'));
 let wStep=store.get('bench-step',5);
-function stepUI(){$('wMinus').textContent='−'+wStep;$('wPlus').textContent='+'+wStep;$('wMinus').setAttribute('aria-label','Minus '+wStep+' lb');$('wPlus').setAttribute('aria-label','Plus '+wStep+' lb')}
-document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{$('w').value=Math.max(0,Math.round(((+$('w').value||0)+ +b.dataset.w*wStep)*10)/10);plates();});
-/* Plates per side on a 45 lb bar (bar-only lifts still show it; ignore for dumbbells). */
-function plates(){
-  const w=+$('w').value||0,ex=exKey($('ex').value);let side=(w-45)/2;const out=[];
-  if(w>=45&&!/db|dumbbell|curl|row|pull|dip|lunge/.test(ex)){for(const p of [45,35,25,10,5,2.5]){while(side>=p-1e-9){out.push(p);side-=p}}}
-  $('plates').innerHTML=(w<45||!out.length&&w!==45?'':w===45?'Empty bar':'Per side: <b style="color:var(--ink);font-weight:500">'+out.join(' + ')+'</b>'+(side>0.01?' (+'+(+side.toFixed(2))+' over)':''))+` <button type="button" class="ghost" id="stepBtn">Step ${wStep===5?'5':'2.5'} lb</button>`;
-  $('stepBtn').onclick=()=>{wStep=wStep===5?2.5:5;store.set('bench-step',wStep);stepUI();plates()};
-}
-$('w').addEventListener('input',plates);
-/* Last time you did this exercise, so you can pick today's weight. */
-function lastTime(){
-  const ex=exKey($('ex').value),el=$('lastTime');
-  const prev=workouts.find(w=>w.id!==draft.id&&w.date<=draft.date&&(w.sets||[]).some(s=>exKey(s.ex)===ex));
-  if(!prev){el.hidden=true;return}
-  const sets=prev.sets.filter(s=>exKey(s.ex)===ex);
-  const top=sets.reduce((a,s)=>s.w>a.w||(s.w===a.w&&s.r>a.r)?s:a,sets[0]);
-  el.hidden=false;
-  el.innerHTML=`Last time (${esc(fmtDate(prev.date))}): <b>${esc(groupText(sets))}</b> <button type="button" id="useLast">Use ${esc(top.w)} × ${esc(top.r)}</button>`;
-  $('useLast').onclick=()=>{wTouched=true;$('w').value=top.w;$('r').value=top.r;plates()};
-}
+function stepUI(){$('wMinus').textContent='−'+wStep;$('wPlus').textContent='+'+wStep;$('wMinus').setAttribute('aria-label','Minus '+wStep+' lb');$('wPlus').setAttribute('aria-label','Plus '+wStep+' lb');document.querySelectorAll('[data-step]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.step===wStep)))}
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{wStep=+b.dataset.step;store.set('bench-step',wStep);stepUI()});
+document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{$('w').value=Math.max(0,Math.round(((+$('w').value||0)+ +b.dataset.w*wStep)*10)/10);});
 /* Weight starts at what you last lifted for this exercise: the last set in this workout,
    or for a new workout the top weight from your previous one. Anything you type wins. */
 let wTouched=false,wFor=null;
@@ -318,18 +303,17 @@ function defaultW(){
     const prev=workouts.find(x=>x.id!==draft.id&&x.date<=draft.date&&(x.sets||[]).some(s=>exKey(s.ex)===ex));
     if(prev)w=Math.max(...prev.sets.filter(s=>exKey(s.ex)===ex).map(s=>+s.w||0));
   }
-  if(w>0&&+$('w').value!==w){$('w').value=w;plates()}
+  if(w>0&&+$('w').value!==w)$('w').value=w
 }
 $('w').addEventListener('input',()=>{wTouched=true});
 document.querySelectorAll('[data-w]').forEach(b=>b.addEventListener('click',()=>{wTouched=true}));
-$('ex').addEventListener('input',()=>{lastTime();wTouched=false;defaultW();plates()});
+$('ex').addEventListener('input',()=>{wTouched=false;defaultW()});
 document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{$('r').value=Math.max(0,(+$('r').value||0)+ +b.dataset.r)});
 $('add').onclick=()=>{
   const w=+$('w').value, r=+$('r').value; if(!(w>0)||!(r>=0)){$('w').focus();return}
   const s={w,r,ex:($('ex').value.trim()||'Bench')}; const n=$('sn').value.trim(); if(n)s.note=n;
   if(!draft.started)draft.started=Date.now();
-  const cnt=Math.min(10,Math.max(1,Math.round(+$('n').value||1)));
-  for(let i=0;i<cnt;i++)draft.sets.push({...s}); $('sn').value=''; $('n').value=1; renderDraft();
+  draft.sets.push(s); $('sn').value=''; renderDraft();
   autosave();
   if($('auto').checked)startTimer();
 };
@@ -392,7 +376,7 @@ function drawTimer(){
 function setDur(sec){dur=Math.max(5,Math.min(3600,Math.round(sec)));store.set('bench-rest',dur)}
 // After the app is reopened mid-rest, sound needs a tap first (browser rule): the first touch anywhere unlocks it.
 document.addEventListener('pointerdown',()=>{if(endAt&&!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch{}}},{capture:true});
-function startTimer(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch{} endAt=Date.now()+dur*1000; beeped=false; drawTimer()}
+function startTimer(){window.pushAsk?.();try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch{} endAt=Date.now()+dur*1000; beeped=false; drawTimer()}
 $('tgo').onclick=()=>{if(endAt){endAt=null;drawTimer()}else startTimer()};
 /* Whatever length the last rest ended up (after any ±15s) becomes the default next time. */
 const bump=d=>{const old=dur;setDur(dur+d);if(endAt){endAt+=(dur-old)*1000;beeped=(endAt-Date.now())<=0}drawTimer()};
@@ -421,15 +405,18 @@ function tickElapsed(){
   $('elapsed').textContent=draft.started&&!draft.edit?fmt(Math.min(Date.now()-draft.started,4*3600e3)/1000):'—'}
 const tick=setInterval(()=>{drawTimer();tickElapsed()},250);
 
-/* keep screen on */
+/* auto-start rest: off unless turned on in Options */
+$('auto').checked=store.get('bench-auto',false);$('auto').onchange=()=>store.set('bench-auto',$('auto').checked);
+
+/* keep screen on (off by default) */
 let lock=null;
 async function wantWake(){
   if(!$('wake').checked||document.hidden)return;
   try{lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}catch{}
 }
 if('wakeLock' in navigator){
-  $('wakeRow').hidden=false; $('wake').checked=store.get('bench-wake',true);
-  $('wake').onchange=()=>{store.set('bench-wake',$('wake').checked);if($('wake').checked)wantWake();else{lock?.release();lock=null}};
+  $('wakeRow').hidden=false; $('wake').checked=store.get('bench-wake2',false);
+  $('wake').onchange=()=>{store.set('bench-wake2',$('wake').checked);if($('wake').checked)wantWake();else{lock?.release();lock=null}};
   wantWake();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){rollDay();drawTimer();tickElapsed();if(!lock)wantWake()}});
@@ -446,7 +433,7 @@ function setData(list){
   workouts=list.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.id<b.id?1:-1));
   const yrs=[...new Set(workouts.map(w=>w.date.slice(0,4)))];const cur=$('yr').value;
   $('yr').innerHTML='<option value="">All years</option>'+yrs.map(y=>`<option${y===cur?' selected':''}>${esc(y)}</option>`).join('');
-  renderExs();renderStats();drawChart();renderLog();lastTime();defaultW();
+  renderExs();renderStats();drawChart();renderLog();defaultW();
 }
 function renderExs(){
   const seen=new Map();for(const w of workouts)for(const s of w.sets||[]){const k=exKey(s.ex);if(!seen.has(k))seen.set(k,{name:String(s.ex||'Bench').trim()||'Bench',n:0});seen.get(k).n++}
@@ -650,7 +637,7 @@ $('pick').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];if(f)importText(await f.text());$('file').value=''};
 
 /* ---------- boot ---------- */
-stepUI();renderDraft();drawTimer();bkNote();plates();
+stepUI();renderDraft();drawTimer();bkNote();
 setData(clean(store.get(KEY,[])));
 rollDay();
 flash(workouts.length?workouts.length+' workouts · saved on this phone':'Ready');
@@ -693,11 +680,20 @@ function pushSync(){
 async function pushInit(){
   if(!pushOK)return;
   $('pushRow').hidden=false;
-  const on=store.get('bench-push',false)&&Notification.permission==='granted';
-  $('pushOn').checked=on;
-  if(on){try{pushSub=await getSub(true);pushSent=undefined;pushSync()}catch{pushMsg('Screen-off alerts couldn\'t start.')}}
-  if(store.get('bench-push',false)&&Notification.permission==='denied')pushMsg('Notifications are blocked for this app in Chrome settings.');
+  const want=store.get('bench-push',true),perm=Notification.permission;
+  $('pushOn').checked=want&&perm!=='denied';
+  if(want&&perm==='granted'){try{pushSub=await getSub(true);pushSent=undefined;pushSync()}catch{pushMsg('Screen-off alerts couldn\'t start.')}}
+  if(want&&perm==='denied')pushMsg('Notifications are blocked for this app in Chrome settings.');
 }
+/* Alerts are on by default; Chrome only shows its permission prompt after a tap, so the first rest you start asks once. */
+let pushAsked=false;
+window.pushAsk=async()=>{
+  if(!pushOK||pushAsked||pushSub||!store.get('bench-push',true)||Notification.permission!=='default')return;
+  pushAsked=true;
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted'){$('pushOn').checked=false;if(perm==='denied')pushMsg('Notifications are blocked. Allow them for this app in Chrome settings to get screen-off alerts.');return}
+  try{pushSub=await getSub(true);pushSent=undefined;pushSync()}catch{pushMsg('Screen-off alerts couldn\'t start.')}
+};
 $('pushOn').onchange=async()=>{
   if($('pushOn').checked){
     const perm=await Notification.requestPermission();
