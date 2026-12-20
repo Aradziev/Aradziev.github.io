@@ -49,7 +49,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--display); ov
 .cond-toggle svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; transition: transform .2s; }
 .cond-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .cond-toggle:focus-visible { outline: 2px solid var(--buoy); outline-offset: 2px; }
-.cond { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; font-family: var(--mono); font-size: 13px; padding-top: 4px; }
+.cond { background: rgba(4,13,18,.38); border-radius: 12px; padding: 10px 12px !important; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; font-family: var(--mono); font-size: 13px; padding-top: 4px; }
 .cond > div { min-width: 0; }
 .cond .links { grid-column: 2 / -1; display: flex; gap: 14px; align-items: end; flex-wrap: wrap; }
 .cond .links a { color: var(--buoy); font-size: 12px; }

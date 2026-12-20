@@ -1,6 +1,6 @@
 // Apnea Tables service worker: app works offline. Bump CACHE when files change.
-const CACHE = 'apnea-v6';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'img/bg-tall.webp', 'img/bg-wide.webp', 'voice/start.mp3', 'voice/exhale.mp3', 'voice/last.mp3', 'voice/hold.mp3', 'voice/relax.mp3', 'voice/breathe.mp3', 'voice/done.mp3'];
+const CACHE = 'apnea-v7';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'img/bg-tall.webp', 'img/bg-wide.webp', 'voice/start.mp3', 'voice/exhale.mp3', 'voice/last.mp3', 'voice/hold.mp3', 'voice/relax.mp3', 'voice/breathe.mp3', 'voice/done.mp3', '../sync.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
