@@ -380,7 +380,15 @@ function startTimer(){window.pushAsk?.();try{ac=ac||new (window.AudioContext||wi
 $('tgo').onclick=()=>{if(endAt){endAt=null;drawTimer()}else startTimer()};
 /* Whatever length the last rest ended up (after any ±15s) becomes the default next time. */
 const bump=d=>{const old=dur;setDur(dur+d);if(endAt){endAt+=(dur-old)*1000;beeped=(endAt-Date.now())<=0}drawTimer()};
-document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{setDur(+b.dataset.preset);if(endAt){endAt=Date.now()+dur*1000;beeped=false}drawTimer()});
+/* Changing the length mid-rest keeps the time already rested: 15s into a 1:00 rest becomes 15s into a 2:00 rest.
+   Once rest is over, a new length starts a fresh rest. */
+function changeDur(sec){
+  const running=endAt&&endAt>Date.now(),started=running?endAt-dur*1000:0;
+  setDur(sec);
+  if(running){endAt=started+dur*1000;beeped=false}else if(endAt){endAt=Date.now()+dur*1000;beeped=false}
+  drawTimer();
+}
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>changeDur(+b.dataset.preset));
 $('tplus').onclick=()=>bump(15);$('tminus').onclick=()=>bump(-15);
 /* Tap the time to type a new one: "2:30", or digits like a microwave (230 = 2:30, 90 = 1:30). */
 function parseTime(v){
@@ -390,13 +398,12 @@ function parseTime(v){
   else{if(!/^\d+$/.test(v))return null;const d=v.padStart(3,'0');m=+d.slice(0,-2);s=+d.slice(-2)}
   const t=m*60+s; return t>0?t:null;
 }
-$('tdisp').onclick=()=>{$('tedit').value=fmt(endAt?Math.max(0,(endAt-Date.now())/1000):dur);$('tdisp').hidden=true;$('tedit').hidden=false;$('tedit').focus();$('tedit').select()};
+$('tdisp').onclick=()=>{$('tedit').value=fmt(dur);$('tdisp').hidden=true;$('tedit').hidden=false;$('tedit').focus();$('tedit').select()};
 function commitEdit(ok){
   if($('tedit').hidden)return;
   const t=ok?parseTime($('tedit').value):null;
   $('tedit').hidden=true;$('tdisp').hidden=false;
-  if(t){setDur(t);if(endAt){endAt=Date.now()+dur*1000;beeped=false}}
-  drawTimer();
+  if(t)changeDur(t);else drawTimer();
 }
 $('tedit').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commitEdit(true)}else if(e.key==='Escape')commitEdit(false)};
 $('tedit').onblur=()=>commitEdit(true);
