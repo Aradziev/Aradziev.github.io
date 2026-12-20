@@ -1,0 +1,15 @@
+{
+  "name": "SD Swell Map",
+  "short_name": "SD Swell",
+  "description": "San Diego depth map with live swell, wave forecast and refraction.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1f2e",
+  "theme_color": "#0b1f2e",
+  "icons": [
+    { "src": "icon-192.png?v=2", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png?v=2", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512-maskable.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
