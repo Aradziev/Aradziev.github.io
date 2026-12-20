@@ -135,7 +135,7 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .blk{position:absolute;border:0;border-radius:8px;padding:0 8px;display:flex;flex-direction:column;justify-content:center;gap:1px;overflow:hidden;text-align:left;font-family:inherit;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}
 .blk b{font:600 13px/1.2 Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .blk small{font-size:11.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;opacity:.85}
-.blk.plan{background:var(--c,#f7a77e);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 8px rgba(0,0,0,.3);color:#141b2b;cursor:grab;touch-action:none}
+.blk.plan{background:var(--c,#f7a77e);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 8px rgba(0,0,0,.3);color:#141b2b;cursor:pointer}
 .blk.shift{background:rgba(167,182,207,.24);color:#fff;box-shadow:inset 3px 0 0 #a7b6cf,0 2px 8px rgba(0,0,0,.25)}
 .blab{position:absolute;display:flex;flex-direction:column;justify-content:center;gap:1px;pointer-events:none;white-space:nowrap;color:var(--ink);text-shadow:0 1px 4px rgba(0,0,0,.6)}
 .blab b{font:600 13px/1.2 Inter,sans-serif}.blab small{font-size:11.5px;line-height:1.2;color:var(--soft);font-variant-numeric:tabular-nums}
@@ -143,7 +143,7 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .single .blk.shift{cursor:pointer}
 .single .blk.tiny b,.single .blk.tiny small{display:none}
 .single .blk.narrow small{display:none}
-.ovl{position:absolute;pointer-events:none;z-index:2;border-radius:4px;
+.ovl{position:absolute;z-index:2;border:0;padding:0;cursor:pointer;font-family:inherit;border-radius:4px;
   background:#ff6b81 repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 5px,transparent 5px 10px);
   box-shadow:inset 0 0 0 1px rgba(120,10,30,.45);display:grid;place-items:center}
 .ovl span{font:700 11px/1 Inter,sans-serif;color:#3a0610}
@@ -163,10 +163,24 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .clk.on{color:var(--rose)}
 .onbar.on{color:var(--rose)}
 .clk:hover,.onbar:hover{background:var(--bg)}
-.est{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 8px 10px 50px;font-size:13px;color:var(--dusk)}
+.est{flex-basis:100%;display:grid;gap:8px;padding:2px 8px 10px 50px;font-size:13px;color:var(--dusk)}
 .est button{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;font-size:14px;color:var(--soft)}
 .est button.on{background:var(--rose);border-color:var(--rose);color:#0b1428;font-weight:600}
 .est .clr{border:0;color:var(--rose)}
+.erow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.erow>span{min-width:72px;color:var(--dusk)}
+.erow input{font:16px Inter,sans-serif;color:var(--ink);background:rgba(6,12,28,.5);border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:36px;color-scheme:dark}
+.erow .sv{background:var(--rose);border-color:var(--rose);color:#0b1428;font-weight:600}
+.meta.tap{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.day{position:relative;z-index:5}
+.ovpop{position:absolute;z-index:30;min-width:240px;max-width:min(340px,calc(100% - 16px));background:rgba(10,18,38,.96);border:1px solid var(--line);border-radius:14px;padding:12px 12px 8px;box-shadow:0 12px 32px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.oph{display:flex;align-items:center;gap:10px;padding:0 4px 8px;border-bottom:1px solid var(--line)}
+.oph b{color:#ff8a9c;font-weight:600}.oph span{color:var(--soft);font-size:13px}
+.opx{margin-left:auto;width:32px;height:32px;display:grid;place-items:center;color:var(--dusk)}
+.ovpop ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:2px}
+.ovpop li{display:flex;justify-content:space-between;gap:12px;padding:8px 6px;border-radius:8px;cursor:pointer}
+.ovpop li:hover{background:var(--line)}
+.ovpop li b{font-weight:500}.ovpop li span{color:var(--soft);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .slotf{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 8px 10px 50px;font-size:14px;color:var(--soft)}
 .slotf input,.slotf select{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;color-scheme:dark}
 .slotf button{min-height:40px;padding:0 14px;font-size:14px}
@@ -258,7 +272,7 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
     <div class="lanes" id="lanes">
       <div class="tl" id="tl"><div class="axis" id="ticks"></div><div class="track" id="lplan"></div></div>
     </div>
-    <p class="dayhint" id="dayhint">Tap 🕑 on a task to set how long it takes, then ⇡ to put it on your day. Drag blocks to move them.</p>
+    <p class="dayhint" id="dayhint">Tap 🕑 on a task to set how long it takes and when it starts, or ⇡ to drop it in the next free spot.</p>
   </section>
   <form class="add" id="addf" autocomplete="off">
     <input id="new" placeholder="Add a task…" aria-label="New task" maxlength="300" enterkeyhint="done">
@@ -419,7 +433,7 @@ function fill(li,t,early){
   if(t.by==='claude')meta.push('added by Claude');
   if(t.by==='schedule')meta.push('from your schedule');
   if(t.by!=='schedule'){if(t.slot)meta.unshift(slotText(t.slot));else if(t.est)meta.unshift('~'+dur(t.est*6e4))}
-  li.querySelector('.meta').textContent=meta.join(' · ');
+  const me_=li.querySelector('.meta');me_.textContent=meta.join(' · ');me_.classList.toggle('tap',!!(t.slot||t.est)&&t.kind!=='shift'&&!t.done);me_.title=me_.classList.contains('tap')?'Change time':'';
   const ob=li.querySelector('.onbar');ob.classList.toggle('on',!!t.slot);ob.setAttribute('aria-label',t.slot?'Take off your day':'Put on your day');
   ob.classList.toggle('hidden',!!t.done||early||t.kind==='shift');li.querySelector('.clk').classList.toggle('hidden',!!t.done||early||t.kind==='shift');
   li.querySelector('.clk').classList.toggle('on',!!(t.est||t.slot));
@@ -497,7 +511,7 @@ function renderDay(day){
       Object.assign(b.style,{left:X(x.a)+'px',width:w+'px',top:'3px',height:RH+'px'});
       b.title=barTitle(x.t)+' · '+slotText(x.t.slot);b.dataset.id=x.t.id;b.setAttribute('aria-label',b.title);tr.append(b);
     }
-    for(const o of ovs){const d=document.createElement('div'),w=Math.max(X(o.b)-X(o.a),3);d.className='ovl';
+    for(const o of ovs){const d=document.createElement('button'),w=Math.max(X(o.b)-X(o.a),3);d.className='ovl';d.dataset.a=o.a;d.dataset.b=o.b;d.setAttribute('aria-label','Show what overlaps');
       Object.assign(d.style,{left:X(o.a)+'px',width:w+'px',top:'3px',height:RH+'px'});
       if(w>=40){const t=document.createElement('span');t.textContent=w>=78?o.n+' at once':'×'+o.n;d.append(t)}
       d.title='Overlap '+slotText({s:pad(Math.floor(o.a/60))+':'+pad(o.a%60),m:o.b-o.a})+': '+plan.filter(x=>x.a<o.b&&x.b>o.a).map(x=>barTitle(x.t)).join(', ');tr.append(d)}
@@ -556,32 +570,52 @@ function placeOnBar(t){
 }
 function openEst(li,t){
   let f=li.querySelector('.est');if(f){f.remove();return}
-  f=document.createElement('div');f.className='est';f.append('About how long?');
-  for(const m of[15,30,45,60,90,120,180,240]){const b=document.createElement('button');b.textContent=dur(m*6e4);b.classList.toggle('on',+t.est===m);
-    b.onclick=e=>{e.stopPropagation();change(t.id,t.slot?{est:m,slot:{...t.slot,m}}:{est:m});f.remove()};f.append(b)}
-  if(t.est){const c=document.createElement('button');c.className='clr';c.textContent='Clear';c.onclick=e=>{e.stopPropagation();change(t.id,{est:null});f.remove()};f.append(c)}
-  li.append(f);
+  t=items[t.id]||t;
+  f=document.createElement('div');f.className='est';
+  const row1=document.createElement('div');row1.className='erow';row1.append(Object.assign(document.createElement('span'),{textContent:'How long?'}));
+  const cur=+(t.slot?.m||t.est||0);
+  for(const m of[15,30,45,60,90,120,180,240]){const b=document.createElement('button');b.textContent=dur(m*6e4);b.classList.toggle('on',cur===m);
+    b.onclick=e=>{e.stopPropagation();const x=items[t.id];change(t.id,x.slot?{est:m,slot:{...x.slot,m}}:{est:m});f.remove()};row1.append(b)}
+  const row2=document.createElement('div');row2.className='erow';row2.append(Object.assign(document.createElement('span'),{textContent:'Starts at'}));
+  const inp=document.createElement('input');inp.type='time';inp.step=300;inp.value=t.slot?.s||'';inp.setAttribute('aria-label','Start time');
+  const go=document.createElement('button');go.className='sv';go.textContent=t.slot?'Move':'Put on day';
+  go.onclick=e=>{e.stopPropagation();const v=inp.value;if(!/^\d\d:\d\d$/.test(v)){inp.focus();return}const x=items[t.id];change(t.id,{slot:{s:v,m:+(x.slot?.m||x.est||30)},date:x.date||view});f.remove()};
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go.click()}});
+  row2.append(inp,go);
+  if(t.slot){const off=document.createElement('button');off.className='clr';off.textContent='Take off day';off.onclick=e=>{e.stopPropagation();change(t.id,{slot:null});f.remove()};row2.append(off)}
+  else if(t.est){const c=document.createElement('button');c.className='clr';c.textContent='Clear time';c.onclick=e=>{e.stopPropagation();change(t.id,{est:null});f.remove()};row1.append(c)}
+  f.append(row1,row2);li.append(f);
 }
-// Drag blocks along the bar (15-minute steps). A tap without moving jumps to the task.
+// Blocks on the bar don't move: a tap jumps to the task in the list (its time is changed there).
+function jumpTo(id){const li=[...document.querySelectorAll('.task')].find(l=>l.dataset.id===id);if(li){li.scrollIntoView({behavior:'smooth',block:'center'});li.classList.remove('flash');void li.offsetWidth;li.classList.add('flash')}}
+// Tapping a red overlap opens a small card listing everything in it, with start and end times.
+function closePop(){document.querySelectorAll('.ovpop').forEach(p=>p.remove())}
+function openPop(el){
+  closePop();
+  const a=+el.dataset.a,b=+el.dataset.b,day=live().filter(t=>t.kind!=='log'&&t.date===view&&t.slot?.s);
+  const inIt=day.map(t=>({t,s:toMin(t.slot.s),e:toMin(t.slot.s)+(+t.slot.m||30)})).filter(x=>x.s<b&&x.e>a).sort((x,y)=>x.s-y.s);
+  const pop=document.createElement('div');pop.className='ovpop';pop.setAttribute('role','dialog');
+  const h=document.createElement('div');h.className='oph';
+  h.append(Object.assign(document.createElement('b'),{textContent:inIt.length+' at once'}),Object.assign(document.createElement('span'),{textContent:slotText({s:pad(Math.floor(a/60))+':'+pad(a%60),m:b-a})}));
+  const x=document.createElement('button');x.className='opx';x.setAttribute('aria-label','Close');x.innerHTML=X;x.onclick=e=>{e.stopPropagation();closePop()};h.append(x);
+  const ul=document.createElement('ul');
+  for(const it of inIt){const li=document.createElement('li');li.dataset.id=it.t.id;
+    li.append(Object.assign(document.createElement('b'),{textContent:barTitle(it.t)}),Object.assign(document.createElement('span'),{textContent:slotText(it.t.slot)}));
+    li.onclick=e=>{e.stopPropagation();closePop();jumpTo(it.t.id)};ul.append(li)}
+  pop.append(h,ul);
+  const day_=$('day'),r=el.getBoundingClientRect(),dr=day_.getBoundingClientRect();
+  day_.append(pop);
+  const w=pop.offsetWidth,left=Math.max(8,Math.min(dr.width-w-8,r.left-dr.left+r.width/2-w/2));
+  pop.style.left=left+'px';pop.style.top=(r.bottom-dr.top+10)+'px';
+}
 {
-  let d=null;
-  $('lplan').addEventListener('pointerdown',e=>{const b=e.target.closest('.blk.plan');if(!b)return;const t=items[b.dataset.id];if(!t?.slot)return;
-    const lab=[...$('lplan').querySelectorAll('[data-for]')].find(l=>l.dataset.for===t.id);
-    d={b,t,lab,labOff:lab?parseFloat(lab.style.left)-parseFloat(b.style.left):0,x:e.clientX,a0:toMin(t.slot.s),m:+t.slot.m||30,left0:parseFloat(b.style.left),moved:false,st:toMin(t.slot.s)};b.setPointerCapture(e.pointerId);});
-  $('lplan').addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x;if(Math.abs(dx)>4)d.moved=true;if(!d.moved)return;
-    d.b.classList.add('drag');const{pxh}=barRange;
-    d.st=Math.max(0,Math.min(1440-d.m,Math.round((d.a0+dx/pxh*60)/15)*15));
-    d.b.style.left=d.left0+(d.st-d.a0)/60*pxh+'px';
-    const lab=d.lab;if(lab)lab.style.left=parseFloat(d.b.style.left)+d.labOff+'px';
-    const nt=slotText({s:pad(Math.floor(d.st/60))+':'+pad(d.st%60),m:d.m});const sm=(lab||d.b).querySelector('small');if(sm)sm.textContent=nt;else if(lab&&lab.classList.contains('ulab'))lab.lastChild.textContent=nt;d.b.title=sm?.textContent||'';
-    // keep the dragged block in view when it nears the edge of a scrolling bar
-    const ln=$('lanes'),r=ln.getBoundingClientRect();if(e.clientX>r.right-30)ln.scrollLeft+=12;else if(e.clientX<r.left+30)ln.scrollLeft-=12;});
-  const end=e=>{if(!d)return;const x=d;d=null;x.b.classList.remove('drag');
-    if(x.moved){change(x.t.id,{slot:{s:pad(Math.floor(x.st/60))+':'+pad(x.st%60),m:x.m}})}
-    else{const li=[...document.querySelectorAll('.task')].find(l=>l.dataset.id===x.t.id);if(li){li.scrollIntoView({behavior:'smooth',block:'center'});li.classList.remove('flash');void li.offsetWidth;li.classList.add('flash')}}};
-  $('lplan').addEventListener('pointerup',end);$('lplan').addEventListener('pointercancel',end);
-  $('lplan').addEventListener('click',e=>{const b=e.target.closest('.blk.shift');if(!b)return;const li=[...document.querySelectorAll('.task')].find(l=>l.dataset.id===b.dataset.id);if(li){li.scrollIntoView({behavior:'smooth',block:'center'});li.classList.remove('flash');void li.offsetWidth;li.classList.add('flash')}});
-  addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(()=>renderDay(live().filter(t=>t.kind!=='log'&&t.date===view)),150)});
+  $('lplan').addEventListener('click',e=>{
+    const o=e.target.closest('.ovl');if(o){e.stopPropagation();openPop(o);return}
+    const b=e.target.closest('.blk');if(b){closePop();jumpTo(b.dataset.id)}
+  });
+  document.addEventListener('click',e=>{if(!e.target.closest('.ovpop')&&!e.target.closest('.ovl'))closePop()});
+  addEventListener('keydown',e=>{if(e.key==='Escape')closePop()});
+  addEventListener('resize',()=>{closePop();clearTimeout(window.__rz);window.__rz=setTimeout(()=>renderDay(live().filter(t=>t.kind!=='log'&&t.date===view)),150)});
 }
 setInterval(()=>renderDay(live().filter(t=>t.kind!=='log'&&t.date===view)),60e3);
 const hm=ms=>{if(!ms)return'';const d=new Date(ms),h=d.getHours(),m=d.getMinutes();return`${h%12||12}:${pad(m)} ${h<12?'AM':'PM'}`};
@@ -694,6 +728,7 @@ function onList(e){
   }else if(e.target.closest('.onbar')){if(t.slot)change(id,{slot:null});else placeOnBar(t)}
   else if(e.target.closest('.clk'))openEst(li,t);
   else if(e.target.closest('.est'))return;
+  else if(e.target.closest('.meta.tap'))openEst(li,t);
   else if(e.target.closest('.star'))change(id,{star:!t.star});
   else if(e.target.closest('.move'))change(id,{date:today,order:Date.now()});
   else if(e.target.closest('.del'))remove(id);
