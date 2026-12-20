@@ -26,7 +26,7 @@
 <style>
 /* Dive Forecast — phone app for the daily San Diego shore-dive visibility forecast.
    "Color block" on midnight navy: the best dive gets a solid card in its rating colour
-   (1 Terrible red · 2 Bad orange · 3 Fair green · 4 Good blue · 5 Epic purple). Half points are striped. */
+   (1 Terrible red · 2 Bad orange · 3 Fair green · 4 Good blue · 5 Epic purple). Half points get their own in-between colour. */
 :root{--bg:#0b1b2b;--bg2:#102438;--card:#132a40;--line:#2a4864;--ink:#eef3f8;--mute:#bccad8;--acc:#f5a04a;--link:#a8d4f5;--warn:#ffc46b;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{scroll-padding-top:76px;scroll-behavior:smooth}
@@ -93,7 +93,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .grid.all .chip{min-height:40px}
 .chip.lowc{opacity:.72}
 .chip .sg{position:absolute;top:3px;right:4px;width:12px;height:12px}
-.half{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 4px,transparent 4px 9px)!important}
 .info{margin-top:8px}
 .info summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--mute);list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:32px}
 .info summary::-webkit-details-marker{display:none}
@@ -332,7 +331,7 @@ background:#0b1b2b url(img/abalone-top.webp) center/cover}
 {
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// Rating colours, in half steps. fg = text colour that stays readable on it. Half steps also get stripes.
+// Rating colours, in half steps. fg = text colour that stays readable on it.
 const SCALE={1:['#d64545','#fff'],1.5:['#e0663a','#fff'],2:['#e8913a','#1a1206'],2.5:['#a19700','#1a1406'],3:['#1e9e62','#fff'],3.5:['#0095a4','#fff'],4:['#1479c9','#fff'],4.5:['#4767d6','#fff'],5:['#6b4fd8','#fff']};
 const WORD=['Terrible','Bad','Fair','Good','Epic'];
 const snap=s=>Math.max(1,Math.min(5,Math.round((+s||1)*2)/2));
@@ -465,7 +464,7 @@ function render(){
     }
     h+=`<div class="ghead"><h2>Best spot each day</h2><div class="seg" role="group" aria-label="Grid rows"><button type="button" data-grid="areas" aria-pressed="${gridMode==='areas'}">Areas</button><button type="button" data-grid="all" aria-pressed="${gridMode==='all'}">All beaches</button></div></div>
 <div class="gridbox"><div class="grid${gridMode==='all'?' all':''}" style="--n:${allDays.length}" role="table" aria-label="Rating for each day">${head}${rows}</div>
-<details class="info"><summary><i>i</i>What the colors mean</summary><p>The number is expected underwater visibility only (waves and surge are shown separately): 1 Terrible (under 5 ft) · 2 Bad (5-10) · 3 Fair (10-15) · 4 Good (15-25) · 5 Epic (25 ft+). Striped tiles are half points. ${svg('wave','').replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px"')} marks high surge. Faded days are 3+ days out, so treat them as rough. Tap a tile to jump to that beach.</p></details></div>
+<details class="info"><summary><i>i</i>What the colors mean</summary><p>The number is expected underwater visibility only (waves and surge are shown separately): 1 Terrible (under 5 ft) · 2 Bad (5-10) · 3 Fair (10-15) · 4 Good (15-25) · 5 Epic (25 ft+). In-between colors are half points (e.g. teal is 3.5). ${svg('wave','').replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px"')} marks high surge. Faded days are 3+ days out, so treat them as rough. Tap a tile to jump to that beach.</p></details></div>
 <p class="wip" role="note"><b>Work in progress:</b> visibility is still being calibrated against logged dives and can be off by a band or more. Log your dives to help tune it.</p>`;
   }
 
