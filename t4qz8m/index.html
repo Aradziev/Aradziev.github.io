@@ -90,7 +90,7 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
   <button class="install" id="install">Install app</button>
   <details class="sched" id="sched">
     <summary>Work schedule <span id="schs">Not connected</span></summary>
-    <p>In the Restaurant365 app: More › My schedule › Create › Connect calendar › Copy calendar link. Paste it here and your shifts are added to each day automatically.</p>
+    <p>In the Restaurant365 app: More › My schedule › Create › Connect calendar › Copy calendar link. Paste it here and your shifts are added to each day automatically, whenever the app is open and every morning at 4 AM.</p>
     <form id="schf" autocomplete="off"><input id="schurl" type="url" inputmode="url" placeholder="Paste calendar link" aria-label="Calendar link"><button>Save</button></form>
     <div class="schb"><button type="button" id="schnow">Sync now</button><button type="button" id="schoff">Disconnect</button></div>
   </details>
@@ -243,7 +243,15 @@ async function listKey(code){
     return dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d64(LIST.i)},k,d64(LIST.c)))}catch{return null}
 }
 async function seal(obj){const iv=crypto.getRandomValues(new Uint8Array(12));return b64u(iv)+'.'+b64u(await crypto.subtle.encrypt({name:'AES-GCM',iv},K.aes,enc.encode(JSON.stringify(obj))))}
-async function open_(s){const[iv,ct]=s.split('.');return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(iv)},K.aes,ub64(ct))))}
+let privKey=null,privFor=null;
+async function priv(){const c=cfg();if(!c?.priv)return null;if(privFor!==c.priv){privKey=await crypto.subtle.importKey('jwk',JSON.parse(c.priv),{name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);privFor=c.priv}return privKey}
+async function openPk(s){
+  const[,ep,iv,ct]=s.split('.'),pk=await priv();if(!pk)throw new Error('no key');
+  const e=await crypto.subtle.importKey('raw',ub64(ep),{name:'ECDH',namedCurve:'P-256'},false,[]);
+  const k=await crypto.subtle.deriveKey({name:'ECDH',public:e},pk,{name:'AES-GCM',length:256},false,['decrypt']);
+  return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(iv)},k,ub64(ct))));
+}
+async function open_(s){if(s.startsWith('pk.'))return openPk(s);const[iv,ct]=s.split('.');return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(iv)},K.aes,ub64(ct))))}
 async function post(path,body){const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 
 /* ---- sync: push this device's edits, pull everyone else's; newest edit of a task wins ---- */
@@ -270,7 +278,8 @@ async function pull(){
   try{
     const r=await post('/todo/pull',{list:K.id,since:Math.max(0,seq-5000)});
     let changed=false;
-    for(const row of r.rows||[]){
+    const rows=r.rows||[];rows.sort((a,b)=>(a.blob.startsWith('pk.')?1:0)-(b.blob.startsWith('pk.')?1:0)); // keys first, then what the 4 AM check wrote
+    for(const row of rows){
       seq=Math.max(seq,row.seq);
       const cur=items[row.tid];
       if(cur&&cur.updated>=row.updated)continue;
@@ -439,7 +448,7 @@ function parseICS(txt){
     return{d:m[7]?new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6])):new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]),allDay:false}};
   return evs.filter(e=>e.UID&&e.DTSTART&&!/CANCELLED/i.test(e.STATUS?.v||'')).map(e=>({uid:e.UID.v,start:when(e.DTSTART),end:when(e.DTEND),summary:un(e.SUMMARY?.v||''),loc:un(e.LOCATION?.v||'')})).filter(e=>e.start);
 }
-const tm=d=>d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}).replace(':00','');
+const tm=d=>{const h=d.getHours(),m=d.getMinutes();return`${h%12||12}${m?':'+pad(m):''} ${h<12?'AM':'PM'}`}; // same wording as the 4 AM check
 async function hid(s){return'r'+b64u(await crypto.subtle.digest('SHA-256',enc.encode('shift:'+s))).replace(/[^A-Za-z0-9]/g,'').slice(0,18)}
 let schedBusy=false;
 async function syncSchedule(force){
@@ -466,10 +475,17 @@ async function syncSchedule(force){
   }catch(e){schedLabel('Couldn’t read the link')}
   schedBusy=false;
 }
-$('schf').onsubmit=e=>{e.preventDefault();const u=$('schurl').value.trim();if(!/^(https|webcal):\/\//i.test(u)){schedLabel('Paste the full link');return}
-  change(CFG,{kind:'cfg',url:u,deleted:false});$('schurl').value='';syncSchedule(true)};
+async function registerSched(){
+  let c=cfg();if(!c)return;
+  if(!c.priv||!c.pub){const kp=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
+    change(CFG,{priv:JSON.stringify(await crypto.subtle.exportKey('jwk',kp.privateKey)),pub:JSON.stringify(await crypto.subtle.exportKey('jwk',kp.publicKey))});c=cfg()}
+  const known=Object.values(items).filter(t=>t.kind==='shift'&&!t.deleted).map(t=>({tid:t.id,a:t.auto,d:t.date}));
+  try{await post('/todo/sched/set',{list:K.id,url:c.url,pub:c.pub,known})}catch{}
+}
+$('schf').onsubmit=async e=>{e.preventDefault();const u=$('schurl').value.trim();if(!/^(https|webcal):\/\//i.test(u)){schedLabel('Paste the full link');return}
+  change(CFG,{kind:'cfg',url:u,deleted:false});$('schurl').value='';await syncSchedule(true);registerSched()};
 $('schnow').onclick=()=>syncSchedule(true);
-$('schoff').onclick=()=>{if(!cfg())return;change(CFG,{deleted:true});for(const t of Object.values(items))if(t.kind==='shift'&&!t.deleted&&t.date>=today&&!t.done)change(t.id,{deleted:true,byShift:true});schedLabel('Not connected')};
+$('schoff').onclick=()=>{if(!cfg())return;post('/todo/sched/del',{list:K.id}).catch(()=>{});change(CFG,{deleted:true});for(const t of Object.values(items))if(t.kind==='shift'&&!t.deleted&&t.date>=today&&!t.done)change(t.id,{deleted:true,byShift:true});schedLabel('Not connected')};
 
 /* ---- install as an app (Android / desktop Chrome) ---- */
 let bip=null;
@@ -483,7 +499,7 @@ async function start(code){
   status('Connecting…');
   K=await derive(code);
   $('gate').classList.add('hidden');
-  render();pull().then(()=>syncSchedule());schedulePush(0);
+  render();pull().then(()=>syncSchedule()).then(()=>registerSched());schedulePush(0);
   setInterval(()=>{if(document.visibilityState==='visible')syncSchedule()},5*60e3);
   setInterval(()=>{if(document.visibilityState==='visible')pull()},5000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});

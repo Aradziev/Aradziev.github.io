@@ -28,10 +28,23 @@ async function post(path, body) {
   if (!r.ok) throw new Error(path + ' HTTP ' + r.status + ' ' + await r.text());
   return r.json();
 }
+// Shifts written by the 4 AM check are encrypted to the app's public key; the private key is in the list's settings row.
+async function openPk(s, privJwk) {
+  const [, ep, iv, ct] = s.split('.');
+  const pk = await crypto.subtle.importKey('jwk', JSON.parse(privJwk), { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
+  const e = await crypto.subtle.importKey('raw', ub64(ep), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const k = await crypto.subtle.deriveKey({ name: 'ECDH', public: e }, pk, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(iv) }, k, ub64(ct))));
+}
 async function all() {
   const r = await post('/todo/pull', { list, since: 0 });
-  const out = {};
-  for (const row of r.rows) { try { const t = await open(row.blob); t.id = row.tid; t.updated = row.updated; out[row.tid] = t; } catch {} }
+  const out = {}, later = [];
+  for (const row of r.rows) {
+    if (row.blob.startsWith('pk.')) { later.push(row); continue; }
+    try { const t = await open(row.blob); t.id = row.tid; t.updated = row.updated; out[row.tid] = t; } catch {}
+  }
+  const privJwk = out['cfg-schedule']?.priv;
+  for (const row of later) { try { const t = await openPk(row.blob, privJwk); t.id = row.tid; t.updated = row.updated; out[row.tid] = t; } catch {} }
   return out;
 }
 async function put(t) {

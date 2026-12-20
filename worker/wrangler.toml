@@ -10,8 +10,9 @@ compatibility_date = "2026-12-01"
 workers_dev = true
 
 # Dive Forecast good-day alerts: after the ~7 AM Pacific forecast (15:30-16:30 UTC covers PST and PDT).
+# Today app: 11:00/12:00 UTC = 4 AM Pacific (PDT/PST) work-schedule check; the handler runs only the 4 AM one.
 [triggers]
-crons = ["30 15 * * *", "0 16 * * *", "30 16 * * *"]
+crons = ["30 15 * * *", "0 16 * * *", "30 16 * * *", "0 11 * * *", "0 12 * * *"]
 
 [vars]
 ALLOWED_ORIGINS = "https://aradziev.github.io"

@@ -17,6 +17,9 @@
 //   POST /todo/pull                 {list, since} encrypted to-do rows changed since a server seq
 //   POST /todo/push                 {list, rows:[{tid, updated, blob}]} store rows (newest edit wins)
 //   POST /todo/ics                  {list, url} fetch a work-schedule calendar feed (ICS) for the Today app
+//   POST /todo/sched/set            {list, url, pub} turn on the daily 4 AM schedule check (pub = app's public key)
+//   POST /todo/sched/del            {list} turn it off
+//   POST /todo/sched/status         {list} when it last ran and how it went
 //
 // Every morning (cron in wrangler.toml) the Worker reads the dive forecast and sends one empty
 // push to each Dive Forecast subscriber when a day this week newly reaches their rating.
@@ -61,6 +64,11 @@ export default {
   },
   // Cron: a few tries after the 7 AM forecast; each run sends at most once per forecast.
   async scheduled(event, env, ctx) {
+    // 11:00 and 12:00 UTC cover 4 AM Pacific in both PDT and PST; only the one that is 4 AM runs.
+    if (event.cron === '0 11 * * *' || event.cron === '0 12 * * *') {
+      if (laParts(new Date()).hour === 4 || env.SCHED_ANY_HOUR) ctx.waitUntil(schedAll(env).then(m => console.log('schedule check:', m)));
+      return;
+    }
     ctx.waitUntil(diveAlerts(env).then(m => console.log('dive alerts:', m)).catch(e => console.log('dive alerts failed:', e)));
   },
 };
@@ -322,6 +330,27 @@ async function todo(req, env, p, cors) {
     if (!ics.includes('BEGIN:VCALENDAR')) return json({ error: 'not a calendar feed' }, 502, cors);
     return json({ ok: true, ics }, 200, cors);
   }
+  if (p === '/todo/sched/set') {
+    const url = String(b.url || ''), pub = String(b.pub || '');
+    if (!/^(https|webcal):\/\//i.test(url) && !(env.SCHED_ALLOW_HTTP && /^http:\/\//.test(url))) return json({ error: 'url' }, 400, cors);
+    if (url.length > 2000 || pub.length > 600) return json({ error: 'too long' }, 400, cors);
+    try { await importPub(pub); } catch { return json({ error: 'pub' }, 400, cors); }
+    await env.DB.prepare("INSERT INTO todo_sched (list,url,pub,seen) VALUES (?,?,?,'{}') ON CONFLICT(list) DO UPDATE SET url=excluded.url, pub=excluded.pub, seen=CASE WHEN todo_sched.pub=excluded.pub AND todo_sched.url=excluded.url THEN todo_sched.seen ELSE '{}' END")
+      .bind(list, url, pub).run();
+    if (Array.isArray(b.known)) { // shifts the app already has, so the first check doesn't rewrite them
+      const seen = {}; for (const k of b.known.slice(0, 500)) if (k && k.tid) seen[String(k.tid)] = { a: String(k.a || ''), d: String(k.d || '') };
+      await env.DB.prepare("UPDATE todo_sched SET seen=? WHERE list=? AND seen='{}'").bind(JSON.stringify(seen), list).run();
+    }
+    return json({ ok: true }, 200, cors);
+  }
+  if (p === '/todo/sched/del') {
+    await env.DB.prepare('DELETE FROM todo_sched WHERE list=?').bind(list).run();
+    return json({ ok: true }, 200, cors);
+  }
+  if (p === '/todo/sched/status') {
+    const r = await env.DB.prepare('SELECT checked_at, status FROM todo_sched WHERE list=?').bind(list).first();
+    return json({ ok: true, on: !!r, checked_at: r?.checked_at || null, status: r?.status || null }, 200, cors);
+  }
   if (p === '/todo/push') {
     const rows = Array.isArray(b.rows) ? b.rows.slice(0, TODO_ROWS_MAX) : [];
     const seq = Date.now(), stmts = [];
@@ -335,6 +364,93 @@ async function todo(req, env, p, cors) {
     return json({ ok: true, seq, saved: stmts.length }, 200, cors);
   }
   return json({ error: 'not found' }, 404, cors);
+}
+
+// ---------- 4 AM schedule check ----------
+async function schedAll(env) {
+  const rows = (await env.DB.prepare('SELECT list, url, pub, seen FROM todo_sched').all()).results || [];
+  const out = [];
+  for (const r of rows) {
+    let status;
+    try { status = await schedOne(env, r); } catch (e) { status = 'error: ' + String(e && e.message || e).slice(0, 120); }
+    await env.DB.prepare('UPDATE todo_sched SET checked_at=?, status=? WHERE list=?').bind(Date.now(), status, r.list).run();
+    out.push(status);
+  }
+  return out.join('; ') || 'nothing connected';
+}
+async function schedOne(env, row) {
+  let url = row.url; if (/^webcal:/i.test(url)) url = 'https:' + url.slice(7);
+  const res = await fetch(url, { headers: { 'User-Agent': 'aradziev-today/1', Accept: 'text/calendar,*/*' }, signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error('feed HTTP ' + res.status);
+  const ics = (await res.text()).slice(0, 3 * 1024 * 1024);
+  if (!ics.includes('BEGIN:VCALENDAR')) throw new Error('not a calendar feed');
+  const pub = await importPub(row.pub), seen = JSON.parse(row.seen || '{}'), now = Date.now();
+  const todayLA = laDate(new Date()), fromLA = laDate(new Date(now - 864e5));
+  const writes = [], live = new Set();
+  let order = now;
+  for (const e of parseICS(ics)) {
+    const date = e.start.date; if (date < fromLA) continue;
+    const tid = await shiftId(e.uid); live.add(tid);
+    const extra = e.summary && !/^(shift|work)$/i.test(e.summary) ? ' · ' + e.summary : '';
+    const text = e.start.allDay ? 'Work' + extra : `Work ${e.start.time}${e.end && !e.end.allDay ? ' – ' + e.end.time : ''}${extra}`;
+    const prev = seen[tid];
+    if (prev && prev.a === text && prev.d === date) continue;
+    writes.push({ tid, t: { text, auto: text, date, kind: 'shift', byShift: false, deleted: false, done: false, star: false, order: e.start.ms || order++, createdAt: now, by: 'schedule' } });
+    seen[tid] = { a: text, d: date };
+  }
+  for (const [tid, s] of Object.entries(seen)) {
+    if (live.has(tid)) continue;
+    if (s.d > todayLA) writes.push({ tid, t: { text: s.a, auto: s.a, date: s.d, kind: 'shift', deleted: true, byShift: true, by: 'schedule' } });
+    if (s.d >= todayLA || !live.has(tid)) delete seen[tid];
+  }
+  if (writes.length) {
+    const seq = Date.now(), stmts = [];
+    for (const w of writes) {
+      const blob = await sealPub(pub, w.t);
+      stmts.push(env.DB.prepare('INSERT INTO todo_items (list,tid,updated,seq,blob) VALUES (?,?,?,?,?) ON CONFLICT(list,tid) DO UPDATE SET updated=excluded.updated, seq=excluded.seq, blob=excluded.blob WHERE excluded.updated>=todo_items.updated')
+        .bind(row.list, w.tid, seq, seq, blob));
+    }
+    await env.DB.batch(stmts);
+  }
+  await env.DB.prepare('UPDATE todo_sched SET seen=? WHERE list=?').bind(JSON.stringify(seen), row.list).run();
+  return `ok, ${writes.length} change${writes.length === 1 ? '' : 's'}`;
+}
+// Same task ids and wording as the Today app, so both sides agree on each shift.
+async function shiftId(uid) {
+  return 'r' + b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('shift:' + uid))).replace(/[^A-Za-z0-9]/g, '').slice(0, 18);
+}
+const LA = 'America/Los_Angeles';
+function laParts(d) {
+  const o = {}; for (const p of new Intl.DateTimeFormat('en-US', { timeZone: LA, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d)) o[p.type] = p.value;
+  return { date: `${o.year}-${o.month}-${o.day}`, hour: +o.hour, minute: +o.minute };
+}
+const laDate = d => laParts(d).date;
+const clock = (h, m) => `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`;
+function parseICS(txt) {
+  const lines = txt.replace(/\r?\n[ \t]/g, '').split(/\r?\n/), evs = []; let e = null;
+  for (const l of lines) {
+    if (l === 'BEGIN:VEVENT') e = {};
+    else if (l === 'END:VEVENT') { if (e) evs.push(e); e = null; }
+    else if (e) { const i = l.indexOf(':'); if (i < 0) continue; e[l.slice(0, i).split(';')[0]] = l.slice(i + 1); }
+  }
+  const un = s => (s || '').replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim();
+  const when = v => {
+    const m = (v || '').match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?/); if (!m) return null;
+    if (!m[4]) return { date: `${m[1]}-${m[2]}-${m[3]}`, allDay: true };
+    if (m[7]) { const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6])), p = laParts(d); return { date: p.date, time: clock(p.hour, p.minute), ms: d.getTime(), allDay: false }; }
+    return { date: `${m[1]}-${m[2]}-${m[3]}`, time: clock(+m[4], +m[5]), allDay: false }; // wall-clock time, taken as Pacific
+  };
+  return evs.filter(e => e.UID && e.DTSTART && !/CANCELLED/i.test(e.STATUS || ''))
+    .map(e => ({ uid: e.UID, start: when(e.DTSTART), end: when(e.DTEND), summary: un(e.SUMMARY) })).filter(e => e.start);
+}
+// Encrypt to the app's public key (ECDH P-256 + AES-GCM): the worker can write but never read.
+async function importPub(jwk) { return crypto.subtle.importKey('jwk', JSON.parse(jwk), { name: 'ECDH', namedCurve: 'P-256' }, true, []); }
+async function sealPub(pub, obj) {
+  const eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'ECDH', public: pub }, eph.privateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+  return 'pk.' + b64u(await crypto.subtle.exportKey('raw', eph.publicKey)) + '.' + b64u(iv) + '.' + b64u(ct);
 }
 
 // ---------- helpers ----------
