@@ -87,12 +87,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .grid{display:grid;grid-template-columns:5.6em repeat(var(--n),minmax(0,1fr));gap:5px;font-size:14px}
 .grid .h{color:var(--mute);text-align:center;font-size:13px;line-height:1.2;white-space:nowrap}
 .grid .h small{display:block;font-size:10.5px;font-weight:700;color:var(--warn);letter-spacing:.02em}
-.grid .h.past{opacity:.55}
 .grid .sp{align-self:center;font-weight:600;line-height:1.15;font-size:13px;color:var(--ink)}
 .chip{position:relative;border:0;border-radius:10px;min-height:56px;font:800 17px Manrope,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 2px;line-height:1.1}
 .chip small{font:700 10.5px Manrope,sans-serif;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.95;letter-spacing:-.01em}
 .grid.all .chip{min-height:40px}
-.chip.lowc{opacity:.72}.chip.past{opacity:.45}
+.chip.lowc{opacity:.72}
 .chip .sg{position:absolute;top:3px;right:4px;width:12px;height:12px}
 .half{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 4px,transparent 4px 9px)!important}
 .info{margin-top:8px}
@@ -411,9 +410,11 @@ function todayDone(out,today){const ends=out.filter(r=>r.date===today&&r.best_ti
 const conf=(today,d)=>{const l=daysBetween(today,d);return l>=3?'low':l===2?'med':''};
 
 function render(){
-  const out=D.outlook||[],today=localISO();
+  // A day stays on screen until 3 AM the next morning (so Sunday drops off at 3 AM Monday).
+  const out=D.outlook||[],today=localISO(new Date(Date.now()-3*36e5));
   const allDays=[...new Set(out.map(r=>r.date))].sort().filter(d=>d>=today);
-  const done=allDays[0]===today&&todayDone(out,today);
+  // Past today's last best-time window (or after midnight): the top card moves on to what's next. Today's tiles stay full brightness.
+  const done=allDays[0]===today&&(localISO()!==today||todayDone(out,today));
   const upcoming=allDays.filter(d=>!(d===today&&done));
   const dayLabel=d=>(out.find(r=>r.date===d)||{}).day||d;
   const dName=d=>dayLabel(d).replace(/ \d+\/\d+$/,''),dNum=d=>(dayLabel(d).match(/\d+\/\d+$/)||[''])[0];
@@ -450,11 +451,11 @@ function render(){
       ${parts.length?`<ul class="take">${parts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}</section>`;
   } else h+=`<div class="hero"><b>${esc(s.headline||'No forecast yet')}</b>${s.takeaway?`<p>${esc(s.takeaway)}</p>`:''}</div>`;
 
-  if(!upcoming.includes(selDate))selDate=upcoming[0]||allDays[0]||null;
+  if(!allDays.includes(selDate))selDate=upcoming[0]||allDays[0]||null;
   if(allDays.length){
-    const cls=d=>(d===today&&done?' past':'')+(conf(today,d)==='low'?' lowc':'');
+    const cls=d=>conf(today,d)==='low'?' lowc':'';
     const tile=(r,label,d)=>r?`<button class="chip${cls(d)}${hf(r.score)}" style="background-color:${col(r.score)};color:${ink(r.score)}" data-day="${esc(d)}" data-spot="${esc(r.spot_id)}" aria-label="${esc(r.day)} ${esc(label)}: ${esc(r.spot)}, ${esc(fmtNum(r.score))} out of 5, ${esc(r.surge)} surge">${r.surge==='High'?svg('wave','sg'):''}<span>${esc(fmtNum(r.score))}</span>${gridMode==='areas'?`<small>${esc(shortOf(r))}</small>`:''}</button>`:'<div></div>';
-    const head=`<div></div>${allDays.map(d=>`<div class="h${d===today&&done?' past':''}">${esc(dName(d))}<br>${esc(dNum(d))}${d===today&&done?'<small>done</small>':conf(today,d)==='low'?'<small>rough</small>':''}</div>`).join('')}`;
+    const head=`<div></div>${allDays.map(d=>`<div class="h">${esc(dName(d))}<br>${esc(dNum(d))}${conf(today,d)==='low'?'<small>rough</small>':''}</div>`).join('')}`;
     let rows='';
     if(gridMode==='all'){
       for(const id of ORDER){if(!out.some(r=>r.spot_id===id))continue;rows+=`<div class="sp">${esc(BEACH[id].s)}</div>`+allDays.map(d=>tile(out.find(r=>r.date===d&&r.spot_id===id),BEACH[id].s,d)).join('')}
@@ -492,7 +493,7 @@ function render(){
   }
 
   // The day section: tabs stay pinned only while you're in it.
-  h+=`<section class="daysec" id="days" aria-label="Beaches by day"><div class="tabs" role="tablist">${upcoming.map(d=>`<button role="tab" data-day="${esc(d)}" aria-selected="${d===selDate}"><span>${esc(d===today?'Today':dName(d))}</span><small>${esc(dNum(d))}</small></button>`).join('')}</div>`;
+  h+=`<section class="daysec" id="days" aria-label="Beaches by day"><div class="tabs" role="tablist">${allDays.map(d=>`<button role="tab" data-day="${esc(d)}" aria-selected="${d===selDate}"><span>${esc(d===localISO()?'Today':dName(d))}</span><small>${esc(dNum(d))}</small></button>`).join('')}</div>`;
   const ranks=selDate?R[selDate]:[];
   if(ranks.length){
     const mode=a=>{const c={};a.filter(Boolean).forEach(x=>c[x]=(c[x]||0)+1);return Object.entries(c).sort((x,y)=>y[1]-x[1])[0]?.[0]||''};
