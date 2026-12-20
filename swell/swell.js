@@ -164,7 +164,7 @@ function loadFrame(){var t=S.times[S.sel];if(!t)return;var k=S.sel;
 function showHs(){if(map.getLayer('mophs'))map.setLayoutProperty('mophs','visibility',S.lay.hs&&!S.wi?'visible':'none');}
 
 // ---------- swell lines + focus (worker)
-var W=new Worker('wave-worker.js?v=6'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
+var W=new Worker('wave-worker.js?v=7'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
 var ready=IDX.then(function(s){W.postMessage({type:'init',base:new URL(TB+'t/',location.href).href,index:Object.keys(s)});});   // solves wait for this
 var DATA={w:-117.46,e:-117.17,s:32.62,n:33.28};
 function lon2x(l){return (l+180)/360;}
@@ -229,7 +229,7 @@ var MAXF=1.8,SEV=[[0,[46,204,96]],[3,[150,215,60]],[5,[245,205,45]],[7,[250,135,
 function sevColor(f){var a=SEV[0],b=SEV[SEV.length-1];for(var i=0;i<SEV.length-1;i++)if(f>=SEV[i][0]&&f<=SEV[i+1][0]){a=SEV[i];b=SEV[i+1];break;}
   if(f>=b[0])a=b;var t=b[0]>a[0]?(f-a[0])/(b[0]-a[0]):0;return 'rgb('+[0,1,2].map(function(k){return Math.round(a[1][k]+(b[1][k]-a[1][k])*t);}).join(',')+')';}
 var EARTH_C=40075016.686*Math.cos(32.9*Math.PI/180);
-var ptr=document.createElement('div');ptr.id='ptr';ptr.innerHTML='<svg viewBox="-90 -90 180 180" aria-hidden="true"></svg><div class="pi"></div>';document.body.appendChild(ptr);
+var ptr=document.createElement('div');ptr.id='ptr';ptr.innerHTML='<svg viewBox="-110 -110 220 220" aria-hidden="true"></svg><div class="pi"></div>';document.body.appendChild(ptr);
 // nearest solved sample (direction + focus) to a point, for one swell
 function sampleNear(h,lng,lat){var g=null,lim;
   if(useFine()&&h.fine){var b=h.fine.bounds;if(lng>b[0][0]&&lng<b[1][0]&&lat<b[0][1]&&lat>b[2][1]){g=h.fine.arrows;lim=260;}}
@@ -243,21 +243,37 @@ function screenAngle(lng,lat,b){var p0=map.project([lng,lat]),r=b*Math.PI/180,
 var ptrRaf=0;function schedulePointer(){if(!ptrRaf)ptrRaf=requestAnimationFrame(function(){ptrRaf=0;drawPointer();});}
 map.on('move',schedulePointer);
 function drawPointer(){if(!S.lay.crest){ptr.hidden=true;return;}ptr.hidden=false;
-  var c=map.getCenter(),svg='',rows=[],any=false,list=[];
+  var c=map.getCenter(),rows=[],list=[],R=68;
   for(var i=0;i<(want.n||0);i++){var h=have[i],w=want[i];if(!h||!w||h.dir!==w.dir||h.tp!==w.tp)continue;var s0=sampleNear(h,c.lng,c.lat);if(s0)list.push([i,h,w,s0]);}
-  // several swells: arrows side by side (parallel, 16 px apart) so ones from similar directions don't hide each other
-  list.forEach(function(it,n){var i=it[0],h=it[1],w=it[2],s=it[3],off=(n-(list.length-1)/2)*16;any=true;
-    var hs=w.hs*Math.sqrt(Math.max(0,s.f))*FT,mx=hs*MAXF,col=sevColor(mx),a=screenAngle(c.lng,c.lat,s.b),x=Math.sin(a),y=-Math.cos(a),
-      L=62,wd=3+Math.min(4,hs*0.6),px=-y,py=x,ox=px*off,oy=py*off,hx=x*L+ox,hy=y*L+oy,bx=x*(L-20)+ox,by=y*(L-20)+oy,tx=-x*L+ox,ty=-y*L+oy,hw=8+Math.min(4,hs*0.6),dim=1;
-    svg+='<g opacity="'+dim+'"><line x1="'+tx+'" y1="'+ty+'" x2="'+bx+'" y2="'+by+'" stroke="rgba(0,0,0,.55)" stroke-width="'+(wd+3)+'" stroke-linecap="round"/>'
-      +'<line x1="'+tx+'" y1="'+ty+'" x2="'+bx+'" y2="'+by+'" stroke="'+col+'" stroke-width="'+wd+'" stroke-linecap="round"/>'
-      +'<path d="M'+hx+' '+hy+'L'+(bx+px*hw)+' '+(by+py*hw)+'L'+(bx-px*hw)+' '+(by-py*hw)+'Z" fill="'+col+'" stroke="rgba(0,0,0,.6)" stroke-width="1.5" stroke-linejoin="round"/>'
-      +'<text x="'+(tx-x*14)+'" y="'+(ty-y*14+4)+'" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" stroke="rgba(0,0,0,.75)" stroke-width="3" paint-order="stroke">'+dirName(w.dir0)+'</text></g>';
-    rows.push('<div><i style="background:'+col+'"></i><b>'+dirName(w.dir0)+' '+Math.round(w.tp0)+' s</b> '+(S.wi?Math.round(Math.sqrt(s.f)*100)+'% of offshore':'~'+(hs<10?hs.toFixed(1):Math.round(hs))+' ft · max ~'+Math.round(mx)+' ft')+'</div>');});
-  svg+='<circle r="5" fill="#fff" stroke="rgba(0,0,0,.7)" stroke-width="2"/>';
-  ptr.querySelector('svg').innerHTML=svg;
+  function P(a,r){return [Math.sin(a)*r,-Math.cos(a)*r];}
+  function f1(v){return v.toFixed(1);}
+  // ring with a small north mark (turns with the map)
+  var na=screenAngle(c.lng,c.lat,0),nt=P(na,R+1),nl=P(na-0.07,R-6),nr=P(na+0.07,R-6);
+  var defs='',body='<circle r="'+R+'" fill="rgba(8,18,26,.18)" stroke="rgba(0,0,0,.35)" stroke-width="3"/><circle r="'+R+'" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1"/>'
+    +'<path d="M'+f1(nt[0])+' '+f1(nt[1])+'L'+f1(nl[0])+' '+f1(nl[1])+'L'+f1(nr[0])+' '+f1(nr[1])+'Z" fill="rgba(255,255,255,.85)"/>';
+  var chips=[];
+  // each swell: three curved wave fronts coming in from the side it arrives from, strongest nearest the dot,
+  // with a soft glow; colour = severity (biggest waves to expect here)
+  list.forEach(function(it,n){var i=it[0],w=it[2],s=it[3];
+    var hs=w.hs*Math.sqrt(Math.max(0,s.f))*FT,mx=hs*MAXF,col=sevColor(mx),from=screenAngle(c.lng,c.lat,s.b)+Math.PI,
+      wd=1.8+Math.min(2.4,hs*0.3),sp=0.42,shift=n*8;
+    defs+='<radialGradient id="pg'+n+'" cx="0" cy="0" r="'+R+'" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="'+col+'" stop-opacity=".5"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></radialGradient>';
+    // soft wedge of colour behind the fronts
+    var w0=P(from-sp*1.15,R),w1=P(from+sp*1.15,R);
+    body+='<path d="M0 0L'+f1(w0[0])+' '+f1(w0[1])+'A'+R+' '+R+' 0 0 1 '+f1(w1[0])+' '+f1(w1[1])+'Z" fill="url(#pg'+n+')"/>';
+    [[22,1],[38,.75],[54,.5]].forEach(function(q){var r=q[0]+shift,a0=P(from-sp,r),a1=P(from+sp,r);
+      body+='<path d="M'+f1(a0[0])+' '+f1(a0[1])+'A'+r+' '+r+' 0 0 1 '+f1(a1[0])+' '+f1(a1[1])+'" fill="none" stroke="'+col+'" stroke-opacity="'+q[1]+'" stroke-width="'+f1(wd*(0.7+0.3*q[1]))+'" stroke-linecap="round" filter="url(#pglow)"/>';});
+    chips.push({a:from,col:col,t:dirName(w.dir0)+' · '+(S.wi?Math.round(Math.sqrt(s.f)*100)+'%':(hs<10?hs.toFixed(1):Math.round(hs))+' ft')});
+    rows.push('<div><i style="background:'+col+'"></i><b>'+dirName(w.dir0)+' '+Math.round(w.tp0)+' s</b><span>'+(S.wi?Math.round(Math.sqrt(s.f)*100)+'% of offshore':'~'+(hs<10?hs.toFixed(1):Math.round(hs))+' ft · max ~'+Math.round(mx)+' ft')+'</span></div>');});
+  // labels just outside the ring, where each swell comes from; nudged outward when two would overlap
+  chips.forEach(function(ch,n){var r=R+17;for(var m=0;m<n;m++){var d=Math.abs(((ch.a-chips[m].a)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);if(d<0.55)r=Math.max(r,chips[m].r+19);}ch.r=r;
+    var p=P(ch.a,r),wdt=ch.t.length*6.3+20;
+    body+='<g transform="translate('+f1(p[0]-wdt/2)+' '+f1(p[1]-9)+')"><rect width="'+f1(wdt)+'" height="18" rx="9" fill="rgba(8,18,26,.82)" stroke="rgba(255,255,255,.18)"/>'
+      +'<circle cx="9" cy="9" r="3.5" fill="'+ch.col+'"/><text x="17" y="12.6" font-size="11" font-weight="600" fill="#fff">'+ch.t+'</text></g>';});
+  body+='<circle r="4.5" fill="#fff" stroke="rgba(0,0,0,.65)" stroke-width="2"/>';
+  ptr.querySelector('svg').innerHTML='<defs><filter id="pglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+defs+'</defs>'+body;
   var pi=ptr.querySelector('.pi');
-  if(rows.length||!want.n){pi.innerHTML=rows.length?rows.join(''):'<div>Loading swell…</div>';return;}
+  if(rows.length||!want.n){pi.dataset.k='';pi.innerHTML=rows.length?rows.join(''):'<div>Loading swell…</div>';return;}
   // nothing near the centre: on land, or a spot the swell can't reach
   var k=c.lng.toFixed(4)+c.lat.toFixed(4);pi.dataset.k=k;
   elevAt(c.lng,c.lat).then(function(h){if(pi.dataset.k!==k)return;pi.innerHTML='<div>'+(h===null||h>0?'Move the center over water':'Sheltered: almost no swell gets here')+'</div>';});}

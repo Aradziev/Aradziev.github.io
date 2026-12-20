@@ -199,15 +199,16 @@
   #swell .key .bar{flex:1;height:7px;border-radius:4px}
   #swell .busy{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-left:4px;animation:pulse 1s infinite;vertical-align:middle}
   @keyframes pulse{50%{opacity:.25}}
-  #ptr{position:fixed;left:50%;top:50%;width:180px;height:180px;margin:-90px 0 0 -90px;z-index:5;pointer-events:none}
-  #ptr svg{width:180px;height:180px;overflow:visible}
-  #ptr .pi{position:absolute;left:50%;top:172px;transform:translateX(-50%);white-space:nowrap;display:flex;flex-direction:column;gap:2px;
-    background:rgba(8,18,26,.78);color:#fff;font:600 12px var(--body-font);padding:5px 9px;border-radius:9px;font-variant-numeric:tabular-nums;
-    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  #ptr{position:fixed;left:50%;top:50%;width:220px;height:220px;margin:-110px 0 0 -110px;z-index:5;pointer-events:none}
+  #ptr svg{width:220px;height:220px;overflow:visible;font-family:var(--body-font)}
+  #ptr .pi{position:absolute;left:50%;top:196px;transform:translateX(-50%);white-space:nowrap;display:flex;flex-direction:column;gap:3px;
+    background:rgba(8,18,26,.72);color:#fff;font:500 11.5px var(--body-font);padding:6px 10px;border-radius:10px;font-variant-numeric:tabular-nums;
+    border:1px solid rgba(255,255,255,.12);box-shadow:0 4px 14px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
   #ptr .pi:empty{display:none}
-  #ptr .pi i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0;border:1px solid rgba(0,0,0,.5)}
-  #ptr .pi .dm{opacity:.5}
-  #ptr .pi b{font-weight:700}
+  #ptr .pi div{display:flex;align-items:center;gap:6px}
+  #ptr .pi i{width:8px;height:8px;border-radius:50%;flex:none;box-shadow:0 0 6px currentColor}
+  #ptr .pi b{font-weight:650;min-width:58px}
+  #ptr .pi span{color:rgba(255,255,255,.82)}
   #swell .sev{display:flex;align-items:center;gap:6px;font-size:10px}
   #swell .sev .bar{flex:1;height:7px;border-radius:4px;background:linear-gradient(90deg,rgb(46,204,96),rgb(150,215,60) 30%,rgb(245,205,45) 50%,rgb(250,135,40) 70%,rgb(232,48,48))}
   #readout .wv{color:var(--ink);font-weight:500;white-space:normal!important;max-width:min(380px,calc(100vw - 48px));line-height:1.35}
@@ -254,7 +255,7 @@
       <div class="tl"><span>Period</span><input id="wiTp" type="range" min="6" max="22" step="1" value="14" aria-label="Swell period"><span class="tv" id="wiTpV"></span></div>
     </div>
     <div class="key" id="hsKey" hidden><span>Waves</span><span class="bar" id="hsBar"></span><span id="hsMax"></span></div>
-    <div class="sk" id="sevKey"><div><b>Pointer</b> (center of screen): one arrow per swell, the way it travels at that spot. Color = biggest waves to expect there.</div>
+    <div class="sk" id="sevKey"><div><b>Pointer</b> (center of screen): the curved lines show the side each swell comes in from at that spot. Color = biggest waves to expect there.</div>
       <div class="sev"><span>0</span><span class="bar"></span><span>10+ ft</span></div></div>
     <div class="sk" id="fcKey" hidden>
       <div><i style="background:rgba(255,95,40,.9)"></i><b>Orange/red</b> = bigger waves. The reef, point or canyon edge bends the swell in and stacks it up here.</div>
@@ -805,6 +806,6 @@ document.addEventListener('keydown',function(e){if(!measuring)return;
 document.addEventListener('keyup',function(e){if(e.key==='Shift'){mShift=false;if(measuring&&mPts.length>=2){setLine('mghost',[]);drawMeasure();}}});
 window.addEventListener('blur',function(){mShift=false;});
 </script>
-<script src="swell.js?v=6"></script>
+<script src="swell.js?v=7"></script>
 </body>
 </html>
