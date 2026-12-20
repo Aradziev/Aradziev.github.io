@@ -1,5 +1,5 @@
 // Dive Forecast service worker: app works offline. Bump CACHE when files change.
-const CACHE = 'dive-v43';
+const CACHE = 'dive-v44';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'img/abalone-top.webp'];
 
 self.addEventListener('install', e => {
@@ -71,7 +71,7 @@ self.addEventListener('push', e => {
           + (g.others ? ` ${g.others} other good day${g.others > 1 ? 's' : ''} this week.` : '');
       }
     } catch {}
-    await self.registration.showNotification(title, { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'dive-good-day', renotify: true });
+    await self.registration.showNotification(title, { body, icon: 'icon-192.png', badge: 'badge-96.png', tag: 'dive-good-day', renotify: true });
   })());
 });
 self.addEventListener('notificationclick', e => {

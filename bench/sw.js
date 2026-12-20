@@ -1,5 +1,5 @@
 // Workout App service worker: app works offline. Bump CACHE when files change.
-const CACHE = 'bench-v15';
+const CACHE = 'bench-v16';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'img/plates.webp?v=2', 'img/plates-wide.webp', '../sync.js'];
 
 self.addEventListener('install', e => {
@@ -40,7 +40,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const appVisible = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true })
   .then(list => list.some(c => c.visibilityState === 'visible'));
 const showRest = () => self.registration.showNotification('Rest over — lift!', {
-  body: 'Your rest timer is done.', icon: 'icon-192.png', badge: 'icon-192.png',
+  body: 'Your rest timer is done.', icon: 'icon-192.png', badge: 'badge-96.png',
   tag: 'rest', renotify: true, requireInteraction: true, silent: false,
   vibrate: [600, 200, 600, 200, 600, 200, 600],
 });
