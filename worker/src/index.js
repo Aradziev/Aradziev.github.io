@@ -394,9 +394,11 @@ async function schedOne(env, row) {
     const date = e.start.date; if (date < fromLA) continue;
     const tid = await shiftId(e.uid); live.add(tid);
     const text = shiftText(e.start.allDay ? null : e.start.hm, e.end && !e.end.allDay ? e.end.hm : null, e.summary);
+    const sh = e.start.allDay ? null : e.start.hm, eh = e.end && !e.end.allDay ? e.end.hm : null;
+    const slot = sh ? { s: String(sh[0]).padStart(2, '0') + ':' + String(sh[1]).padStart(2, '0'), m: eh ? ((eh[0] * 60 + eh[1]) - (sh[0] * 60 + sh[1]) + 1440) % 1440 || 60 : 60 } : null;
     const prev = seen[tid];
     if (prev && prev.a === text && prev.d === date) continue;
-    writes.push({ tid, t: { text, auto: text, date, kind: 'shift', byShift: false, deleted: false, done: false, star: false, order: e.start.ms || order++, createdAt: now, by: 'schedule' } });
+    writes.push({ tid, t: { text, auto: text, date, slot, kind: 'shift', byShift: false, deleted: false, done: false, star: false, order: e.start.ms || order++, createdAt: now, by: 'schedule' } });
     seen[tid] = { a: text, d: date };
   }
   for (const [tid, s] of Object.entries(seen)) {
