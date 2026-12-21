@@ -131,7 +131,7 @@ $('lyWi').onclick=function(){S.wi=!S.wi;press('lyWi',S.wi);$('wiRows').hidden=!S
 var wiT=0;function wiInput(){S.wiDir=+$('wiDir').value;S.wiTp=+$('wiTp').value;render();clearTimeout(wiT);wiT=setTimeout(solveAll,180);}
 $('wiDir').addEventListener('input',wiInput);$('wiTp').addEventListener('input',wiInput);
 $('wiDir').addEventListener('change',function(){this.blur();});$('wiTp').addEventListener('change',function(){this.blur();});
-var phone=matchMedia('(max-width:640px)').matches;
+var phone=matchMedia('(max-width:640px), (pointer:coarse) and (max-height:500px)').matches;
 var swOn=true;try{swOn=localStorage.getItem('swellOn')!=='0';}catch(e){}
 function setSwell(on){swOn=on;$('swell').hidden=!on;$('tgSwell').setAttribute('aria-pressed',on);S.lay.crest=on;if(typeof drawPointer==='function')drawPointer();try{localStorage.setItem('swellOn',on?'1':'0');}catch(e){}}
 $('tgSwell').onclick=function(){setSwell(!swOn);};
@@ -174,7 +174,7 @@ function lon2x(l){return (l+180)/360;}
 // where the pointer reads. Phones: screen centre. Desktop: wherever it was dragged to (kept as a fraction of the window,
 // remembered), by default ~22% of the height above centre; read at sea level under that screen spot
 var ptrPos=null;try{ptrPos=JSON.parse(localStorage.getItem('swellPtr')||'null');}catch(e){}
-function isPhone(){return matchMedia('(max-width:640px)').matches;}
+function isPhone(){return matchMedia('(max-width:640px), (pointer:coarse) and (max-height:500px)').matches;}
 function pointerSpot(){var el=map.getContainer(),W=el.clientWidth,H=el.clientHeight,x=W/2,y=H/2;
   if(!isPhone()){if(ptrPos){x=Math.max(30,Math.min(W-30,ptrPos[0]*W));y=Math.max(30,Math.min(H-30,ptrPos[1]*H));}else y=H/2-Math.round(H*0.22);}
   var ll=(x===W/2&&y===H/2)?map.getCenter():map.transform.screenPointToLocation(new maplibregl.Point(x,y));
@@ -309,7 +309,7 @@ function gridAt(g,lng,lat){if(!g||!g.F)return null;var b=g.bounds,
   if(x<0||y<0||x>=1||y>=1)return null;var v=g.F[Math.floor(y*g.ny)*g.nx+Math.floor(x*g.nx)];return v===v?v:null;}
 map.on('click',function(e){if(typeof measuring!=='undefined'&&measuring)return;var la=e.lngLat.lat,lo=e.lngLat.lng,el=$('rw');
   elevAt(lo,la).then(function(hgt){if(hgt===null||hgt>0.3){el.hidden=true;return;}var parts=[],fine=useFine();
-    var phone=matchMedia('(max-width:640px)').matches,nShown=0;for(var k=0;k<(want.n||0);k++)if(shown(k)&&have[k]&&want[k])nShown++;
+    var phone=matchMedia('(max-width:640px), (pointer:coarse) and (max-height:500px)').matches,nShown=0;for(var k=0;k<(want.n||0);k++)if(shown(k)&&have[k]&&want[k])nShown++;
     // each swell at this spot: its offshore height scaled by how much the seafloor lets through here
     for(var i=0;i<(want.n||0);i++){if(!shown(i))continue;var h=have[i],w=want[i];if(!h||!w)continue;var f=gridAt(fine?h.fine:h.coarse,lo,la);if(f===null)continue;
       var r=Math.sqrt(f),pct=Math.round((r-1)*100),tag=Math.abs(pct)<8?'about the same as offshore':pct>0?'bigger here: reef/canyon bends it in':pct<-55?'mostly blocked here':'smaller here: blocked or spread out';
