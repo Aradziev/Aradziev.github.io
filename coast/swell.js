@@ -136,7 +136,7 @@ var swOn=true;try{swOn=localStorage.getItem('swellOn')!=='0';}catch(e){}
 function setSwell(on){swOn=on;$('swell').hidden=!on;$('tgSwell').setAttribute('aria-pressed',on);S.lay.crest=on;if(typeof drawPointer==='function')drawPointer();try{localStorage.setItem('swellOn',on?'1':'0');}catch(e){}}
 $('tgSwell').onclick=function(){setSwell(!swOn);};
 function openCard(on){$('swell').classList.toggle('closed',!on);$('swHead').setAttribute('aria-expanded',on);}
-openCard(!phone);$('swHead').onclick=function(){openCard($('swell').classList.contains('closed'));};
+openCard(false);   // starts collapsed (phones and desktop); tap the header to open$('swHead').onclick=function(){openCard($('swell').classList.contains('closed'));};
 
 // layers can only be added once the map style has loaded
 // (checks the style itself, not the 'load' event, which waits for every outside tile server to answer)

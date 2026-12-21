@@ -234,7 +234,7 @@
   #ptr .pi span{color:rgba(255,255,255,.82)}
   #swell .sev{display:flex;align-items:center;gap:6px;font-size:10px}
   #swell .sev .bar{flex:1;height:7px;border-radius:4px;background:linear-gradient(90deg,rgb(46,204,96),rgb(150,215,60) 30%,rgb(245,205,45) 50%,rgb(250,135,40) 70%,rgb(232,48,48))}
-  #swell{width:262px}
+  #swell{width:var(--tw,262px);box-sizing:border-box}   /* desktop: exactly as wide as the title box above it */
   #swList{display:flex;flex-direction:column;gap:4px;margin-top:8px}
   #swell .cap{font-size:10.5px;color:var(--ink-soft);margin-top:6px}
   #swList{margin-top:4px!important}
@@ -837,7 +837,12 @@ document.addEventListener('keydown',function(e){if(!measuring)return;
 document.addEventListener('keyup',function(e){if(e.key==='Shift'){mShift=false;if(measuring&&mPts.length>=2){setLine('mghost',[]);drawMeasure();}}});
 window.addEventListener('blur',function(){mShift=false;});
 </script>
-<script src="swell.js?v=15"></script>
+<script src="swell.js?v=16"></script>
+<script>
+// desktop: the swell box takes the title box's width, so it never sticks out past it
+(function(){var t=document.getElementById('title');if(!t||!window.ResizeObserver)return;
+  new ResizeObserver(function(){document.documentElement.style.setProperty('--tw',t.offsetWidth+'px');}).observe(t);})();
+</script>
 <script>
 // phones: keep the round buttons and turn pad above the bottom card, however tall it gets
 (function(){var r=document.getElementById('readout');if(!r||!window.ResizeObserver)return;
