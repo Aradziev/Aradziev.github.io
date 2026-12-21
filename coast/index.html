@@ -256,10 +256,7 @@
 
   @media (max-width:640px), (pointer:coarse) and (max-height:500px){
     #swell{top:calc(env(safe-area-inset-top,0px) + 56px);left:50%;transform:translateX(-50%);width:min(340px,calc(100% - 24px));box-sizing:border-box;padding:7px 11px}
-    #swell.closed{width:min(300px,calc(100% - 24px));border-radius:16px;padding:6px 13px 7px}
-    /* phones: the time slider sits in the swell box itself, so it's there even when the box is collapsed */
-    #swell > #tRow{margin-top:5px}
-    #swell > #tRow .tv{min-width:64px;font-size:11px}
+    #swell.closed{width:auto;max-width:calc(100% - 24px);border-radius:999px;padding:6px 13px}
     #compass{width:76px;height:76px}
   }
 
@@ -825,7 +822,7 @@ document.addEventListener('keydown',function(e){if(!measuring)return;
 document.addEventListener('keyup',function(e){if(e.key==='Shift'){mShift=false;if(measuring&&mPts.length>=2){setLine('mghost',[]);drawMeasure();}}});
 window.addEventListener('blur',function(){mShift=false;});
 </script>
-<script src="swell.js?v=19"></script>
+<script src="swell.js?v=20"></script>
 <script>
 // desktop: the swell box takes the title box's width, so it never sticks out past it
 (function(){var t=document.getElementById('title');if(!t||!window.ResizeObserver)return;
