@@ -42,7 +42,7 @@
     -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
   #title{top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;padding:10px 13px;max-width:min(66vw,320px);box-sizing:border-box;min-width:262px}
   #title h1{margin:0;font-family:var(--tab-font);font-size:16px;font-weight:600;letter-spacing:.2px;line-height:1.15}
-  #legend{top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;padding:8px 9px;font-size:10px;color:var(--ink-soft);
+  #legend{top:calc(env(safe-area-inset-top,0px) + 64px);right:12px;padding:8px 9px;font-size:10px;color:var(--ink-soft);
     font-variant-numeric:tabular-nums;line-height:1}
   #legend .row{display:flex;align-items:center;gap:6px;height:11px}
   #legend i{display:block;width:14px;height:11px}
@@ -84,6 +84,14 @@
   #orbit span{pointer-events:none;line-height:1.25}
   #mpainfo{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:11;width:min(340px,calc(100% - 24px));
     padding:10px 12px;font-size:12.5px;line-height:1.35}
+  /* compass: top right; the red end points north. Tap/click to face north again */
+  #northc{position:absolute;z-index:10;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;width:44px;height:44px;padding:0;border-radius:50%;
+    background:var(--panel);border:1px solid var(--panel-brd);box-shadow:var(--shadow);cursor:pointer;display:flex;align-items:center;justify-content:center;
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);-webkit-tap-highlight-color:transparent}
+  #northc svg{width:34px;height:34px;overflow:visible}
+  #northc .rose{transition:transform .08s linear}
+  #northc:active{transform:scale(.94)}
+  @media (max-width:640px), (pointer:coarse) and (max-height:500px){#northc{width:40px;height:40px;-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}#northc svg{width:31px;height:31px}}
   /* measure distance (ruler) */
   #measure{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);padding:10px 14px;width:min(320px,calc(100% - 24px));text-align:center}
   #measure .mstep{font-size:12.5px;color:var(--ink-soft);line-height:1.3}
@@ -269,6 +277,11 @@
   <h1>SD3D</h1>
 </div>
 <div id="legend" class="panel"></div>
+<button id="northc" type="button" title="Compass · click to face north" aria-label="Compass: face north"><svg viewBox="-20 -20 40 40" aria-hidden="true"><g class="rose">
+  <circle r="17" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="1"/>
+  <path d="M0-15 L5 0 L0 2.5 L-5 0Z" fill="#e5484d"/><path d="M0 15 L5 0 L0-2.5 L-5 0Z" fill="#dfe8ec"/>
+  </g>
+  <text class="nl" x="0" y="0" text-anchor="middle" dominant-baseline="central" font-size="6.5" font-weight="800" fill="#fff" font-family="sans-serif">N</text></svg></button>
 <div id="swell" class="panel">
   <button class="sh" id="swHead" type="button" aria-expanded="true"><b>Swell</b><span class="sum" id="swSum">loading…</span><span class="car">▾</span></button>
   <div class="sb">
@@ -520,6 +533,13 @@ var map=new maplibregl.Map({
     terrain:{source:'dem',exaggeration:3}
   }
 });
+// compass: the rose turns with the map (and flattens a little as you tilt), the N sits at the needle's tip
+(function(){var b=document.getElementById('northc'),rose=b.querySelector('.rose'),nl=b.querySelector('.nl');
+  function upd(){var a=-map.getBearing(),r=a*Math.PI/180,t=Math.cos(Math.min(70,map.getPitch())*Math.PI/180);
+    rose.setAttribute('transform','scale(1,'+(0.55+0.45*t).toFixed(3)+') rotate('+a.toFixed(1)+')');
+    nl.setAttribute('x',(Math.sin(r)*11.5).toFixed(1));nl.setAttribute('y',(-Math.cos(r)*11.5*(0.55+0.45*t)).toFixed(1));}
+  map.on('rotate',upd);map.on('pitch',upd);upd();
+  b.onclick=function(){map.easeTo({bearing:0,duration:600});};})();
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true,showZoom:true}),'bottom-right');
 
 // ---- loading screen with progress
