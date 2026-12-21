@@ -481,7 +481,7 @@ var map=new maplibregl.Map({
       col:{type:'raster',tiles:['divecol://{z}/{x}/{y}'],tileSize:512,minzoom:9,maxzoom:16,bounds:[BOUNDS.w,BOUNDS.s,BOUNDS.e,BOUNDS.n]},
       live:{type:'vector',minzoom:9,maxzoom:18,bounds:[BOUNDS.w,BOUNDS.s,BOUNDS.e,BOUNDS.n],
         tiles:[demSrc.contourProtocolUrl({multiplier:3.28084,elevationKey:'ele',levelKey:'level',contourLayer:'contours',buffer:1,
-          thresholds:{9:[100,500],10:[50,100],11:[20,100],12:[10,50],13:[5,10],14:[5,10],15:[5,10],16:[2,10],17:[2,10],18:[1,10]}})]},
+          thresholds:{9:[100,500],10:[50,100],11:[10,50],12:[10,50],13:[5,10],14:[2,10],15:[2,10],16:[2,10],17:[2,10],18:[2,10]}})]},
       mpa:{type:'geojson',data:{type:'FeatureCollection',features:[]}},   // MPA outlines + their name points, filled in below
       pl:{type:'geojson',data:plGJ()}
     },
@@ -605,6 +605,9 @@ var TIER={Subtle:{a:[0.85,0.5,0.3],w:[1.3,0.7,0.5]},Bold:{a:[1,0.85,0.6],w:[2.0,
 function bandRGB(d){var c=BANDS[0][1];for(var i=0;i<BANDS.length;i++)if(BANDS[i][0]<=d)c=BANDS[i][1];return c.split(',').map(Number);}
 function lineRGB(d){if(lite)return [255,255,255];var c=bandRGB(d+0.01);
   return d<60?c.map(function(v){return Math.round(v*0.58);}):c.map(function(v){return Math.round(v+(255-v)*0.38);});}
+// which line steps show depends on the map's zoom, the same everywhere on screen: 5 ft lines from zoom 13, 2 ft lines from 16.
+// (Tiles near and far from the camera load at different detail levels, so deciding per tile made lines come and go while panning.)
+function tierOn(t,z){return t<1||(t===1?z>=13:z>=16);}
 function tierOf(d,level){if(d>130)return d%100===0?0:1;return d%10===0?0:(d%5===0?1:2);}
 function tierExpr(){return ['case',['>',D,130],['case',['==',['%',D,100],0],0,1],['==',['%',D,10],0],0,['==',['%',D,5],0],1,2];}
 function applyLines(){var m=LINE_MODES[lineMode],off=m==='Off',T=TIER[off?'Subtle':m];
@@ -612,8 +615,8 @@ function applyLines(){var m=LINE_MODES[lineMode],off=m==='Off',T=TIER[off?'Subtl
   ['livecon','liveconlab'].forEach(function(l){map.setLayoutProperty(l,'visibility',off?'none':'visible');});
   var stops=['step',D];BANDS.forEach(function(b,i){var c=lineRGB(b[0]);if(i)stops.push(b[0]);stops.push('rgb('+c.join(',')+')');});
   map.setPaintProperty('livecon','line-color',stops);
-  var alpha=function(n){return ['case',deepHide(n),0,['match',tierExpr(),0,T.a[0],1,T.a[1],T.a[2]]];};
-  window.LINE_OPACITY=['step',['zoom'],alpha(250),13,alpha(100),15,alpha(50)];
+  var alpha=function(n,a1,a2){return ['case',deepHide(n),0,['match',tierExpr(),0,T.a[0],1,a1?T.a[1]:0,a2?T.a[2]:0]];};
+  window.LINE_OPACITY=['step',['zoom'],alpha(250,0,0),13,alpha(100,1,0),15,alpha(50,1,0),16,alpha(50,1,1)];
   var w=function(k){return ['match',tierExpr(),0,T.w[0]*k,1,T.w[1]*k,T.w[2]*k];};
   map.setPaintProperty('livecon','line-width',['interpolate',['linear'],['zoom'],11,w(0.6),15,w(1),18,w(1.35)]);
   map.setPaintProperty('liveconlab','text-opacity',['step',['zoom'],['case',deepHide(250),0,1],13,['case',deepHide(100),0,1],15,['case',deepHide(50),0,1]]);
@@ -680,7 +683,7 @@ function rebuild3d(){
   if(key!==c3Key){c3Key=key;var paths=[];meshPrep();
   if(LINE_MODES[lineMode]!=='Off') map.querySourceFeatures('live',{sourceLayer:'contours'}).forEach(function(f){var e=f.properties.ele;if(e>-0.5)return;var d=-e;
     if(d>130&&d%deepStep(z))return;// h0 = the contour's own depth; a ground height far from it (coarse terrain on a steep canyon wall) would draw a spike
-    var maj=tierOf(d),h0=e*M,g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.coordinates;
+    var maj=tierOf(d);if(!tierOn(d>130?0:maj,z))return;var h0=e*M,g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.coordinates;
     ls.forEach(function(l){paths.push({path:thinPath(l,z).map(function(c){var h=meshElev(c[0],c[1]);return [c[0],c[1],(h===null||Math.abs(h-h0)>10*E?h0:h)+lift];}),d:d,maj:maj});});});
   c3Paths=paths;c3Mp=null;
   if(mpaData){var mp=[];mpaData.features.forEach(function(f){var nt=!!f.properties.notake,ps=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
