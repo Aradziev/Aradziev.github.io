@@ -511,7 +511,7 @@ function renderDay(day){
   const X=m=>(m-lo)/60*pxh;
   $('day').classList.toggle('single',barMode==='single');
   if(barMode==='single'){
-    // One rail, names inside the blocks, and a thin red line under any stretch where tasks overlap.
+    // One rail with names inside the blocks. Where tasks overlap, that stretch splits into thinner rows.
     const RH=46,gone=x=>isToday&&x.b<=nowM;
     tr.innerHTML='';tr.style.setProperty('--pxh',pxh+'px');tr.style.backgroundSize='';tr.style.backgroundRepeat='';
     tr.style.height=RH+'px';$('tl').style.paddingBottom='12px';
@@ -536,8 +536,6 @@ function renderDay(day){
       {const t1=document.createElement('b'),t2=document.createElement('small');t1.textContent=barTitle(x.t);t2.textContent=slotText(x.t.slot);b.append(t1);if(x.nl===1)b.append(t2)}
       tr.append(b);
     });
-    for(const o of ovs){const d=document.createElement('button');d.className='ovl';d.dataset.a=o.a;d.dataset.b=o.b;d.setAttribute('aria-label',o.n+' tasks overlap');
-      Object.assign(d.style,{left:X(o.a)+1+'px',width:Math.max(X(o.b)-X(o.a)-2,4)+'px',top:RH+5+'px'});d.title=o.n+' tasks overlap';tr.append(d)}
     if(isToday&&nowM>=lo&&nowM<=hi){const nw=document.createElement('div');nw.className='now';nw.style.left=X(nowM)+'px';tr.append(nw)}
     drawAxis(lo,hi,pxh,X);nowPill(isToday,nowM,lo,hi,X);finishDay(plan,ln,isToday,nowM,X,W,pxh,lo);return;
   }
