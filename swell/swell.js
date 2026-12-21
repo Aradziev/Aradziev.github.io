@@ -161,7 +161,7 @@ function loadFrame(){var t=S.times[S.sel];if(!t)return;var k=S.sel;
 function showHs(){if(map.getLayer('mophs'))map.setLayoutProperty('mophs','visibility',S.lay.hs&&!S.wi?'visible':'none');}
 
 // ---------- swell lines + focus (worker)
-var W=new Worker('wave-worker.js?v=9'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
+var W=new Worker('wave-worker.js?v=10'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
 var ready=IDX.then(function(s){W.postMessage({type:'init',base:new URL(TB+'t/',location.href).href,index:Object.keys(s)});});   // solves wait for this
 var DATA={w:-117.46,e:-117.17,s:32.62,n:33.28};
 function lon2x(l){return (l+180)/360;}
@@ -245,21 +245,31 @@ function drawPointer(){if(!S.lay.crest){ptr.hidden=true;return;}ptr.hidden=false
   function f1(v){return v.toFixed(1);}
   // each swell: one slim tapered needle from the dot toward where that swell is heading at this spot,
   // coloured by severity (biggest waves to expect here), with its label just past the tip
+  // each needle is a shape lying on the ground: built in metres around the centre spot and run through the map's own 3D
+  // projection, so tilting the camera foreshortens it like the seafloor (flatter view = thinner, shorter needle)
+  var cw=map.getContainer().clientWidth/2,chh=map.getContainer().clientHeight/2,mpp=40075016.686*Math.cos(c.lat*Math.PI/180)/(512*Math.pow(2,map.getZoom())),
+      kx=1/(111320*Math.cos(c.lat*Math.PI/180)),ky=1/111320;
+  function proj(e,n){var q=map.project([c.lng+e*kx,c.lat+n*ky]);return [q.x-cw,q.y-chh];}
+  var c0=proj(0,0),shadows='',fills='';
   list.forEach(function(it){var w=it[2],s=it[3];
-    var hs=w.hs*Math.sqrt(Math.max(0,s.f))*FT,mx=hs*MAXF,col=sevColor(mx),a=screenAngle(c.lng,c.lat,s.b),x=Math.sin(a),y=-Math.cos(a),px=-y,py=x,
-      L=84+Math.min(30,hs*4),R=9,ph=Math.acos(R/L),
-      t1x=R*(x*Math.cos(ph)+px*Math.sin(ph)),t1y=R*(y*Math.cos(ph)+py*Math.sin(ph)),t2x=R*(x*Math.cos(ph)-px*Math.sin(ph)),t2y=R*(y*Math.cos(ph)-py*Math.sin(ph));
-    // one teardrop: round end at the spot, tapering smoothly to the tip (tangent lines, so the round end and the needle are one shape)
-    var d='M'+f1(t1x)+' '+f1(t1y)+'L'+f1(x*L)+' '+f1(y*L)+'L'+f1(t2x)+' '+f1(t2y)+'A'+R+' '+R+' 0 1 0 '+f1(t1x)+' '+f1(t1y)+'Z';
-    body+='<path d="'+d+'" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="3" stroke-linejoin="round"/><path d="'+d+'" fill="'+col+'" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-linejoin="round"/>';
-    labels.push({x:x*(L+9),y:y*(L+9),dx:x,t:dirName(w.dir0)+' '+(S.wi?Math.round(Math.sqrt(s.f)*100)+'%':(hs<10?hs.toFixed(1):Math.round(hs))+' ft')});
+    var hs=w.hs*Math.sqrt(Math.max(0,s.f))*FT,mx=hs*MAXF,col=sevColor(mx),br=s.b*Math.PI/180,dx=Math.sin(br),dy=Math.cos(br),qx=dy,qy=-dx,
+      L=(84+Math.min(30,hs*4))*mpp,R=9*mpp,ph=Math.acos(R/L),pts=[proj(dx*L,dy*L)];
+    // tip, then round the back of the teardrop from one tangent point to the other
+    for(var k=0;k<=16;k++){var t=ph+(2*Math.PI-2*ph)*k/16,ce=Math.cos(t),se=Math.sin(t);pts.push(proj(R*(ce*dx+se*qx),R*(ce*dy+se*qy)));}
+    var d='M'+pts.map(function(p){return f1(p[0])+' '+f1(p[1]);}).join('L')+'Z';
+    shadows+='<path d="'+d+'" fill="rgba(0,0,0,.3)" stroke="rgba(0,0,0,.3)" stroke-width="3" stroke-linejoin="round"/>';
+    fills+='<path d="'+d+'" fill="'+col+'" fill-opacity="'+(list.length>1?0.82:1)+'"/>';
+    var tip=pts[0],lab=proj(dx*(L+12*mpp),dy*(L+12*mpp)),ux=lab[0]-tip[0],uy=lab[1]-tip[1],ul=Math.hypot(ux,uy)||1;
+    labels.push({x:tip[0]+ux/ul*10,y:tip[1]+uy/ul*10,dx:ux/ul,t:dirName(w.dir0)+' '+(S.wi?Math.round(Math.sqrt(s.f)*100)+'%':(hs<10?hs.toFixed(1):Math.round(hs))+' ft')});
     rows.push('<div><i style="background:'+col+'"></i><b>'+dirName(w.dir0)+' '+Math.round(w.tp0)+' s</b><span>'+(S.wi?Math.round(Math.sqrt(s.f)*100)+'% of offshore':'~'+(hs<10?hs.toFixed(1):Math.round(hs))+' ft · max ~'+Math.round(mx)+' ft')+'</span></div>');});
+  // several swells blend: one shared soft outline under all needles, then the fills (slightly see-through, no edge lines)
+  body+=shadows+(list.length>1?'<g style="mix-blend-mode:screen">'+fills+'</g>':fills);
   // labels past the tips; push apart when two needles point almost the same way
   labels.sort(function(a,b){return a.y-b.y;});
   for(var n=1;n<labels.length;n++)if(Math.abs(labels[n].x-labels[n-1].x)<70&&labels[n].y-labels[n-1].y<16)labels[n].y=labels[n-1].y+16;
   labels.forEach(function(l){var anc=l.dx>0.35?'start':l.dx<-0.35?'end':'middle';
     body+='<text x="'+f1(l.x)+'" y="'+f1(l.y+4)+'" text-anchor="'+anc+'" font-size="13.5" font-weight="600" fill="#fff" stroke="rgba(0,0,0,.7)" stroke-width="3.2" paint-order="stroke">'+l.t+'</text>';});
-  body+=list.length?'<circle r="2.6" fill="#fff"/>':'<circle r="5" fill="#fff" stroke="rgba(0,0,0,.65)" stroke-width="2"/>';
+  body+=list.length?'<ellipse cx="'+f1(c0[0])+'" cy="'+f1(c0[1])+'" rx="2.6" ry="2.6" fill="#fff"/>':'<circle r="5" fill="#fff" stroke="rgba(0,0,0,.65)" stroke-width="2"/>';
   ptr.querySelector('svg').innerHTML=body;
   var pi=ptr.querySelector('.pi');
   if(rows.length||!want.n){pi.dataset.k='';pi.innerHTML=rows.length?rows.join(''):'<div>Loading swell…</div>';return;}
