@@ -292,11 +292,14 @@ function gridAt(g,lng,lat){if(!g||!g.F)return null;var b=g.bounds,
   if(x<0||y<0||x>=1||y>=1)return null;var v=g.F[Math.floor(y*g.ny)*g.nx+Math.floor(x*g.nx)];return v===v?v:null;}
 map.on('click',function(e){if(typeof measuring!=='undefined'&&measuring)return;var la=e.lngLat.lat,lo=e.lngLat.lng,el=$('rw');
   elevAt(lo,la).then(function(hgt){if(hgt===null||hgt>0.3){el.hidden=true;return;}var parts=[],fine=useFine();
+    var phone=matchMedia('(max-width:640px)').matches,nShown=0;for(var k=0;k<(want.n||0);k++)if(shown(k)&&have[k]&&want[k])nShown++;
     // each swell at this spot: its offshore height scaled by how much the seafloor lets through here
     for(var i=0;i<(want.n||0);i++){if(!shown(i))continue;var h=have[i],w=want[i];if(!h||!w)continue;var f=gridAt(fine?h.fine:h.coarse,lo,la);if(f===null)continue;
       var r=Math.sqrt(f),pct=Math.round((r-1)*100),tag=Math.abs(pct)<8?'about the same as offshore':pct>0?'bigger here: reef/canyon bends it in':pct<-55?'mostly blocked here':'smaller here: blocked or spread out';
-      parts.push(dirName(w.dir0)+' '+Math.round(w.tp0)+' s: '+(S.wi?Math.round(r*100)+'% of offshore':'~'+ft(w.hs*r)+' ft')+' ('+tag+')');}
-    if(curFrame&&!S.wi){var c=cellAt(la,lo),v=c.r>=0&&c.r<NR&&c.c>=0&&c.c<NC?curFrame.hs[c.r*NC+c.c]:-1;
+      if(phone){tag=Math.abs(pct)<8?'same as offshore':pct>0?'reef/canyon bends it in':pct<-55?'mostly blocked':'blocked or spread out';
+        parts.push((nShown>1?dirName(w.dir0)+' ':'')+(S.wi?Math.round(r*100)+'% of offshore':'~'+ft(w.hs*r)+' ft waves')+' · '+tag);}
+      else parts.push(dirName(w.dir0)+' '+Math.round(w.tp0)+' s: '+(S.wi?Math.round(r*100)+'% of offshore':'~'+ft(w.hs*r)+' ft')+' ('+tag+')');}
+    if(curFrame&&!S.wi&&!phone){var c=cellAt(la,lo),v=c.r>=0&&c.r<NR&&c.c>=0&&c.c<NC?curFrame.hs[c.r*NC+c.c]:-1;
       if(v>=0)parts.push('CDIP model: '+ft(v)+' ft');}
     el.textContent=parts.join(' · ');el.hidden=!parts.length;});});
 
