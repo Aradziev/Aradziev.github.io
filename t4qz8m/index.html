@@ -40,8 +40,11 @@ button:focus-visible,input:focus-visible,[contenteditable]:focus-visible{outline
 .status:empty{visibility:hidden}
 .syncl{display:block;margin-top:14px;font-size:12px;color:var(--dusk)}
 .nav{display:flex;gap:4px}
-.nav button{width:44px;height:44px;display:grid;place-items:center;color:var(--soft)}
+.nav button{width:44px;height:44px;display:grid;place-items:center;color:var(--soft);font-size:22px;background:var(--panel);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .nav button:hover{background:var(--panel)}
+.datepick{position:relative;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.datepick::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);opacity:.7}
+.datepick input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer;border:0;padding:0}
 .nav .t{width:auto;padding:0 14px;font-size:14px}
 h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:-0.03em;margin:22px 0 4px}
 .sub{font:300 clamp(20px,3vw,26px)/1.2 "Inter Tight",sans-serif;color:var(--soft);margin:0}
@@ -98,7 +101,7 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
     </div>
   </div>
   <h1 id="dayname">Today</h1>
-  <p class="sub" id="datestr"></p>
+  <p class="sub"><label class="datepick" title="Pick a day"><span id="datestr"></span><input type="date" id="pickday" aria-label="Go to a day"></label></p>
   <div class="hero">
     <div class="ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" id="arc" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100"/></svg><b id="pct">0%</b></div>
     <div class="stats" id="stats"><span>Nothing planned yet</span></div>
@@ -725,6 +728,7 @@ function render(){
   if(!tot){const s=document.createElement('span');s.textContent='Nothing planned yet';$('stats').append(s)}
   else for(const[n,l]of[[dn,'done'],[tot-dn,'to go'],[day.filter(t=>t.star&&!t.done).length,'starred']]){const s=document.createElement('span'),b=document.createElement('strong');b.textContent=n;s.append(b,' '+l);$('stats').append(s)}
   $('tdy').classList.toggle('hidden',view===today);
+  $('pickday').value=view;
 
   const mon=shift(view,-((d.getDay()+6)%7));
   $('week').innerHTML='';
@@ -793,6 +797,14 @@ $('newstar').onclick=()=>{newStar=!newStar;setNewStar()};
 $('prev').onclick=()=>{view=shift(view,-1);render()};
 $('next').onclick=()=>{view=shift(view,1);render()};
 $('tdy').onclick=()=>{view=today;render()};
+// Any day: tap the date to open the calendar picker
+$('pickday').addEventListener('click',e=>{try{e.target.showPicker()}catch{}});
+$('pickday').addEventListener('change',e=>{if(/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)){view=e.target.value;render()}});
+// Swipe the week strip to move a week at a time
+{let x0=null,y0=0;const w=$('week');
+ w.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+ w.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
+   if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){view=shift(view,dx<0?7:-7);render()}},{passive:true});}
 $('undo').onclick=()=>{if(undoId)change(undoId,{deleted:false});undoId=null;$('toast').classList.remove('show')};
 $('moveall').onclick=()=>{let o=Date.now();for(const t of live().filter(t=>t.kind!=='log'&&!t.done&&t.date<today))change(t.id,{date:today,order:o++})};
 $('donetog').onclick=()=>{const c=$('donesec').classList.toggle('closed');$('donetog').textContent=c?'Show':'Hide';$('donetog').setAttribute('aria-expanded',!c)};
