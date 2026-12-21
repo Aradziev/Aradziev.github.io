@@ -478,7 +478,7 @@ function shiftText(st, en, summary) {
   const parts = (summary || '').split(/\s+-\s+/).map(x => x.trim()).filter(x => x && !/^(shift|work)$/i.test(x));
   const what = parts.length > 1 ? [parts[parts.length - 1], ...parts.slice(0, -1)].join(' · ') : parts.join('');
   const when = !st ? '' : !en ? `${hh(st)} ${ap(st)}` : ap(st) === ap(en) ? `${hh(st)}–${hh(en)} ${ap(en)}` : `${hh(st)} ${ap(st)}–${hh(en)} ${ap(en)}`;
-  return ['Work', when].filter(Boolean).join(' ') + (what ? ' · ' + what : '');
+  return ['Work', when].filter(Boolean).join(' '); // just "Work" and the time
 }
 function parseICS(txt) {
   const lines = txt.replace(/\r?\n[ \t]/g, '').split(/\r?\n/), evs = []; let e = null;
