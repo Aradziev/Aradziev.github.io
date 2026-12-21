@@ -903,7 +903,19 @@ function sendTimes(force){clearTimeout(timesT);timesT=setTimeout(async()=>{
 let bip=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;$('install').style.display='block'});
 $('install').onclick=async()=>{if(!bip)return;bip.prompt();await bip.userChoice.catch(()=>{});bip=null;$('install').style.display='none'};
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Keep every open copy current: check for a new version every 15 minutes and when the app comes back
+// to the front, and reload into it (unless you're typing), so an old copy can't fight a new one.
+if('serviceWorker'in navigator){
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    const check=()=>reg.update().catch(()=>{});setInterval(check,15*60e3);
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
+  }).catch(()=>{});
+  let had=!!navigator.serviceWorker.controller,reloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!had){had=true;return}if(reloading)return;
+    const go=()=>{const a=document.activeElement;if(a&&(a.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(a.tagName))){setTimeout(go,5000);return}reloading=true;location.reload()};go();
+  });
+}
 
 /* ---- unlock and start ---- */
 $('lock').onclick=()=>{ls.del('todo-k');idb.del('keys').catch(()=>{});['todo-items','todo-dirty','todo-seq'].forEach(ls.del);location.reload()};
