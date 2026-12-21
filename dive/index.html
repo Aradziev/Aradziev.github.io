@@ -114,11 +114,16 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .tabs button{flex:1;min-height:48px;border-radius:999px;border:1.5px solid var(--line);background:rgba(11,27,43,.5);color:var(--ink);font:700 15px Manrope,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
 .tabs button small{font-size:11px;font-weight:600;opacity:.8}
 .tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.dayinfo{margin-top:12px;background:rgba(8,20,32,.86);border-radius:16px;padding:12px 14px;box-shadow:0 2px 16px rgba(0,8,16,.45)}
+.dayinfo{margin-top:12px;background:#0c1d2e;border-radius:16px;padding:12px 14px;box-shadow:0 2px 16px rgba(0,8,16,.45)}
 .dayinfo .conf{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:2px 8px;background:#5b4313;color:#ffe2a8;margin-bottom:6px}
 .dayinfo dl{margin:6px 0 0}
-.tide svg{display:block;width:100%;height:auto;margin-top:6px}
-.tide .cap{font-size:13px;color:var(--mute);margin-top:2px}
+.tide svg{display:block;width:100%;height:auto;margin-top:4px;overflow:visible}
+.tide .th{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:var(--mute)}
+.tide .tw{display:inline-flex;align-items:center;gap:6px;color:var(--ink);white-space:nowrap}
+.tide .tw i{width:12px;height:4px;border-radius:2px;background:var(--acc)}
+.tide .tl{font:700 11.5px Manrope,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#0c1d2e;stroke-width:4px;stroke-linejoin:round}
+.tide .tt{font-weight:600;fill:var(--mute)}
+.tide .ta{font:600 10.5px Manrope,system-ui,sans-serif;fill:var(--mute)}
 .sort{display:flex;gap:6px;align-items:center;padding:12px 0}
 .sort button{flex:1;min-height:38px;padding:0 10px;border-radius:999px;border:1.5px solid rgba(238,243,248,.4);background:rgba(11,27,43,.6);color:var(--ink);font:700 14px Manrope,sans-serif;cursor:pointer;white-space:nowrap}
 .sort button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1a1206}
@@ -622,20 +627,38 @@ function drawTide(){
   if(ht&&ht.dataset.mid){const t=tideAt(ht.dataset.date,+ht.dataset.mid);ht.innerHTML=t?`<b>${fmt1(t[0])} ft ${t[1]>=0?'↑':'↓'}</b><small>Tide then</small>`:''}
   const box=$('tidebox');if(!box||!TIDE||!selDate)return;
   const pts=TIDE.filter(p=>p[0]===selDate&&p[1]>=300&&p[1]<=1200);if(pts.length<3)return;
-  const W=340,H=96,L=6,Rr=6,T=14,Bt=20,m0=300,m1=1200;
-  const vs=pts.map(p=>p[2]),lo=Math.min(...vs)-.3,hi=Math.max(...vs)+.3;
-  const X=m=>L+(m-m0)/(m1-m0)*(W-L-Rr),Y=v=>T+(hi-v)/(hi-lo)*(H-T-Bt);
-  const top=(D.outlook||[]).filter(r=>r.date===selDate&&r.best_time);
+  // Plot box: room above for high labels, below for low labels, then the hour axis.
+  const W=340,H=150,L=4,Rr=4,T=26,PB=H-42,m0=300,m1=1200;
+  const vs=pts.map(p=>p[2]),lo=Math.min(...vs),hi=Math.max(...vs),pad=Math.max(.2,(hi-lo)*.04);
+  const X=m=>L+(m-m0)/(m1-m0)*(W-L-Rr),Y=v=>T+(hi+pad-v)/(hi-lo+2*pad)*(PB-T);
   const r1=dayRank(D.outlook,selDate)[0];
   const w1=r1&&win(r1.best_time);
-  const line=pts.map((p,i)=>(i?'L':'M')+X(p[1]).toFixed(1)+' '+Y(p[2]).toFixed(1)).join('');
-  const ext=[];for(let i=1;i<pts.length-1;i++){const[a,b,c]=[pts[i-1][2],pts[i][2],pts[i+1][2]];if((b>=a&&b>c)||(b<=a&&b<c))ext.push(pts[i])}
-  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tide from 5 AM to 8 PM${w1?', best window '+esc(r1.best_time)+' shaded':''}">
-    ${w1?`<rect x="${X(Math.max(m0,w1[0]))}" y="${T-6}" width="${Math.max(2,X(Math.min(m1,w1[1]))-X(Math.max(m0,w1[0])))}" height="${H-T-Bt+6}" fill="rgba(245,160,74,.35)" rx="4"/>`:''}
-    <path d="${line} L${X(pts[pts.length-1][1])} ${H-Bt} L${X(pts[0][1])} ${H-Bt}Z" fill="rgba(80,170,230,.22)"/><path d="${line}" fill="none" stroke="#7cc4f2" stroke-width="2.2"/>
-    ${ext.map(p=>`<text x="${X(p[1])}" y="${Math.max(10,Y(p[2])-5)}" fill="#eef3f8" font-size="10" font-weight="700" text-anchor="${X(p[1])<50?'start':X(p[1])>W-50?'end':'middle'}">${fmt1(p[2])} ft ${hm(p[1])}</text>`).join('')}
-    ${[360,540,720,900,1080].map(m=>`<text x="${X(m)}" y="${H-5}" fill="#bccad8" font-size="10" text-anchor="middle">${hm(m).replace(':00','')}</text>`).join('')}</svg>
-    <div class="cap">Tide at La Jolla${w1?`; shaded: best time at ${esc(r1.spot)} (${esc(r1.best_time)})`:''}.</div>`;
+  // Smooth curve through the half-hourly points (Catmull-Rom → cubic Bézier).
+  const P=pts.map(p=>[X(p[1]),Y(p[2])]);
+  let line=`M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
+  for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;
+    line+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`}
+  // One label per high/low: flat stretches count once, turns closer than 3 h are merged.
+  const ext=[];
+  for(let i=1;i<pts.length-1;i++){const a=pts[i-1][2],b=pts[i][2];let j=i;while(j<pts.length-1&&pts[j+1][2]===b)j++;
+    if(j>=pts.length-1)break;const c=pts[j+1][2],k=pts[Math.floor((i+j)/2)];
+    if(b>a&&b>c)ext.push({p:k,hi:true});else if(b<a&&b<c)ext.push({p:k,hi:false});i=j}
+  const ex=[];ext.forEach(e=>{const l=ex[ex.length-1];if(l&&l.hi===e.hi&&e.p[1]-l.p[1]<180){if(e.hi?e.p[2]>l.p[2]:e.p[2]<l.p[2])ex[ex.length-1]=e}else ex.push(e)});
+  const lab=e=>{const x=X(e.p[1]),y=Y(e.p[2]),anc=x<58?'start':x>W-58?'end':'middle',dx=anc==='start'?-4:anc==='end'?4:0;
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="#0c1d2e" stroke="#9fd5f7" stroke-width="2"/>
+      <text x="${(x+dx).toFixed(1)}" y="${(e.hi?y-11:y+20).toFixed(1)}" text-anchor="${anc}" class="tl"><tspan class="tv">${fmt1(e.p[2])} ft</tspan> <tspan class="tt">${hm(e.p[1])}</tspan></text>`};
+  const ticks=[360,540,720,900,1080];
+  const wx0=w1&&X(Math.max(m0,w1[0])),wx1=w1&&X(Math.min(m1,w1[1]));
+  box.innerHTML=`<div class="th"><span>Tide · La Jolla</span>${w1?`<span class="tw"><i></i>${esc(r1.short||r1.spot)} ${esc(r1.best_time)}</span>`:''}</div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tide from 5 AM to 8 PM${w1?', best window '+esc(r1.best_time)+' highlighted':''}">
+    <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb4ea" stop-opacity=".38"/><stop offset="1" stop-color="#5fb4ea" stop-opacity=".04"/></linearGradient></defs>
+    ${ticks.map(m=>`<line x1="${X(m).toFixed(1)}" x2="${X(m).toFixed(1)}" y1="${T}" y2="${PB}" stroke="rgba(238,243,248,.07)"/>`).join('')}
+    ${w1?`<rect x="${wx0.toFixed(1)}" y="${T}" width="${Math.max(2,wx1-wx0).toFixed(1)}" height="${PB-T}" fill="rgba(245,160,74,.2)"/><rect x="${wx0.toFixed(1)}" y="${PB-3}" width="${Math.max(2,wx1-wx0).toFixed(1)}" height="3" rx="1.5" fill="#f5a04a"/>`:''}
+    <path d="${line}L${P[P.length-1][0].toFixed(1)} ${PB}L${P[0][0].toFixed(1)} ${PB}Z" fill="url(#tg)"/>
+    <line x1="${L}" x2="${W-Rr}" y1="${PB}" y2="${PB}" stroke="rgba(238,243,248,.18)"/>
+    <path d="${line}" fill="none" stroke="#7cc4f2" stroke-width="2.5" stroke-linecap="round"/>
+    ${ex.map(lab).join('')}
+    ${ticks.map(m=>`<text x="${X(m).toFixed(1)}" y="${H-8}" text-anchor="middle" class="ta">${hm(m).replace(':00','')}</text>`).join('')}</svg>`;
 }
 
 /* ---------- Header, viewer, clicks ---------- */
