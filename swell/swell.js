@@ -105,14 +105,16 @@ function turnCompass(){var g=$('cg');if(g)g.setAttribute('transform','rotate('+(
 map.on('rotate',turnCompass);
 function comps(){var t=S.times[S.sel];return S.wi?[{hs:1,tp:S.wiTp,dir:S.wiDir,kind:'what-if'}]:t?t.comps:[];}
 function render(){var t=S.times[S.sel],cs=comps();drawCompass(cs);
-  // one tidy row per swell: severity dot (offshore max wave), height, period, direction
-  $('swList').innerHTML=cs.length?cs.map(function(c){return '<div class="sr"><i style="background:'+sevColor(c.hs*FT*MAXF)+'"></i><b>'+ft(c.hs)+' ft</b><span>'+Math.round(c.tp)+' s</span><span>'+dirName(c.dir)+' '+Math.round(c.dir)+'°</span></div>';}).join('')
-    :'<div class="none">'+(S.err||(S.times.length?'Flat: no swell to speak of.':'Loading swell…'))+'</div>';
+  if(cs.length)swellRows(cs.map(function(c){return {col:sevColor(c.hs*FT*MAXF),hs:c.hs*FT,mx:c.hs*FT*MAXF,tp:c.tp,dir:c.dir};}),'Offshore');
+  else{$('swCap').textContent='';$('swList').innerHTML='<div class="none">'+(S.err||(S.times.length?'Flat: no swell to speak of.':'Loading swell…'))+'</div>';}
   var top=cs[0];$('swSum').innerHTML=S.wi?'What-if: '+dirName(S.wiDir)+' · '+S.wiTp+' s':top?ft(top.hs)+' ft · '+Math.round(top.tp)+' s · '+dirName(top.dir)+(cs.length>1?' +'+(cs.length-1):''):S.err?'no data':'loading…';
   $('swSrc').innerHTML=!t?'':(t.now?t.src+' · '+when(t.t):'CDIP forecast')+' · <a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a>';
   $('swTv').textContent=!t||t.now?'Now':when(t.t,true);
   $('wiDirV').textContent=dirName(S.wiDir)+' '+S.wiDir+'°';$('wiTpV').textContent=S.wiTp+' s';
   $('hsKey').hidden=!(S.lay.hs&&!S.wi);$('lyHs').disabled=S.wi;$('fcKey').hidden=!S.lay.focus;}
+// one tidy row per swell: severity dot, height, max wave, period, direction
+function swellRows(r,cap){$('swCap').textContent=cap;
+  $('swList').innerHTML=r.map(function(o){return '<div class="sr"><i style="background:'+o.col+'"></i><b>'+(o.hs<10?o.hs.toFixed(1):Math.round(o.hs))+' ft</b><span>max '+Math.round(o.mx)+'</span><span>'+Math.round(o.tp)+' s</span><span>'+dirName(o.dir)+' '+Math.round(o.dir)+'°</span></div>';}).join('');}
 function select(k){S.sel=k;var n=comps().length;if(S.only>=n)S.only=0;render();loadFrame();solveAll();}
 // pick which swell the arrows, shelter colours and tap readout show
 $('swList').addEventListener('click',function(e){var b=e.target.closest('button[data-i]');if(!b)return;var i=+b.dataset.i;
@@ -130,6 +132,9 @@ var wiT=0;function wiInput(){S.wiDir=+$('wiDir').value;S.wiTp=+$('wiTp').value;r
 $('wiDir').addEventListener('input',wiInput);$('wiTp').addEventListener('input',wiInput);
 $('wiDir').addEventListener('change',function(){this.blur();});$('wiTp').addEventListener('change',function(){this.blur();});
 var phone=matchMedia('(max-width:640px)').matches;
+var swOn=true;try{swOn=localStorage.getItem('swellOn')!=='0';}catch(e){}
+function setSwell(on){swOn=on;$('swell').hidden=!on;$('tgSwell').setAttribute('aria-pressed',on);S.lay.crest=on;if(typeof drawPointer==='function')drawPointer();try{localStorage.setItem('swellOn',on?'1':'0');}catch(e){}}
+$('tgSwell').onclick=function(){setSwell(!swOn);};
 function openCard(on){$('swell').classList.toggle('closed',!on);$('swHead').setAttribute('aria-expanded',on);}
 openCard(!phone);$('swHead').onclick=function(){openCard($('swell').classList.contains('closed'));};
 
@@ -161,7 +166,7 @@ function loadFrame(){var t=S.times[S.sel];if(!t)return;var k=S.sel;
 function showHs(){if(map.getLayer('mophs'))map.setLayoutProperty('mophs','visibility',S.lay.hs&&!S.wi?'visible':'none');}
 
 // ---------- swell lines + focus (worker)
-var W=new Worker('wave-worker.js?v=10'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
+var W=new Worker('wave-worker.js?v=11'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
 var ready=IDX.then(function(s){W.postMessage({type:'init',base:new URL(TB+'t/',location.href).href,index:Object.keys(s)});});   // solves wait for this
 var DATA={w:-117.46,e:-117.17,s:32.62,n:33.28};
 function lon2x(l){return (l+180)/360;}
@@ -249,7 +254,8 @@ function drawPointer(){if(!S.lay.crest){ptr.hidden=true;return;}ptr.hidden=false
   // projection, so tilting the camera foreshortens it like the seafloor (flatter view = thinner, shorter needle)
   var cw=map.getContainer().clientWidth/2,chh=map.getContainer().clientHeight/2,mpp=40075016.686*Math.cos(c.lat*Math.PI/180)/(512*Math.pow(2,map.getZoom())),
       kx=1/(111320*Math.cos(c.lat*Math.PI/180)),ky=1/111320;
-  function proj(e,n){var q=map.project([c.lng+e*kx,c.lat+n*ky]);return [q.x-cw,q.y-chh];}
+  // projected at sea level (not on the seafloor), so the needle keeps its shape over canyons and reefs
+  function proj(e,n){var q=map.transform.locationToScreenPoint(new maplibregl.LngLat(c.lng+e*kx,c.lat+n*ky));return [q.x-cw,q.y-chh];}
   var c0=proj(0,0),shadows='',fills='';
   list.forEach(function(it){var w=it[2],s=it[3];
     var hs=w.hs*Math.sqrt(Math.max(0,s.f))*FT,mx=hs*MAXF,col=sevColor(mx),br=s.b*Math.PI/180,dx=Math.sin(br),dy=Math.cos(br),qx=dy,qy=-dx,
@@ -259,23 +265,18 @@ function drawPointer(){if(!S.lay.crest){ptr.hidden=true;return;}ptr.hidden=false
     var d='M'+pts.map(function(p){return f1(p[0])+' '+f1(p[1]);}).join('L')+'Z';
     shadows+='<path d="'+d+'" fill="rgba(0,0,0,.3)" stroke="rgba(0,0,0,.3)" stroke-width="3" stroke-linejoin="round"/>';
     fills+='<path d="'+d+'" fill="'+col+'" fill-opacity="'+(list.length>1?0.82:1)+'"/>';
-    var tip=pts[0],lab=proj(dx*(L+12*mpp),dy*(L+12*mpp)),ux=lab[0]-tip[0],uy=lab[1]-tip[1],ul=Math.hypot(ux,uy)||1;
-    labels.push({x:tip[0]+ux/ul*10,y:tip[1]+uy/ul*10,dx:ux/ul,t:dirName(w.dir0)+' '+(S.wi?Math.round(Math.sqrt(s.f)*100)+'%':(hs<10?hs.toFixed(1):Math.round(hs))+' ft')});
-    rows.push('<div><i style="background:'+col+'"></i><b>'+dirName(w.dir0)+' '+Math.round(w.tp0)+' s</b><span>'+(S.wi?Math.round(Math.sqrt(s.f)*100)+'% of offshore':'~'+(hs<10?hs.toFixed(1):Math.round(hs))+' ft · max ~'+Math.round(mx)+' ft')+'</span></div>');});
+    rows.push({col:col,hs:hs,mx:mx,tp:w.tp0,dir:w.dir0});});
   // several swells blend: one shared soft outline under all needles, then the fills (slightly see-through, no edge lines)
   body+=shadows+(list.length>1?'<g style="mix-blend-mode:screen">'+fills+'</g>':fills);
-  // labels past the tips; push apart when two needles point almost the same way
-  labels.sort(function(a,b){return a.y-b.y;});
-  for(var n=1;n<labels.length;n++)if(Math.abs(labels[n].x-labels[n-1].x)<70&&labels[n].y-labels[n-1].y<16)labels[n].y=labels[n-1].y+16;
-  labels.forEach(function(l){var anc=l.dx>0.35?'start':l.dx<-0.35?'end':'middle';
-    body+='<text x="'+f1(l.x)+'" y="'+f1(l.y+4)+'" text-anchor="'+anc+'" font-size="13.5" font-weight="600" fill="#fff" stroke="rgba(0,0,0,.7)" stroke-width="3.2" paint-order="stroke">'+l.t+'</text>';});
-  body+=list.length?'<ellipse cx="'+f1(c0[0])+'" cy="'+f1(c0[1])+'" rx="2.6" ry="2.6" fill="#fff"/>':'<circle r="5" fill="#fff" stroke="rgba(0,0,0,.65)" stroke-width="2"/>';
+  // the centre pip lies flat too: a small circle on the water, run through the same projection
+  var pr=(list.length?2.8:5)*mpp,pp=[];for(var k=0;k<20;k++){var t=k/20*2*Math.PI;pp.push(proj(Math.cos(t)*pr,Math.sin(t)*pr));}
+  body+='<path d="M'+pp.map(function(p){return f1(p[0])+' '+f1(p[1]);}).join('L')+'Z" fill="#fff"'+(list.length?'':' stroke="rgba(0,0,0,.65)" stroke-width="2"')+'/>';
   ptr.querySelector('svg').innerHTML=body;
-  var pi=ptr.querySelector('.pi');
-  if(rows.length||!want.n){pi.dataset.k='';pi.innerHTML=rows.length?rows.join(''):'<div>Loading swell…</div>';return;}
-  // nothing near the centre: on land, or a spot the swell can't reach
-  var k=c.lng.toFixed(4)+c.lat.toFixed(4);pi.dataset.k=k;
-  elevAt(c.lng,c.lat).then(function(h){if(pi.dataset.k!==k)return;pi.innerHTML='<div>'+(h===null||h>0?'Move the center over water':'Sheltered: almost no swell gets here')+'</div>';});}
+  // all the numbers live in the swell box: the swells at the map centre (or offshore when the centre has none)
+  if(rows.length){ptr.dataset.k='';swellRows(rows,'At map center');return;}
+  var t0=S.times[S.sel];if(!t0)return;var off=comps().map(function(c){return {col:sevColor(c.hs*FT*MAXF),hs:c.hs*FT,mx:c.hs*FT*MAXF,tp:c.tp,dir:c.dir};});
+  var k=c.lng.toFixed(4)+c.lat.toFixed(4);ptr.dataset.k=k;
+  elevAt(c.lng,c.lat).then(function(h){if(ptr.dataset.k!==k)return;swellRows(off,(h===null||h>0?'Offshore · move the center over water':'Offshore · almost none reaches the center'));});}
 window.swellDeckLayers=function(){schedulePointer();return [];};
 
 // ---------- tap: add the waves at that spot to the depth readout
@@ -297,5 +298,5 @@ map.on('click',function(e){if(typeof measuring!=='undefined'&&measuring)return;v
 // attribution + go
 map.once('load',function(){var a=map._controls.filter(function(c){return c._updateAttributions;})[0];
   map.getSource('dem').attribution+=' · Waves: <a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a> (Scripps)';if(a)a._updateAttributions();});
-render();start();
+render();start();setSwell(swOn);
 })();

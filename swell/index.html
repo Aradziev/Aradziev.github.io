@@ -211,9 +211,11 @@
   #ptr .pi span{color:rgba(255,255,255,.82)}
   #swell .sev{display:flex;align-items:center;gap:6px;font-size:10px}
   #swell .sev .bar{flex:1;height:7px;border-radius:4px;background:linear-gradient(90deg,rgb(46,204,96),rgb(150,215,60) 30%,rgb(245,205,45) 50%,rgb(250,135,40) 70%,rgb(232,48,48))}
-  #swell{width:236px}
+  #swell{width:262px}
   #swList{display:flex;flex-direction:column;gap:4px;margin-top:8px}
-  #swList .sr{display:grid;grid-template-columns:10px 52px 34px 1fr;align-items:center;gap:6px;font-variant-numeric:tabular-nums;font-size:13px}
+  #swell .cap{font-size:10.5px;color:var(--ink-soft);margin-top:6px}
+  #swList{margin-top:4px!important}
+  #swList .sr{display:grid;grid-template-columns:10px 46px 46px 30px 1fr;align-items:center;gap:6px;font-variant-numeric:tabular-nums;font-size:13px}
   #swList .sr i{width:9px;height:9px;border-radius:50%}
   #swList .sr b{font-weight:650}
   #swList .sr span{color:var(--ink-soft)}
@@ -255,9 +257,10 @@
 <div id="swell" class="panel">
   <button class="sh" id="swHead" type="button" aria-expanded="true"><b>Swell</b><span class="sum" id="swSum">loading…</span><span class="car">▾</span></button>
   <div class="sb">
+    <div class="cap" id="swCap"></div>
     <div id="swList"></div>
     <div class="tl" id="tRow"><input id="swT" type="range" min="0" max="0" step="1" value="0" aria-label="Forecast time"><span class="tv" id="swTv">Now</span></div>
-    <div class="ft"><span class="sev"><span class="bar"></span><span>max wave 0 → 10+ ft</span></span><button id="lyHs" type="button" aria-pressed="false" title="Wave height from the CDIP nearshore model">Wave height</button></div>
+    <div class="ft"><span class="sev"><span class="bar"></span><span>severity by max wave · 0 → 10+ ft</span></span><button id="lyHs" type="button" aria-pressed="false" title="Wave height from the CDIP nearshore model">Wave height</button></div>
     <div class="src" id="swSrc"></div>
     <div hidden><svg id="compass"></svg><button id="lyCrest" aria-pressed="true"></button><button id="lyFocus" aria-pressed="false"></button><button id="lyWi" aria-pressed="false"></button>
       <div id="wiRows"><input id="wiDir" type="range" min="170" max="320" step="5" value="270"><span id="wiDirV"></span><input id="wiTp" type="range" min="6" max="22" step="1" value="14"><span id="wiTpV"></span></div>
@@ -282,6 +285,7 @@
     <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg>
     <span class="txt" id="btnMeasureTxt">Measure distance</span>
   </button>
+  <button id="tgSwell" aria-pressed="true" title="Swell box and needles" aria-label="Swell"><span class="sw"></span><svg class="lyr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12c2-2.5 4-2.5 6 0s4 2.5 6 0 4-2.5 6 0"/><path d="M2 17c2-2.5 4-2.5 6 0s4 2.5 6 0 4-2.5 6 0"/></svg><span class="txt">Swell</span></button>
   <button id="tg3d" aria-pressed="true" title="3D view" aria-label="3D view"><span class="sw"></span><svg class="lyr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg><span class="txt">3D view</span></button>
   <button id="btnRelief" type="button" title="Relief (height exaggeration)" aria-label="Relief"><span id="reliefTxt">3×</span></button>
   <div class="relief" id="reliefRow"><span>Relief</span><input id="exag" type="range" min="1" max="8" step="0.5" value="3"><b id="exv">3×</b></div>
@@ -807,6 +811,6 @@ document.addEventListener('keydown',function(e){if(!measuring)return;
 document.addEventListener('keyup',function(e){if(e.key==='Shift'){mShift=false;if(measuring&&mPts.length>=2){setLine('mghost',[]);drawMeasure();}}});
 window.addEventListener('blur',function(){mShift=false;});
 </script>
-<script src="swell.js?v=11"></script>
+<script src="swell.js?v=12"></script>
 </body>
 </html>
