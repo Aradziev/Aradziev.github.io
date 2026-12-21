@@ -252,6 +252,25 @@ var ptr=document.createElement('div');ptr.id='ptr';ptr.innerHTML='<svg viewBox="
   g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
   g.addEventListener('dblclick',function(e){e.preventDefault();e.stopPropagation();ptrPos=null;try{localStorage.removeItem('swellPtr');}catch(x){}schedulePointer();refreshSpot();});
   window.addEventListener('resize',schedulePointer);})();
+// ---------- zones: the needle shows one fixed reading per stretch of coast, so it doesn't jump around over every reef.
+// Each zone's reading point sits ~1 km offshore in ~60-100 ft of water (outside local reef effects, but still showing
+// whether the whole area is shadowed or exposed). Zones run north to south; 'n' is the zone's northern edge (latitude).
+var ZONES=[
+  {name:'Oceanside / Carlsbad',n:90,    pt:[-117.372,33.150]},
+  {name:'Encinitas',           n:33.090,pt:[-117.310,33.045]},
+  {name:'Solana Beach / Del Mar',n:33.000,pt:[-117.285,32.970]},
+  {name:"Torrey Pines / Black's",n:32.935,pt:[-117.272,32.910]},
+  {name:'La Jolla',            n:32.875,pt:[-117.294,32.830]},
+  {name:'Pacific Beach / Mission Beach',n:32.802,pt:[-117.273,32.785]},
+  {name:'Ocean Beach / Sunset Cliffs',n:32.757,pt:[-117.273,32.735]},
+  {name:'Point Loma',          n:32.715,pt:[-117.265,32.680]}];
+// the zone for a spot; null when it's more than ~5 km out to sea from the zone's reading point (then: open-ocean buoy)
+function zoneAt(lng,lat){var z=null;for(var i=0;i<ZONES.length;i++)if(lat<ZONES[i].n)z=ZONES[i];
+  if(!z||(z.pt[0]-lng)*111320*Math.cos(lat*Math.PI/180)>4000)return null;return z;}
+// a zone's reading for one swell: nearest point of the whole-coast (coarse) wave grid to the zone's reading point
+function zoneSample(h,z){var g=h.coarse&&h.coarse.arrows;if(!g)return null;var lng=z.pt[0],lat=z.pt[1],cl=Math.cos(lat*Math.PI/180),best=null,bd=Infinity;
+  for(var k=0;k<g.length;k+=5){var dx=(g[k]-lng)*cl,dy=g[k+1]-lat,d=dx*dx+dy*dy;if(d<bd){bd=d;best=k;}}
+  if(best===null||Math.sqrt(bd)*111320>1500)return null;return {b:g[best+2],f:g[best+3]};}
 // nearest solved sample (direction + focus) to a point, for one swell
 function sampleNear(h,lng,lat){var g=null,lim;
   if(useFine()&&h.fine){var b=h.fine.bounds;if(lng>b[0][0]&&lng<b[1][0]&&lat<b[0][1]&&lat>b[2][1]){g=h.fine.arrows;lim=260;}}
@@ -268,7 +287,8 @@ function drawPointer(){if(!S.lay.crest){ptr.hidden=true;return;}ptr.hidden=false
   // desktop: the pointer sits ~22% of the screen height above centre so the middle of the view stays clear (phones: centre)
   var P=pointerSpot(),W2=P.x,H2=P.y,off=0;ptr.style.left=P.x+'px';ptr.style.top=P.y+'px';
   var c=P.ll,rows=[],list=[],body='',labels=[];
-  for(var i=0;i<(want.n||0);i++){var h=have[i],w=want[i];if(!h||!w||h.dir!==w.dir||h.tp!==w.tp)continue;var s0=sampleNear(h,c.lng,c.lat);if(s0)list.push([i,h,w,s0]);}
+  var zone=zoneAt(c.lng,c.lat);
+  for(var i=0;i<(want.n||0);i++){var h=have[i],w=want[i];if(!zone||!h||!w||h.dir!==w.dir||h.tp!==w.tp)continue;var s0=zoneSample(h,zone);if(s0)list.push([i,h,w,s0]);}
   function f1(v){return v.toFixed(1);}
   // each swell: one slim tapered needle from the dot toward where that swell is heading at this spot,
   // coloured by severity (biggest waves to expect here), with its label just past the tip
@@ -295,10 +315,10 @@ function drawPointer(){if(!S.lay.crest){ptr.hidden=true;return;}ptr.hidden=false
   body+='<path d="M'+pp.map(function(p){return f1(p[0])+' '+f1(p[1]);}).join('L')+'Z" fill="#fff"'+(list.length?'':' stroke="rgba(0,0,0,.65)" stroke-width="2"')+'/>';
   ptr.querySelector('svg').innerHTML=body;
   // all the numbers live in the swell box: the swells at the map centre (or offshore when the centre has none)
-  if(rows.length){ptr.dataset.k='';swellRows(rows,'At the pointer');return;}
+  if(rows.length){ptr.dataset.k='';swellRows(rows,zone.name);return;}
   var t0=S.times[S.sel];if(!t0)return;var off=comps().map(function(c){return {col:sevColor(c.hs*FT*MAXF),hs:c.hs*FT,mx:c.hs*FT*MAXF,tp:c.tp,dir:c.dir};});
   var k=c.lng.toFixed(4)+c.lat.toFixed(4);ptr.dataset.k=k;
-  elevAt(c.lng,c.lat).then(function(h){if(ptr.dataset.k!==k)return;swellRows(off,(h===null||h>0?'Offshore · move the pointer over water':'Offshore · almost none reaches the pointer'));});}
+  elevAt(c.lng,c.lat).then(function(h){if(ptr.dataset.k!==k)return;swellRows(off,zone?zone.name+' · almost none reaches here':'Open ocean (buoy)');});}
 window.swellDeckLayers=function(){schedulePointer();return [];};
 
 // ---------- tap: add the waves at that spot to the depth readout

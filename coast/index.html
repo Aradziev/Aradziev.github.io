@@ -837,7 +837,7 @@ document.addEventListener('keydown',function(e){if(!measuring)return;
 document.addEventListener('keyup',function(e){if(e.key==='Shift'){mShift=false;if(measuring&&mPts.length>=2){setLine('mghost',[]);drawMeasure();}}});
 window.addEventListener('blur',function(){mShift=false;});
 </script>
-<script src="swell.js?v=16"></script>
+<script src="swell.js?v=17"></script>
 <script>
 // desktop: the swell box takes the title box's width, so it never sticks out past it
 (function(){var t=document.getElementById('title');if(!t||!window.ResizeObserver)return;
