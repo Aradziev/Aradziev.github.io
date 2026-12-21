@@ -61,6 +61,8 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .week .on{background:var(--panel)}
 .week .on .n{color:var(--ink)}
 .week .td .n{color:var(--rose)}
+.week .n{position:relative}
+.week .n.wk::after{content:"";position:absolute;top:1px;right:-9px;width:6px;height:6px;border-radius:50%;background:#8fc4ff;box-shadow:0 0 0 2px rgba(11,20,40,.55),0 0 8px rgba(143,196,255,.6)}
 .week u{display:block;width:60%;height:3px;border-radius:2px;background:var(--line);overflow:hidden;text-decoration:none}
 .week u s{display:block;height:100%;background:var(--rose)}
 .install{margin-top:28px;padding:12px 16px;border:1px solid var(--line);color:var(--soft);font-size:14px;display:none}
@@ -724,7 +726,9 @@ function render(){
     const b=document.createElement('button');
     b.className=(s===view?'on ':'')+(s===today?'td':'');
     b.setAttribute('aria-label',dd.toDateString());
-    b.innerHTML=`<span>${'MTWTFSS'[i]}</span><span class="n">${dd.getDate()}</span><u><s style="width:${list.length?Math.max(f,6):0}%"></s></u>`;
+    const wk=list.find(t=>t.kind==='shift');
+    b.innerHTML=`<span>${'MTWTFSS'[i]}</span><span class="n${wk?' wk':''}">${dd.getDate()}</span><u><s style="width:${list.length?Math.max(f,6):0}%"></s></u>`;
+    if(wk){b.title=wk.text||'Work';b.setAttribute('aria-label',dd.toDateString()+', '+(wk.text||'work'))}
     b.onclick=()=>{view=s;render()};
     $('week').append(b);
   }
