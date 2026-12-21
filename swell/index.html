@@ -201,7 +201,7 @@
   @keyframes pulse{50%{opacity:.25}}
   #ptr{position:fixed;left:50%;top:50%;width:220px;height:220px;margin:-110px 0 0 -110px;z-index:5;pointer-events:none}
   #ptr svg{width:220px;height:220px;overflow:visible;font-family:var(--body-font)}
-  #ptr .pi{position:absolute;left:50%;top:196px;transform:translateX(-50%);white-space:nowrap;display:flex;flex-direction:column;gap:3px;
+  #ptr .pi{position:absolute;left:50%;top:214px;transform:translateX(-50%);white-space:nowrap;display:flex;flex-direction:column;gap:3px;
     background:rgba(8,18,26,.72);color:#fff;font:500 11.5px var(--body-font);padding:6px 10px;border-radius:10px;font-variant-numeric:tabular-nums;
     border:1px solid rgba(255,255,255,.12);box-shadow:0 4px 14px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
   #ptr .pi:empty{display:none}
@@ -247,7 +247,7 @@
     <div class="lyrs">
       <button id="lyCrest" type="button" aria-pressed="true" title="Pointer in the middle of the screen: each swell's direction and size right there">Pointer</button>
       <button id="lyHs" type="button" aria-pressed="false" title="Wave height from the CDIP nearshore model">Wave height</button>
-      <button id="lyFocus" type="button" aria-pressed="true" title="Where reefs and points block the swell (blue) or focus it (orange)">Shelter</button>
+      <button id="lyFocus" type="button" aria-pressed="false" hidden>Shelter</button>
       <button id="lyWi" type="button" aria-pressed="false" title="Try any swell direction and period">What-if</button>
     </div>
     <div class="wi" id="wiRows" hidden>
@@ -806,6 +806,6 @@ document.addEventListener('keydown',function(e){if(!measuring)return;
 document.addEventListener('keyup',function(e){if(e.key==='Shift'){mShift=false;if(measuring&&mPts.length>=2){setLine('mghost',[]);drawMeasure();}}});
 window.addEventListener('blur',function(){mShift=false;});
 </script>
-<script src="swell.js?v=8"></script>
+<script src="swell.js?v=9"></script>
 </body>
 </html>
