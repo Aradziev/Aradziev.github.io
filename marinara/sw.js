@@ -1,5 +1,5 @@
 // Recipe service worker: works offline in the kitchen. Bump CACHE when files change.
-const CACHE = 'marinara-v1';
+const CACHE = 'marinara-v2';
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png", "img/crockpot.webp", "img/ingredients.webp", "img/tools3.webp", "img/mealprep2.webp", "img/bowl.webp"];
 
 self.addEventListener('install', e => {

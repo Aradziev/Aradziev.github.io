@@ -1,5 +1,5 @@
 // Tip Calculator service worker: works offline. Bump CACHE when files change.
-const CACHE = 'tip-v1';
+const CACHE = 'tip-v2';
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png", "bg/walnut-tall.webp", "bg/walnut-wide.webp", "../sync.js"];
 
 self.addEventListener('install', e => {

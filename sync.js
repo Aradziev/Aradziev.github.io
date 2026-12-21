@@ -57,7 +57,7 @@
 
   window.CloudSync = function ({ app, get, merge, onStatus }) {
     const LAST = 'aradziev-sync-last-' + app, OFF = 'aradziev-sync-off', KF = 'aradziev-sync-keyfor-' + app;
-    let timer = null, busy = false, again = false, panel = null, msg = '';
+    let timer = null, busy = false, again = false, panel = null, msg = '', showKey = false;
     const on = () => ls.get(OFF) !== '1';
     const say = t => { msg = t || ''; if (onStatus) onStatus(msg); render(); };
 
@@ -103,10 +103,10 @@
       const k = getKey(), active = on();
       panel.innerHTML = `
         <div class="cs-row"><b>Cloud backup</b><span class="cs-state">${active ? 'On · last saved ' + when(ls.get(LAST)) : 'Off'}</span></div>
-        <p class="cs-note">${active ? 'Saves automatically, encrypted on this phone first. To get your data on a new phone, you need the sync key below, so keep a copy of it somewhere safe (a password manager or a note in Google Drive).' : 'Turn it on to save an encrypted copy to the cloud automatically.'}</p>
-        ${active ? `<div class="cs-key"><span>Sync key</span><code>${pretty(k)}</code></div>` : ''}
+        <p class="cs-note">${active ? 'Saves automatically, encrypted on this phone first. Moving to a new phone? Tap Show sync key here on the old phone and enter it on the new one.' : 'Turn it on to save an encrypted copy to the cloud automatically.'}</p>
+        ${active && showKey ? `<div class="cs-key"><span>Sync key</span><code>${pretty(k)}</code></div>` : ''}
         <div class="cs-btns">
-          ${active ? '<button type="button" data-cs="now">Back up now</button><button type="button" data-cs="copy">Copy key</button>' : ''}
+          ${active ? `<button type="button" data-cs="now">Back up now</button><button type="button" data-cs="show">${showKey ? 'Hide sync key' : 'Show sync key'}</button>${showKey ? '<button type="button" data-cs="copy">Copy key</button>' : ''}` : ''}
           <button type="button" data-cs="restore">Restore from a key</button>
           <button type="button" data-cs="toggle">${active ? 'Turn off' : 'Turn on'}</button>
         </div>
@@ -119,6 +119,7 @@
         const b = e.target.closest('[data-cs]'); if (!b) return;
         const a = b.dataset.cs;
         if (a === 'now') { say('Backing up…'); await upload(); if (!msg) say('Backed up.'); }
+        if (a === 'show') { showKey = !showKey; render(); }
         if (a === 'copy') { try { await navigator.clipboard.writeText(pretty(getKey())); say('Sync key copied. Paste it somewhere safe.'); } catch { say('Copy failed. Write the key down instead.'); } }
         if (a === 'toggle') { ls.set(OFF, on() ? '1' : '0'); if (on()) schedule(500); render(); }
         if (a === 'restore') { const f = panel.querySelector('.cs-restore'); f.hidden = !f.hidden; if (!f.hidden) f.querySelector('input').focus(); }
