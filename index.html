@@ -88,7 +88,7 @@ html.bgonly .scn .ic-pic{display:none}html.bgonly .scn .ic-back{display:block}
     </a>
     <a class="app" href="coast/">
       <img src="swell/icon-192.webp?v=1" alt="">
-      <div><h2>SD Coast 3D Map</h2>
+      <div><h2>SD3D</h2>
       <p>A 3D map of the San Diego coast from Point Loma to Oceanside with live swell on top. Tilt and turn the seafloor built from USGS 1 m survey data in the dive zone, read depth colors and contour lines, and see marine protected areas. A swell pointer shows where today's swell is coming from and how big it is, with the CDIP buoy reading now and a forecast for the next four days. Tap anywhere for the exact depth and how big the waves are right there, or measure distances.</p></div>
     </a>
     <a class="app" href="cadepth/">
@@ -162,7 +162,7 @@ async function unlock(code){
 }
 /* Private cards that don't need hiding behind encryption (the apps themselves are open by link) */
 const PLAIN=[{href:'depth/',icon:'depth/icon-192.webp?v=1',name:'SD Depth Map',desc:'The original 3D depth map, without swell.'},
-  {href:'swell/',icon:'swell/icon-192.webp?v=1',name:'SD Swell Map',desc:'The swell map on its own, from before SD Coast 3D Map.'}];
+  {href:'swell/',icon:'swell/icon-192.webp?v=1',name:'SD Swell Map',desc:'The swell map on its own, from before SD3D.'}];
 function show(list){
   list=list.concat(PLAIN);
   list.forEach((a,n)=>{

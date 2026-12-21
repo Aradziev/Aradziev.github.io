@@ -1,4 +1,4 @@
-// SD Coast 3D Map: swell on top of the depth map.
+// SD3D: swell on top of the depth map.
 //   * Swell components: measured now at a CDIP buoy (its spectrum split into separate swells), and forecast from the
 //     CDIP MOP model at the same spot (swell and wind swell), stepping through the next ~4 days.
 //   * Wave height layer: CDIP MOP nearshore model, 100 m grid, already includes island shadowing and shoaling.

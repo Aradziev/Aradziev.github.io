@@ -1,6 +1,6 @@
 {
-  "name": "SD Coast 3D Map",
-  "short_name": "SD Coast 3D",
+  "name": "SD3D",
+  "short_name": "SD3D",
   "description": "3D San Diego coast map: seafloor depth, contours, MPAs and live swell.",
   "start_url": "./",
   "scope": "./",
