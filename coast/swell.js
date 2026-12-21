@@ -121,6 +121,10 @@ $('swList').addEventListener('click',function(e){var b=e.target.closest('button[
   S.only=i;render();shelterKey={};updateShelter();pushDeck();showFocus();drawPointer();});
 function shown(i){return S.wi||S.only<0||S.only===i;}
 $('swT').addEventListener('input',function(){select(+this.value);});
+// phones: the time slider moves out of the collapsible part, so it stays visible with the box collapsed; desktop: back inside
+function placeTimeRow(){var r=$('tRow'),sb=$('swell').querySelector('.sb');if(isPhone()){if(r.parentNode!==$('swell'))$('swell').appendChild(r);}
+  else if(r.parentNode!==sb)sb.insertBefore(r,$('swList').nextSibling);}
+setTimeout(placeTimeRow,0);window.addEventListener('resize',placeTimeRow);
 $('swT').addEventListener('change',function(){this.blur();});
 function press(id,on){$(id).setAttribute('aria-pressed',on);}
 $('lyCrest').onclick=function(){S.lay.crest=!S.lay.crest;press('lyCrest',S.lay.crest);$('sevKey').hidden=!S.lay.crest;drawPointer();};
@@ -176,10 +180,18 @@ function lon2x(l){return (l+180)/360;}
 var ptrPos=null;try{ptrPos=JSON.parse(localStorage.getItem('swellPtr')||'null');}catch(e){}
 function isPhone(){return matchMedia('(max-width:640px), (pointer:coarse) and (max-height:500px)').matches;}
 function pointerSpot(){var el=map.getContainer(),W=el.clientWidth,H=el.clientHeight,x=W/2,y=H/2;
+  if(isPhone()){
+    // phones: the needle sits out toward the open ocean (west of the shore), at the edge of the free part of the screen,
+    // so it stays out of the middle of the view while you pan; it turns with the camera to stay on the ocean side
+    var c=map.getCenter(),p0=map.project(c),p1=map.project([c.lng-0.01,c.lat]),dx=p1.x-p0.x,dy=p1.y-p0.y,L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
+    var sw=$('swell').getBoundingClientRect(),top=(sw.height?sw.bottom:60)+40,bot=H-170,lft=40,rgt=W-90,cx=W/2,cy=Math.max(top,Math.min(bot,H/2)),t=1e9;
+    if(dx>1e-3)t=Math.min(t,(rgt-cx)/dx);if(dx<-1e-3)t=Math.min(t,(lft-cx)/dx);if(dy>1e-3)t=Math.min(t,(bot-cy)/dy);if(dy<-1e-3)t=Math.min(t,(top-cy)/dy);
+    x=cx+dx*Math.max(0,t);y=cy+dy*Math.max(0,t);
+    return {x:x,y:y,ll:map.transform.screenPointToLocation(new maplibregl.Point(x,y))};}
   if(!isPhone()){if(ptrPos){x=Math.max(30,Math.min(W-30,ptrPos[0]*W));y=Math.max(30,Math.min(H-30,ptrPos[1]*H));}else y=H/2-Math.round(H*0.22);}
   var ll=(x===W/2&&y===H/2)?map.getCenter():map.transform.screenPointToLocation(new maplibregl.Point(x,y));
   return {x:x,y:y,ll:ll};}
-function fineCenter(){var z=map.getZoom(),c=pointerSpot().ll;if(z<12)return null;
+function fineCenter(){var z=map.getZoom(),c=isPhone()?map.getCenter():pointerSpot().ll;if(z<12)return null;
   if(c.lng<DATA.w-0.03||c.lng>DATA.e||c.lat<DATA.s||c.lat>DATA.n)return null;
   var step=0.015;return [Math.round(c.lng/step)*step,Math.round(c.lat/step)*step];}
 var queue=[],busy=false;
@@ -287,7 +299,7 @@ function drawPointer(){if(!S.lay.crest){ptr.hidden=true;return;}ptr.hidden=false
   // desktop: the pointer sits ~22% of the screen height above centre so the middle of the view stays clear (phones: centre)
   var P=pointerSpot(),W2=P.x,H2=P.y,off=0;ptr.style.left=P.x+'px';ptr.style.top=P.y+'px';
   var c=P.ll,rows=[],list=[],body='',labels=[];
-  var zone=zoneAt(c.lng,c.lat);
+  var zc=isPhone()?map.getCenter():c,zone=zoneAt(zc.lng,zc.lat);
   for(var i=0;i<(want.n||0);i++){var h=have[i],w=want[i];if(!zone||!h||!w||h.dir!==w.dir||h.tp!==w.tp)continue;var s0=zoneSample(h,zone);if(s0)list.push([i,h,w,s0]);}
   function f1(v){return v.toFixed(1);}
   // each swell: one slim tapered needle from the dot toward where that swell is heading at this spot,
