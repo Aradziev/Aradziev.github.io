@@ -213,6 +213,7 @@
   <button id="tg3d" aria-pressed="true" title="3D view" aria-label="3D view"><span class="sw"></span><svg class="lyr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg><span class="txt">3D view</span></button>
   <button id="btnRelief" type="button" title="Relief (height exaggeration)" aria-label="Relief"><span id="reliefTxt">3×</span></button>
   <div class="relief" id="reliefRow"><span>Relief</span><input id="exag" type="range" min="1" max="8" step="0.5" value="3"><b id="exv">3×</b></div>
+  <button id="tgDepth" aria-pressed="true" title="Depth colors" aria-label="Depth colors"><span class="sw"></span><svg class="lyr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg><span class="txt">Depth colors</span></button>
   <button id="tgCon" aria-pressed="true" title="Contour lines: Subtle / Bold / Off" aria-label="Contour lines"><span class="sw"></span><svg class="lyr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7c3-3 6 3 9 0s6 3 9 0"/><path d="M3 12c3-3 6 3 9 0s6 3 9 0"/><path d="M3 17c3-3 6 3 9 0s6 3 9 0"/></svg><span class="txt">Lines: <b id="lnMode">Subtle</b></span><span class="lnum" id="lnNum" aria-hidden="true">1</span></button>
 </div>
 
@@ -372,12 +373,10 @@ var map=new maplibregl.Map({
   style:{version:8,
     glyphs:'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
     sources:{
-      sat:{type:'raster',tileSize:256,minzoom:9,maxzoom:18,bounds:[BOUNDS.w,BOUNDS.s,BOUNDS.e,BOUNDS.n],
-        attribution:'Aerial photos: USDA NAIP 2022 via USGS The National Map',
-        tiles:['https://pub-7c9ac260e7bb45b48e326a0ea27b81f1.r2.dev/naip/{z}/{x}/{y}.webp']},
-      omt:{type:'vector',url:'https://tiles.openfreemap.org/planet',
-        attribution:'<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>'},
-      dem:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:17,attribution:'Topobathy: USGS CoNED · Land beyond: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">AWS Terrain Tiles</a> · MPAs: CDFW'},
+      sat:{type:'raster',tileSize:256,maxzoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics',
+        tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']},
+      omt:{type:'vector',url:'https://tiles.openfreemap.org/planet'},
+      dem:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:17,attribution:'Topobathy: USGS CoNED · Land beyond: AWS Terrain Tiles'},
       shade:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:17},
       col:{type:'raster',tiles:['divecol://{z}/{x}/{y}'],tileSize:512,minzoom:9,maxzoom:16,bounds:[BOUNDS.w,BOUNDS.s,BOUNDS.e,BOUNDS.n]},
       live:{type:'vector',minzoom:9,maxzoom:18,bounds:[BOUNDS.w,BOUNDS.s,BOUNDS.e,BOUNDS.n],
@@ -389,7 +388,6 @@ var map=new maplibregl.Map({
     layers:[
       {id:'bg',type:'background',paint:{'background-color':'#1b2f3b'}},
       {id:'sat',type:'raster',source:'sat'},
-      {id:'water',type:'fill',source:'omt','source-layer':'water',paint:{'fill-color':'#1b2f3b','fill-antialias':true}},
       {id:'roads',type:'line',source:'omt','source-layer':'transportation',minzoom:11,
         filter:['match',['get','class'],['motorway','trunk','primary','secondary','tertiary','minor'],true,false],
         layout:{'line-join':'round','line-cap':'round'},
@@ -488,7 +486,7 @@ document.getElementById('legend').innerHTML=BANDS.filter(function(b){return b[0]
 
 // ---- tools
 var exEl=document.getElementById('exag'),exv=document.getElementById('exv'),tg3d=document.getElementById('tg3d'),
-    tgC=document.getElementById('tgCon'),on3d=true,lite=false;
+    tgD=document.getElementById('tgDepth'),tgC=document.getElementById('tgCon'),on3d=true,lite=false;
 function press(b,on){b.setAttribute('aria-pressed',on);}
 exEl.oninput=function(){exv.textContent=exEl.value+'×';document.getElementById('reliefTxt').textContent=exEl.value+'×';if(on3d)map.setTerrain({source:'dem',exaggeration:+exEl.value});soon3d();};
 exEl.addEventListener('change',function(){this.blur();});
@@ -496,7 +494,9 @@ tg3d.onclick=function(){on3d=!on3d;press(tg3d,on3d);document.getElementById('rel
   if(on3d){map.setTerrain({source:'dem',exaggeration:+exEl.value});seaLevelCam();map.easeTo({pitch:55,duration:800});}
   else{map.easeTo({pitch:0,bearing:0,duration:800});setTimeout(function(){map.setTerrain(null);},820);}
   setTimeout(rebuild3d,850);};
-
+tgD.onclick=function(){var on=tgD.getAttribute('aria-pressed')!=='true';press(tgD,on);lite=!on;
+  map.setLayoutProperty('col','visibility',on?'visible':'none');document.getElementById('legend').classList.toggle('off',!on);
+  applyLines();};
 // ---- Contour line style. Colour is the band's own colour, a shade darker in the shallows and a shade lighter in deep
 // water, so lines read as edges between depth zones rather than ink on top. Three tiers: every 10 ft (labelled),
 // every 5 ft (faint), 2 ft / 1 ft (very faint, close-up only). "Lines" cycles Subtle -> Bold -> Off.
