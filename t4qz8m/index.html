@@ -55,10 +55,10 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .stats{display:grid;gap:4px;color:var(--soft);font-size:15px}
 .stats strong{color:var(--ink);font-weight:600}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:32px}
-.week button{padding:10px 0 12px;display:grid;justify-items:center;gap:4px;color:var(--dusk);min-height:44px}
-.week button:hover{background:var(--panel)}
+.week button{padding:10px 0 12px;display:grid;justify-items:center;gap:4px;color:var(--dusk);min-height:44px;background:rgba(14,24,48,.26);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.week button:hover{background:rgba(14,24,48,.38)}
 .week .n{font:500 18px "Inter Tight",sans-serif;color:var(--soft)}
-.week .on{background:var(--panel)}
+.week .on,.week .on:hover{background:var(--panel)}
 .week .on .n{color:var(--ink)}
 .week .td .n{color:var(--rose)}
 .week .n{position:relative}
