@@ -121,10 +121,6 @@ $('swList').addEventListener('click',function(e){var b=e.target.closest('button[
   S.only=i;render();shelterKey={};updateShelter();pushDeck();showFocus();drawPointer();});
 function shown(i){return S.wi||S.only<0||S.only===i;}
 $('swT').addEventListener('input',function(){select(+this.value);});
-// phones: the time slider moves out of the collapsible part, so it stays visible with the box collapsed; desktop: back inside
-function placeTimeRow(){var r=$('tRow'),sb=$('swell').querySelector('.sb');if(isPhone()){if(r.parentNode!==$('swell'))$('swell').appendChild(r);}
-  else if(r.parentNode!==sb)sb.insertBefore(r,$('swList').nextSibling);}
-setTimeout(placeTimeRow,0);window.addEventListener('resize',placeTimeRow);
 $('swT').addEventListener('change',function(){this.blur();});
 function press(id,on){$(id).setAttribute('aria-pressed',on);}
 $('lyCrest').onclick=function(){S.lay.crest=!S.lay.crest;press('lyCrest',S.lay.crest);$('sevKey').hidden=!S.lay.crest;drawPointer();};
