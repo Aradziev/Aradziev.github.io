@@ -166,11 +166,14 @@ function loadFrame(){var t=S.times[S.sel];if(!t)return;var k=S.sel;
 function showHs(){if(map.getLayer('mophs'))map.setLayoutProperty('mophs','visibility',S.lay.hs&&!S.wi?'visible':'none');}
 
 // ---------- swell lines + focus (worker)
-var W=new Worker('wave-worker.js?v=11'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
+var W=new Worker('wave-worker.js?v=12'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
 var ready=IDX.then(function(s){W.postMessage({type:'init',base:new URL(TB+'t/',location.href).href,index:Object.keys(s)});});   // solves wait for this
 var DATA={w:-117.46,e:-117.17,s:32.62,n:33.28};
 function lon2x(l){return (l+180)/360;}
-function fineCenter(){var z=map.getZoom(),c=map.getCenter();if(z<12)return null;
+// where the pointer reads: screen centre on phones; on desktop ~22% of the height above centre, found at sea level
+function pointerSpot(){var el=map.getContainer(),w2=el.clientWidth/2,h2=el.clientHeight/2,off=matchMedia('(max-width:640px)').matches?0:Math.round(h2*0.44);
+  return {w2:w2,h2:h2,off:off,ll:off?map.transform.screenPointToLocation(new maplibregl.Point(w2,h2-off)):map.getCenter()};}
+function fineCenter(){var z=map.getZoom(),c=pointerSpot().ll;if(z<12)return null;
   if(c.lng<DATA.w-0.03||c.lng>DATA.e||c.lat<DATA.s||c.lat>DATA.n)return null;
   var step=0.015;return [Math.round(c.lng/step)*step,Math.round(c.lat/step)*step];}
 var queue=[],busy=false;
@@ -245,14 +248,16 @@ function screenAngle(lng,lat,b){var p0=map.project([lng,lat]),r=b*Math.PI/180,
 var ptrRaf=0;function schedulePointer(){if(!ptrRaf)ptrRaf=requestAnimationFrame(function(){ptrRaf=0;drawPointer();});}
 map.on('move',schedulePointer);
 function drawPointer(){if(!S.lay.crest){ptr.hidden=true;return;}ptr.hidden=false;
-  var c=map.getCenter(),rows=[],list=[],body='',labels=[];
+  // desktop: the pointer sits ~22% of the screen height above centre so the middle of the view stays clear (phones: centre)
+  var P=pointerSpot(),W2=P.w2,H2=P.h2,off=P.off;ptr.style.top='calc(50% - '+off+'px)';
+  var c=P.ll,rows=[],list=[],body='',labels=[];
   for(var i=0;i<(want.n||0);i++){var h=have[i],w=want[i];if(!h||!w||h.dir!==w.dir||h.tp!==w.tp)continue;var s0=sampleNear(h,c.lng,c.lat);if(s0)list.push([i,h,w,s0]);}
   function f1(v){return v.toFixed(1);}
   // each swell: one slim tapered needle from the dot toward where that swell is heading at this spot,
   // coloured by severity (biggest waves to expect here), with its label just past the tip
   // each needle is a shape lying on the ground: built in metres around the centre spot and run through the map's own 3D
   // projection, so tilting the camera foreshortens it like the seafloor (flatter view = thinner, shorter needle)
-  var cw=map.getContainer().clientWidth/2,chh=map.getContainer().clientHeight/2,mpp=40075016.686*Math.cos(c.lat*Math.PI/180)/(512*Math.pow(2,map.getZoom())),
+  var cw=W2,chh=H2-off,mpp=40075016.686*Math.cos(c.lat*Math.PI/180)/(512*Math.pow(2,map.getZoom())),
       kx=1/(111320*Math.cos(c.lat*Math.PI/180)),ky=1/111320;
   // projected at sea level (not on the seafloor), so the needle keeps its shape over canyons and reefs
   function proj(e,n){var q=map.transform.locationToScreenPoint(new maplibregl.LngLat(c.lng+e*kx,c.lat+n*ky));return [q.x-cw,q.y-chh];}
@@ -273,10 +278,10 @@ function drawPointer(){if(!S.lay.crest){ptr.hidden=true;return;}ptr.hidden=false
   body+='<path d="M'+pp.map(function(p){return f1(p[0])+' '+f1(p[1]);}).join('L')+'Z" fill="#fff"'+(list.length?'':' stroke="rgba(0,0,0,.65)" stroke-width="2"')+'/>';
   ptr.querySelector('svg').innerHTML=body;
   // all the numbers live in the swell box: the swells at the map centre (or offshore when the centre has none)
-  if(rows.length){ptr.dataset.k='';swellRows(rows,'At map center');return;}
+  if(rows.length){ptr.dataset.k='';swellRows(rows,'At the pointer');return;}
   var t0=S.times[S.sel];if(!t0)return;var off=comps().map(function(c){return {col:sevColor(c.hs*FT*MAXF),hs:c.hs*FT,mx:c.hs*FT*MAXF,tp:c.tp,dir:c.dir};});
   var k=c.lng.toFixed(4)+c.lat.toFixed(4);ptr.dataset.k=k;
-  elevAt(c.lng,c.lat).then(function(h){if(ptr.dataset.k!==k)return;swellRows(off,(h===null||h>0?'Offshore · move the center over water':'Offshore · almost none reaches the center'));});}
+  elevAt(c.lng,c.lat).then(function(h){if(ptr.dataset.k!==k)return;swellRows(off,(h===null||h>0?'Offshore · move the pointer over water':'Offshore · almost none reaches the pointer'));});}
 window.swellDeckLayers=function(){schedulePointer();return [];};
 
 // ---------- tap: add the waves at that spot to the depth readout
