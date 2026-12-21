@@ -255,7 +255,7 @@
       <div class="tl"><span>Period</span><input id="wiTp" type="range" min="6" max="22" step="1" value="14" aria-label="Swell period"><span class="tv" id="wiTpV"></span></div>
     </div>
     <div class="key" id="hsKey" hidden><span>Waves</span><span class="bar" id="hsBar"></span><span id="hsMax"></span></div>
-    <div class="sk" id="sevKey"><div><b>Pointer</b> (center of screen): the curved lines show the side each swell comes in from at that spot. Color = biggest waves to expect there.</div>
+    <div class="sk" id="sevKey"><div><b>Pointer</b> (center of screen): each needle points where a swell is heading at that spot. Color = biggest waves to expect there.</div>
       <div class="sev"><span>0</span><span class="bar"></span><span>10+ ft</span></div></div>
     <div class="sk" id="fcKey" hidden>
       <div><i style="background:rgba(255,95,40,.9)"></i><b>Orange/red</b> = bigger waves. The reef, point or canyon edge bends the swell in and stacks it up here.</div>
@@ -806,6 +806,6 @@ document.addEventListener('keydown',function(e){if(!measuring)return;
 document.addEventListener('keyup',function(e){if(e.key==='Shift'){mShift=false;if(measuring&&mPts.length>=2){setLine('mghost',[]);drawMeasure();}}});
 window.addEventListener('blur',function(){mShift=false;});
 </script>
-<script src="swell.js?v=7"></script>
+<script src="swell.js?v=8"></script>
 </body>
 </html>
