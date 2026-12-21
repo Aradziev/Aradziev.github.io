@@ -496,7 +496,8 @@ function drawAxis(lo,hi,pxh,X){
 function nowPill(isToday,nowM,lo,hi,X){
   if(!isToday||nowM<lo||nowM>hi)return;const tk=$('ticks'),x=X(nowM),d=new Date();
   const p=document.createElement('span');p.className='nowp';p.textContent=`${d.getHours()%12||12}:${pad(d.getMinutes())}`;p.style.left=x+'px';tk.append(p);
-  for(const sp of tk.querySelectorAll('span:not(.nowp)'))if(Math.abs(parseFloat(sp.style.left)-x)<34)sp.classList.add('hid');
+  const pw=p.offsetWidth||44;
+  for(const sp of tk.querySelectorAll('span:not(.nowp)')){const lw=sp.offsetWidth||14;if(Math.abs(parseFloat(sp.style.left)-x)<(pw+lw)/2+4)sp.classList.add('hid')}
 }
 function finishDay(plan,ln,isToday,nowM,X,W,pxh,lo){
   const key=view+'|'+lo+'|'+W;if(ln.dataset.k!==key){ln.dataset.k=key;ln.scrollLeft=isToday?Math.max(0,X(nowM)-pxh):Math.max(0,plan[0]?X(plan[0].a)-pxh/2:0)}
@@ -544,7 +545,8 @@ function renderDay(day){
       const nameW=(renderDay.cv2||(renderDay.cv2=document.createElement('canvas').getContext('2d')));nameW.font='600 12.5px Inter, sans-serif';
       const need=nameW.measureText(barTitle(x.t)).width+20,room=X(next)-X(x.a)-8;
       if(need>w&&room>w){b.classList.add('spill');b.style.setProperty('--room',Math.max(0,room-16)+'px');b.classList.remove('narrow')}
-      {const t1=document.createElement('b'),t2=document.createElement('small');t1.textContent=barTitle(x.t);t2.textContent=slotText(x.t.slot);b.append(t1);if(x.nl===1)b.append(t2)}
+      {const t1=document.createElement('b'),t2=document.createElement('small');t1.textContent=barTitle(x.t);t2.textContent=slotText(x.t.slot);b.append(t1);
+        nameW.font='11.5px Inter, sans-serif';if(x.nl===1&&nameW.measureText(slotText(x.t.slot)).width+20<=w)b.append(t2)}
       tr.append(b);
     });
     if(isToday&&nowM>=lo&&nowM<=hi){const nw=document.createElement('div');nw.className='now';nw.style.left=X(nowM)+'px';tr.append(nw)}
