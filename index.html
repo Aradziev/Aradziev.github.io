@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>aradziev · AI creations</title>
-<meta name="description" content="Small apps I built with AI: a San Diego dive forecast, a tide chart, a bench press log, a spearfishing field guide, a breath-hold table timer, coast depth charts, a swell map, a tip calculator and a crockpot chicken marinara recipe.">
+<meta name="description" content="Small apps I built with AI: a San Diego dive forecast, a tide chart, a bench press log, a spearfishing field guide, a breath-hold table timer, 3D San Diego and California coast maps, a tip calculator and a crockpot chicken marinara recipe.">
 <meta name="theme-color" content="#0b1f2e">
 <link rel="icon" href="icon-192.webp" type="image/webp" sizes="192x192">
 <link rel="apple-touch-icon" href="icon-180.png?v=3">
@@ -86,15 +86,10 @@ html.bgonly .scn .ic-pic{display:none}html.bgonly .scn .ic-back{display:block}
       <div><h2>Spearfishing Field Guide</h2>
       <p>The fish you can legally spear from San Diego beaches, from shallow reef out to the kelp: photos, current CDFW size and bag limits, where each one lives and how it eats. Works offline at the beach.</p></div>
     </a>
-    <a class="app" href="depth/">
-      <img src="depth/icon-192.webp?v=1" alt="">
-      <div><h2>SD Depth Map</h2>
-      <p>A 3D depth map of the San Diego coast from Point Loma to Oceanside, built from USGS 1 m survey data in the dive zone. Tilt and turn the seafloor, read depth contours and colors that step every 5 ft in the shallows, tap anywhere for the exact depth, measure distances and see marine protected areas.</p></div>
-    </a>
-    <a class="app" href="swell/">
+    <a class="app" href="coast/">
       <img src="swell/icon-192.webp?v=1" alt="">
-      <div><h2>SD Swell Map</h2>
-      <p>SD Depth Map with live swell on top. Swells measured at the CDIP buoy right now and forecast for the next four days, CDIP's nearshore wave heights along the coast, and animated swell lines that bend over the real seafloor, showing where reefs and canyons focus the waves and which spots stay sheltered. A what-if mode lets you try any swell direction and period.</p></div>
+      <div><h2>SD Coast 3D Map</h2>
+      <p>A 3D map of the San Diego coast from Point Loma to Oceanside with live swell on top. Tilt and turn the seafloor built from USGS 1 m survey data in the dive zone, read depth colors and contour lines, and see marine protected areas. A swell pointer shows where today's swell is coming from and how big it is, with the CDIP buoy reading now and a forecast for the next four days. Tap anywhere for the exact depth and how big the waves are right there, or measure distances.</p></div>
     </a>
     <a class="app" href="cadepth/">
       <img src="cadepth/icon-192.webp?v=1" alt="">
@@ -165,7 +160,11 @@ async function unlock(code){
   if(!out.length)throw new Error('no match');
   return out;
 }
+/* Private cards that don't need hiding behind encryption (the apps themselves are open by link) */
+const PLAIN=[{href:'depth/',icon:'depth/icon-192.webp?v=1',name:'SD Depth Map',desc:'The original 3D depth map, without swell.'},
+  {href:'swell/',icon:'swell/icon-192.webp?v=1',name:'SD Swell Map',desc:'The swell map on its own, from before SD Coast 3D Map.'}];
 function show(list){
+  list=list.concat(PLAIN);
   list.forEach((a,n)=>{
     if(document.getElementById('pApp'+n))return;
     const el=document.createElement('a');el.className='app';el.id='pApp'+n;el.href=a.href;
