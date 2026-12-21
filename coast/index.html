@@ -277,11 +277,15 @@
   <h1>SD3D</h1>
 </div>
 <div id="legend" class="panel" hidden></div>
-<button id="northc" type="button" title="Compass · click to face north" aria-label="Compass: face north"><svg viewBox="-20 -20 40 40" aria-hidden="true"><g class="rose">
-  <path d="M0-9 L3.6 0 L0 1.8 L-3.6 0Z" fill="#e5484d"/><path d="M0 12 L3.6 0 L0-1.8 L-3.6 0Z" fill="#eef4f7"/>
-  <circle r="1.6" fill="#1b2a33"/></g>
-  <g class="nl"><circle r="6" fill="#e5484d" stroke="rgba(0,0,0,.35)" stroke-width=".8"/>
-  <text x="0" y="0.4" text-anchor="middle" dominant-baseline="central" font-size="8.5" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">N</text></g></svg></button>
+<button id="northc" type="button" title="Compass · click to face north" aria-label="Compass: face north"><svg viewBox="-20 -20 40 40" aria-hidden="true">
+  <circle r="18.2" fill="none" stroke="#2bb3c4" stroke-opacity=".7" stroke-width=".7"/><g class="rose">
+  <path d="M0-15 L2.3-2.3 L0 0Z" fill="#e5484d"/><path d="M0-15 L-2.3-2.3 L0 0Z" fill="#a8282d"/>
+  <path d="M15 0 L2.3 2.3 L0 0Z" fill="#8fa3ad"/><path d="M15 0 L2.3-2.3 L0 0Z" fill="#dfe8ec"/>
+  <path d="M0 15 L-2.3 2.3 L0 0Z" fill="#8fa3ad"/><path d="M0 15 L2.3 2.3 L0 0Z" fill="#dfe8ec"/>
+  <path d="M-15 0 L-2.3-2.3 L0 0Z" fill="#8fa3ad"/><path d="M-15 0 L-2.3 2.3 L0 0Z" fill="#dfe8ec"/>
+  <g fill="#2bb3c4" fill-opacity=".85"><path d="M7.4-7.4 L1.1 0 L0 0 L0-1.1Z"/><path d="M7.4 7.4 L0 1.1 L0 0 L1.1 0Z"/><path d="M-7.4 7.4 L-1.1 0 L0 0 L0 1.1Z"/><path d="M-7.4-7.4 L0-1.1 L0 0 L-1.1 0Z"/></g>
+  <circle r="1.4" fill="#5fe0ee"/>
+  <text x="0" y="-15.9" text-anchor="middle" font-size="6.8" font-weight="700" fill="#ff6b70" font-family="Georgia,'Times New Roman',serif">N</text></g></svg></button>
 <div id="swell" class="panel">
   <button class="sh" id="swHead" type="button" aria-expanded="true"><b>Swell</b><span class="sum" id="swSum">loading…</span><span class="car">▾</span></button>
   <div class="sb">
@@ -533,11 +537,11 @@ var map=new maplibregl.Map({
     terrain:{source:'dem',exaggeration:3}
   }
 });
-// compass: the rose turns with the map (and flattens a little as you tilt), the N sits at the needle's tip
-(function(){var b=document.getElementById('northc'),rose=b.querySelector('.rose'),nl=b.querySelector('.nl');
+// compass: a chart-style rose that turns with the map (and flattens a little as you tilt)
+(function(){var b=document.getElementById('northc'),rose=b.querySelector('.rose');
   function upd(){var a=-map.getBearing(),r=a*Math.PI/180,t=Math.cos(Math.min(70,map.getPitch())*Math.PI/180);
     rose.setAttribute('transform','scale(1,'+(0.55+0.45*t).toFixed(3)+') rotate('+a.toFixed(1)+')');
-    nl.setAttribute('transform','translate('+(Math.sin(r)*13.5).toFixed(1)+','+(-Math.cos(r)*13.5*(0.55+0.45*t)).toFixed(1)+')');}
+    }
   map.on('rotate',upd);map.on('pitch',upd);upd();
   b.onclick=function(){map.easeTo({bearing:0,duration:600});};})();
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true,showZoom:true}),'bottom-right');
