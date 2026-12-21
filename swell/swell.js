@@ -55,7 +55,7 @@ function partition(f,bw,E,dir){var n=f.length,S=new Float32Array(n),use=[];
   return out.filter(function(c){return c.hs>=0.1;}).sort(function(a,b){return b.hs-a.hs;}).slice(0,3);}
 
 // ---------- data
-var S={times:[],sel:0,comps:{},frames:{},now:null,err:null,wi:false,wiDir:270,wiTp:14,lay:{crest:true,hs:false,focus:false},only:0};   // only: which swell is shown on the map (-1 = all)
+var S={times:[],sel:0,comps:{},frames:{},now:null,err:null,wi:false,wiDir:270,wiTp:14,lay:{crest:true,hs:false,focus:false},only:-1};   // only: which swell is shown on the map (-1 = all)
 function loadBuoy(k){var b=BUOYS[k];if(!b)return Promise.reject(new Error('no buoy'));var u=CDIP+'realtime/'+b.id+'p1_rt.nc';
   return fetch(u+'.dds').then(function(r){return r.text();}).then(function(t){var n=+(t.match(/waveTime\[waveTime = (\d+)\]/)||[])[1];if(!n)throw new Error('no data');var i=n-1;
     return dods(q(u+'.dods?waveTime['+i+'],waveFrequency,waveBandwidth,waveEnergyDensity.waveEnergyDensity['+i+'][0:1:63],waveMeanDirection.waveMeanDirection['+i+'][0:1:63]'));})
@@ -105,14 +105,11 @@ function turnCompass(){var g=$('cg');if(g)g.setAttribute('transform','rotate('+(
 map.on('rotate',turnCompass);
 function comps(){var t=S.times[S.sel];return S.wi?[{hs:1,tp:S.wiTp,dir:S.wiDir,kind:'what-if'}]:t?t.comps:[];}
 function render(){var t=S.times[S.sel],cs=comps();drawCompass(cs);
-  $('swList').innerHTML=S.wi?'<div class="r"><i style="background:#fff"></i><div><b>From '+dirName(S.wiDir)+'</b> <span>'+S.wiDir+'° · '+S.wiTp+' s</span></div></div><div class="none">Pick a direction and period to see where it focuses and which spots stay sheltered.</div>'
-    :cs.length?cs.map(function(c,i){var on=S.only===i||S.only<0;return '<button type="button" class="r'+(S.only===i?' sel':'')+(on?'':' dim')+'" data-i="'+i+'" title="Show only this swell on the map"><i style="background:rgb('+COLORS[i].join(',')+')"></i><div><b>'+ft(c.hs)+' ft</b> <span>'+c.kind+'</span><br><span>'+Math.round(c.tp)+' s · from '+dirName(c.dir)+' '+Math.round(c.dir)+'°</span></div></button>';}).join('')
-      +(cs.length>1?'<button type="button" class="r all'+(S.only<0?' sel':'')+'" data-i="-1"><span>'+(S.only<0?'Showing all swells together':'Tap a swell to show it alone · <u>show all</u>')+'</span></button>':'')
+  // one tidy row per swell: severity dot (offshore max wave), height, period, direction
+  $('swList').innerHTML=cs.length?cs.map(function(c){return '<div class="sr"><i style="background:'+sevColor(c.hs*FT*MAXF)+'"></i><b>'+ft(c.hs)+' ft</b><span>'+Math.round(c.tp)+' s</span><span>'+dirName(c.dir)+' '+Math.round(c.dir)+'°</span></div>';}).join('')
     :'<div class="none">'+(S.err||(S.times.length?'Flat: no swell to speak of.':'Loading swell…'))+'</div>';
   var top=cs[0];$('swSum').innerHTML=S.wi?'What-if: '+dirName(S.wiDir)+' · '+S.wiTp+' s':top?ft(top.hs)+' ft · '+Math.round(top.tp)+' s · '+dirName(top.dir)+(cs.length>1?' +'+(cs.length-1):''):S.err?'no data':'loading…';
-  $('swSrc').innerHTML=S.wi?'Arrows and shelter colors for this swell over the real seafloor. Tap a spot to see how much of it gets there.'
-    :!t?'':t.now?'Measured '+when(t.t)+' at the '+t.src+(t.src.indexOf('buoy')>0?' (<a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a>)':'')+'. Map: CDIP MOP nearshore model.'
-    :'Forecast for '+when(t.t,true)+', CDIP MOP model (Scripps).';
+  $('swSrc').innerHTML=!t?'':(t.now?t.src+' · '+when(t.t):'CDIP forecast')+' · <a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a>';
   $('swTv').textContent=!t||t.now?'Now':when(t.t,true);
   $('wiDirV').textContent=dirName(S.wiDir)+' '+S.wiDir+'°';$('wiTpV').textContent=S.wiTp+' s';
   $('hsKey').hidden=!(S.lay.hs&&!S.wi);$('lyHs').disabled=S.wi;$('fcKey').hidden=!S.lay.focus;}

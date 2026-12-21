@@ -211,6 +211,20 @@
   #ptr .pi span{color:rgba(255,255,255,.82)}
   #swell .sev{display:flex;align-items:center;gap:6px;font-size:10px}
   #swell .sev .bar{flex:1;height:7px;border-radius:4px;background:linear-gradient(90deg,rgb(46,204,96),rgb(150,215,60) 30%,rgb(245,205,45) 50%,rgb(250,135,40) 70%,rgb(232,48,48))}
+  #swell{width:236px}
+  #swList{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+  #swList .sr{display:grid;grid-template-columns:10px 52px 34px 1fr;align-items:center;gap:6px;font-variant-numeric:tabular-nums;font-size:13px}
+  #swList .sr i{width:9px;height:9px;border-radius:50%}
+  #swList .sr b{font-weight:650}
+  #swList .sr span{color:var(--ink-soft)}
+  #swList .none{color:var(--ink-soft);font-size:12px}
+  #swell .ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+  #swell .ft .sev{display:flex;flex-direction:column;align-items:stretch;gap:3px;font-size:10px;color:var(--ink-soft);flex:1}
+  #swell:not(.closed) .sh .sum{visibility:hidden}
+  #swell .ft .sev .bar{display:block;flex:none;width:100%;height:5px;border-radius:3px;background:linear-gradient(90deg,rgb(46,204,96),rgb(150,215,60) 30%,rgb(245,205,45) 50%,rgb(250,135,40) 70%,rgb(232,48,48))}
+  #swell .ft button{font:inherit;font-size:11px;color:var(--ink);background:rgba(125,145,160,.12);border:1px solid var(--panel-brd);border-radius:999px;padding:4px 9px;cursor:pointer;white-space:nowrap}
+  #swell .ft button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  #swell .src{font-size:10px;margin-top:6px}
   #readout .wv{color:var(--ink);font-weight:500;white-space:normal!important;max-width:min(380px,calc(100vw - 48px));line-height:1.35}
   #swell .sk{margin-top:8px;font-size:11px;line-height:1.35;color:var(--ink-soft);display:flex;flex-direction:column;gap:4px}
   #swell .sk i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
@@ -241,27 +255,13 @@
 <div id="swell" class="panel">
   <button class="sh" id="swHead" type="button" aria-expanded="true"><b>Swell</b><span class="sum" id="swSum">loading…</span><span class="car">▾</span></button>
   <div class="sb">
-    <div class="top"><svg id="compass" viewBox="-50 -50 100 100" aria-hidden="true"></svg><div id="swList"></div></div>
-    <div class="src" id="swSrc"></div>
+    <div id="swList"></div>
     <div class="tl" id="tRow"><input id="swT" type="range" min="0" max="0" step="1" value="0" aria-label="Forecast time"><span class="tv" id="swTv">Now</span></div>
-    <div class="lyrs">
-      <button id="lyCrest" type="button" aria-pressed="true" title="Pointer in the middle of the screen: each swell's direction and size right there">Pointer</button>
-      <button id="lyHs" type="button" aria-pressed="false" title="Wave height from the CDIP nearshore model">Wave height</button>
-      <button id="lyFocus" type="button" aria-pressed="false" hidden>Shelter</button>
-      <button id="lyWi" type="button" aria-pressed="false" title="Try any swell direction and period">What-if</button>
-    </div>
-    <div class="wi" id="wiRows" hidden>
-      <div class="tl"><span>From</span><input id="wiDir" type="range" min="170" max="320" step="5" value="270" aria-label="Swell direction"><span class="tv" id="wiDirV"></span></div>
-      <div class="tl"><span>Period</span><input id="wiTp" type="range" min="6" max="22" step="1" value="14" aria-label="Swell period"><span class="tv" id="wiTpV"></span></div>
-    </div>
-    <div class="key" id="hsKey" hidden><span>Waves</span><span class="bar" id="hsBar"></span><span id="hsMax"></span></div>
-    <div class="sk" id="sevKey"><div><b>Pointer</b> (center of screen): each needle points where a swell is heading at that spot. Color = biggest waves to expect there.</div>
-      <div class="sev"><span>0</span><span class="bar"></span><span>10+ ft</span></div></div>
-    <div class="sk" id="fcKey" hidden>
-      <div><i style="background:rgba(255,95,40,.9)"></i><b>Orange/red</b> = bigger waves. The reef, point or canyon edge bends the swell in and stacks it up here.</div>
-      <div><i style="background:rgba(55,105,255,.85)"></i><b>Blue</b> = smaller waves. A point, reef or canyon blocks the swell or spreads it out (calmer water).</div>
-      <div class="sm">No color = about the same as offshore. Tap any spot for the numbers.</div>
-    </div>
+    <div class="ft"><span class="sev"><span class="bar"></span><span>max wave 0 → 10+ ft</span></span><button id="lyHs" type="button" aria-pressed="false" title="Wave height from the CDIP nearshore model">Wave height</button></div>
+    <div class="src" id="swSrc"></div>
+    <div hidden><svg id="compass"></svg><button id="lyCrest" aria-pressed="true"></button><button id="lyFocus" aria-pressed="false"></button><button id="lyWi" aria-pressed="false"></button>
+      <div id="wiRows"><input id="wiDir" type="range" min="170" max="320" step="5" value="270"><span id="wiDirV"></span><input id="wiTp" type="range" min="6" max="22" step="1" value="14"><span id="wiTpV"></span></div>
+      <div id="hsKey"><span id="hsBar"></span><span id="hsMax"></span></div><div id="fcKey"></div><div id="sevKey"></div></div>
   </div>
 </div>
 
@@ -652,8 +652,9 @@ function rebuild3d(){
   var z=map.getZoom(),E=+exEl.value,M=0.3048*E,lift=0.3*E,key=c3DataKey(z,E);
   if(key!==c3Key){c3Key=key;var paths=[];meshPrep();
   if(LINE_MODES[lineMode]!=='Off') map.querySourceFeatures('live',{sourceLayer:'contours'}).forEach(function(f){var e=f.properties.ele;if(e>-0.5)return;var d=-e;
-    if(d>130&&d%deepStep(z))return;var maj=tierOf(d),h0=e*M,g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.coordinates;
-    ls.forEach(function(l){paths.push({path:thinPath(l,z).map(function(c){var h=meshElev(c[0],c[1]);return [c[0],c[1],(h===null?h0:h)+lift];}),d:d,maj:maj});});});
+    if(d>130&&d%deepStep(z))return;// h0 = the contour's own depth; a ground height far from it (coarse terrain on a steep canyon wall) would draw a spike
+    var maj=tierOf(d),h0=e*M,g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.coordinates;
+    ls.forEach(function(l){paths.push({path:thinPath(l,z).map(function(c){var h=meshElev(c[0],c[1]);return [c[0],c[1],(h===null||Math.abs(h-h0)>10*E?h0:h)+lift];}),d:d,maj:maj});});});
   c3Paths=paths;c3Mp=null;
   if(mpaData){var mp=[];mpaData.features.forEach(function(f){var nt=!!f.properties.notake,ps=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
       ps.forEach(function(p){mp.push({path:p[0].map(function(c){return [c[0],c[1],0.5*E];}),nt:nt});});});c3Mp=mp;}
@@ -806,6 +807,6 @@ document.addEventListener('keydown',function(e){if(!measuring)return;
 document.addEventListener('keyup',function(e){if(e.key==='Shift'){mShift=false;if(measuring&&mPts.length>=2){setLine('mghost',[]);drawMeasure();}}});
 window.addEventListener('blur',function(){mShift=false;});
 </script>
-<script src="swell.js?v=9"></script>
+<script src="swell.js?v=10"></script>
 </body>
 </html>
