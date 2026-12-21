@@ -200,6 +200,10 @@
   #swell .busy{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-left:4px;animation:pulse 1s infinite;vertical-align:middle}
   @keyframes pulse{50%{opacity:.25}}
   #ptr{position:fixed;left:50%;top:50%;width:220px;height:220px;margin:-110px 0 0 -110px;z-index:5;pointer-events:none}
+  #ptr .grab{position:absolute;left:92px;top:92px;width:36px;height:36px;border-radius:50%;pointer-events:auto;cursor:grab;touch-action:none}
+  #ptr .grab:hover{background:rgba(255,255,255,.12);box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+  #ptr.dragging .grab{cursor:grabbing;background:rgba(255,255,255,.18)}
+  @media (max-width:640px){#ptr .grab{display:none}}
   #ptr svg{width:220px;height:220px;overflow:visible;font-family:var(--body-font)}
   #ptr .pi{position:absolute;left:50%;top:214px;transform:translateX(-50%);white-space:nowrap;display:flex;flex-direction:column;gap:3px;
     background:rgba(8,18,26,.72);color:#fff;font:500 11.5px var(--body-font);padding:6px 10px;border-radius:10px;font-variant-numeric:tabular-nums;
@@ -811,6 +815,6 @@ document.addEventListener('keydown',function(e){if(!measuring)return;
 document.addEventListener('keyup',function(e){if(e.key==='Shift'){mShift=false;if(measuring&&mPts.length>=2){setLine('mghost',[]);drawMeasure();}}});
 window.addEventListener('blur',function(){mShift=false;});
 </script>
-<script src="swell.js?v=13"></script>
+<script src="swell.js?v=14"></script>
 </body>
 </html>

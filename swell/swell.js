@@ -166,13 +166,19 @@ function loadFrame(){var t=S.times[S.sel];if(!t)return;var k=S.sel;
 function showHs(){if(map.getLayer('mophs'))map.setLayoutProperty('mophs','visibility',S.lay.hs&&!S.wi?'visible':'none');}
 
 // ---------- swell lines + focus (worker)
-var W=new Worker('wave-worker.js?v=12'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
+var W=new Worker('wave-worker.js?v=13'),reqId=0,want={},have={};    // per swell slot: wanted scenario / latest result
 var ready=IDX.then(function(s){W.postMessage({type:'init',base:new URL(TB+'t/',location.href).href,index:Object.keys(s)});});   // solves wait for this
 var DATA={w:-117.46,e:-117.17,s:32.62,n:33.28};
 function lon2x(l){return (l+180)/360;}
 // where the pointer reads: screen centre on phones; on desktop ~22% of the height above centre, found at sea level
-function pointerSpot(){var el=map.getContainer(),w2=el.clientWidth/2,h2=el.clientHeight/2,off=matchMedia('(max-width:640px)').matches?0:Math.round(h2*0.44);
-  return {w2:w2,h2:h2,off:off,ll:off?map.transform.screenPointToLocation(new maplibregl.Point(w2,h2-off)):map.getCenter()};}
+// where the pointer reads. Phones: screen centre. Desktop: wherever it was dragged to (kept as a fraction of the window,
+// remembered), by default ~22% of the height above centre; read at sea level under that screen spot
+var ptrPos=null;try{ptrPos=JSON.parse(localStorage.getItem('swellPtr')||'null');}catch(e){}
+function isPhone(){return matchMedia('(max-width:640px)').matches;}
+function pointerSpot(){var el=map.getContainer(),W=el.clientWidth,H=el.clientHeight,x=W/2,y=H/2;
+  if(!isPhone()){if(ptrPos){x=Math.max(30,Math.min(W-30,ptrPos[0]*W));y=Math.max(30,Math.min(H-30,ptrPos[1]*H));}else y=H/2-Math.round(H*0.22);}
+  var ll=(x===W/2&&y===H/2)?map.getCenter():map.transform.screenPointToLocation(new maplibregl.Point(x,y));
+  return {x:x,y:y,ll:ll};}
 function fineCenter(){var z=map.getZoom(),c=pointerSpot().ll;if(z<12)return null;
   if(c.lng<DATA.w-0.03||c.lng>DATA.e||c.lat<DATA.s||c.lat>DATA.n)return null;
   var step=0.015;return [Math.round(c.lng/step)*step,Math.round(c.lat/step)*step];}
@@ -196,8 +202,9 @@ W.onmessage=function(e){var m=e.data,j=W.cur;busy=false;
   pump();setBusy();};
 function setBusy(){var b=$('swSum');if(!b)return;var on=busy||queue.length>0,s=b.querySelector('.busy');
   if(on&&!s){s=document.createElement('span');s.className='busy';s.title='Working out swell arrows';b.appendChild(s);}else if(!on&&s)s.remove();}
-var moveT=0;map.on('moveend',function(){clearTimeout(moveT);moveT=setTimeout(function(){var fc=fineCenter(),w=want[0];
-  if(!w)return;if((fc&&(!w.fc||fc[0]!==w.fc[0]||fc[1]!==w.fc[1]))||(!fc&&w.fc))solveAll();else{pushDeck();showFocus();}},250);});
+var moveT=0;function refreshSpot(){clearTimeout(moveT);moveT=setTimeout(function(){var fc=fineCenter(),w=want[0];
+  if(!w)return;if((fc&&(!w.fc||fc[0]!==w.fc[0]||fc[1]!==w.fc[1]))||(!fc&&w.fc))solveAll();else{pushDeck();showFocus();}},250);}
+map.on('moveend',refreshSpot);
 map.on('zoom',function(){showFocus();});
 
 // ---------- shelter colour: all current swells combined, each weighted by its energy (height squared), so the colour
@@ -234,7 +241,17 @@ var MAXF=1.8,SEV=[[0,[46,204,96]],[3,[150,215,60]],[5,[245,205,45]],[7,[250,135,
 function sevColor(f){var a=SEV[0],b=SEV[SEV.length-1];for(var i=0;i<SEV.length-1;i++)if(f>=SEV[i][0]&&f<=SEV[i+1][0]){a=SEV[i];b=SEV[i+1];break;}
   if(f>=b[0])a=b;var t=b[0]>a[0]?(f-a[0])/(b[0]-a[0]):0;return 'rgb('+[0,1,2].map(function(k){return Math.round(a[1][k]+(b[1][k]-a[1][k])*t);}).join(',')+')';}
 var EARTH_C=40075016.686*Math.cos(32.9*Math.PI/180);
-var ptr=document.createElement('div');ptr.id='ptr';ptr.innerHTML='<svg viewBox="-110 -110 220 220" aria-hidden="true"></svg><div class="pi"></div>';document.body.appendChild(ptr);
+var ptr=document.createElement('div');ptr.id='ptr';ptr.innerHTML='<svg viewBox="-110 -110 220 220" aria-hidden="true"></svg><div class="pi"></div><div class="grab" title="Drag to move the swell needle · double-click to reset"></div>';document.body.appendChild(ptr);
+// desktop: drag the needle's round end to put it anywhere on screen; it stays there as the map moves
+(function(){var g=ptr.querySelector('.grab'),drag=null;
+  g.addEventListener('pointerdown',function(e){if(isPhone())return;e.preventDefault();e.stopPropagation();try{g.setPointerCapture(e.pointerId);}catch(x){}
+    var P=pointerSpot();drag={dx:e.clientX-P.x,dy:e.clientY-P.y};ptr.classList.add('dragging');});
+  g.addEventListener('pointermove',function(e){if(!drag)return;var el=map.getContainer();
+    ptrPos=[(e.clientX-drag.dx)/el.clientWidth,(e.clientY-drag.dy)/el.clientHeight];schedulePointer();});
+  function end(){if(!drag)return;drag=null;ptr.classList.remove('dragging');try{localStorage.setItem('swellPtr',JSON.stringify(ptrPos));}catch(e){}refreshSpot();}
+  g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
+  g.addEventListener('dblclick',function(e){e.preventDefault();e.stopPropagation();ptrPos=null;try{localStorage.removeItem('swellPtr');}catch(x){}schedulePointer();refreshSpot();});
+  window.addEventListener('resize',schedulePointer);})();
 // nearest solved sample (direction + focus) to a point, for one swell
 function sampleNear(h,lng,lat){var g=null,lim;
   if(useFine()&&h.fine){var b=h.fine.bounds;if(lng>b[0][0]&&lng<b[1][0]&&lat<b[0][1]&&lat>b[2][1]){g=h.fine.arrows;lim=260;}}
@@ -249,7 +266,7 @@ var ptrRaf=0;function schedulePointer(){if(!ptrRaf)ptrRaf=requestAnimationFrame(
 map.on('move',schedulePointer);
 function drawPointer(){if(!S.lay.crest){ptr.hidden=true;return;}ptr.hidden=false;
   // desktop: the pointer sits ~22% of the screen height above centre so the middle of the view stays clear (phones: centre)
-  var P=pointerSpot(),W2=P.w2,H2=P.h2,off=P.off;ptr.style.top='calc(50% - '+off+'px)';
+  var P=pointerSpot(),W2=P.x,H2=P.y,off=0;ptr.style.left=P.x+'px';ptr.style.top=P.y+'px';
   var c=P.ll,rows=[],list=[],body='',labels=[];
   for(var i=0;i<(want.n||0);i++){var h=have[i],w=want[i];if(!h||!w||h.dir!==w.dir||h.tp!==w.tp)continue;var s0=sampleNear(h,c.lng,c.lat);if(s0)list.push([i,h,w,s0]);}
   function f1(v){return v.toFixed(1);}
