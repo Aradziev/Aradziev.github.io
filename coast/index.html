@@ -424,24 +424,43 @@ maplibregl.addProtocol('divecol',function(p){var m=p.url.match(/(\d+)\/(\d+)\/(\
         g.drawImage(bm,(x-tx*f)*512/f,(y-ty*f)*512/f,512/f,512/f,0,0,512,512);return c.convertToBlob({type:'image/png'});}).then(function(b){return b.arrayBuffer();});}
     return new OffscreenCanvas(1,1).convertToBlob({type:'image/png'}).then(function(b){return b.arrayBuffer();});}).then(function(b){return {data:b};});});
 
-// Land photos, cut off just below the low-tide line: the sea part of every photo is made see-through, so no ocean photo
-// ever shows, not even for a moment while the depth colours load. Squares with no sea in them pass straight through.
+// ---------- land photos and the tide zone
+// The tide zone is ground between the map's zero (about the average low tide) and the average high tide at La Jolla (NOAA
+// station 9410230: 5.1 ft / 1.56 m above the map's zero): dry at low tide, under water at high tide.
+var TIDE_TOP=1.56,SAND=[214,197,152];
+// where that ground is open beach, reef or bay shore. Rivers and lagoons sit at the same heights but hold water, so they're
+// left out (greyscale map made by tools/shore_band.py: 128 px per zoom-13 tile, starting at tile 1423/3292)
+var BAND=fetch('shore-band.webp').then(function(r){if(!r.ok)throw 0;return r.blob();}).then(createImageBitmap).then(function(bm){
+  var c=new OffscreenCanvas(bm.width,bm.height),g=c.getContext('2d');g.drawImage(bm,0,0);var d=g.getImageData(0,0,bm.width,bm.height).data,a=new Uint8Array(d.length/4);
+  for(var i=0;i<a.length;i++)a[i]=d[i*4];return {a:a,w:bm.width,h:bm.height};}).catch(function(){return null;});
+function bandAt(B,wx,wy){if(!B)return 0;var fx=(wx*8192-1423)*128-0.5,fy=(wy*8192-3292)*128-0.5,i=Math.floor(fx),j=Math.floor(fy);   // wx, wy: 0..1 across the world map
+  if(i<0||j<0||i>=B.w-1||j>=B.h-1)return 0;var ax=fx-i,ay=fy-j,k=j*B.w+i,a=B.a;
+  return ((a[k]*(1-ax)+a[k+1]*ax)*(1-ay)+(a[k+B.w]*(1-ax)+a[k+B.w+1]*ax)*ay)/255;}
+// what's at a tapped spot: {h, dry:false} under water, {h, dry:true} in the tide zone, null for land, rivers or no data
+function groundAt(lon,lat){return Promise.all([elevAt(lon,lat),BAND]).then(function(r){var h=r[0],q=Math.sin(lat*Math.PI/180);
+  if(h===null||h>TIDE_TOP)return null;if(h<=0)return {h:h,dry:false};
+  return bandAt(r[1],(lon+180)/360,0.5-Math.log((1+q)/(1-q))/(4*Math.PI))>0.5?{h:h,dry:true}:null;});}
+// The photo squares: the sea part is made see-through, so no ocean photo ever shows (not even for a moment while the depth
+// colours load), and the tide zone gets a sand tint, so reef tops that dry out don't look like dark holes. Squares that
+// are all dry land pass straight through.
 var PHOTO_URL='https://pub-7c9ac260e7bb45b48e326a0ea27b81f1.r2.dev/naip/',SEA_CUT=-0.6;
 maplibregl.addProtocol('land',function(p,ac){var m=p.url.match(/(\d+)\/(\d+)\/(\d+)/),z=+m[1],x=+m[2],y=+m[3];
   var photo=fetch(PHOTO_URL+z+'/'+x+'/'+y+'.webp',{signal:ac.signal}).then(function(r){
     if(!r.ok){var e=new Error('no photo here');e.status=r.status;throw e;}return r.blob();});   // 404 = the map keeps the wider photo
-  return Promise.all([photo,hdFor(z,x,y)]).then(function(r){var blob=r[0],H=r[1],sea=null;
-    if(H){var d=H.d;for(var j=0;j<256;j++){var row=Math.min(511,Math.floor(H.oy+(j+0.5)*H.sc))*512;
-      for(var i=0;i<256;i++){var k=(row+Math.min(511,Math.floor(H.ox+(i+0.5)*H.sc)))*4;
-        if(d[k+3]>128&&decode(d,k)<SEA_CUT)(sea||(sea=new Uint8Array(65536)))[j*256+i]=1;}}}
-    if(!sea)return blob.arrayBuffer().then(function(b){return {data:b};});
+  return Promise.all([photo,hdFor(z,x,y),BAND]).then(function(r){var blob=r[0],H=r[1],B=r[2],d=H&&H.d,low=false,top=TIDE_TOP+0.2,j,i,k;
+    if(H)for(j=0;j<256&&!low;j++){var row=Math.min(511,Math.floor(H.oy+(j+0.5)*H.sc))*512;
+      for(i=0;i<256;i++){k=(row+Math.min(511,Math.floor(H.ox+(i+0.5)*H.sc)))*4;if(d[k+3]>128&&decode(d,k)<top){low=true;break;}}}
+    if(!low)return blob.arrayBuffer().then(function(b){return {data:b};});
     return createImageBitmap(blob).then(function(bm){var c=new OffscreenCanvas(256,256),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0,256,256);
-      var im=g.getImageData(0,0,256,256),o=im.data;for(var q=0;q<65536;q++)if(sea[q])o[q*4+3]=0;
+      var im=g.getImageData(0,0,256,256),o=im.data,n=Math.pow(2,z);
+      for(var j=0;j<256;j++){var fy=Math.max(0,Math.min(511,H.oy+(j+0.5)*H.sc-0.5)),y0=Math.floor(fy),y1=Math.min(511,y0+1),ay=fy-y0;
+        for(var i=0;i<256;i++){var fx=Math.max(0,Math.min(511,H.ox+(i+0.5)*H.sc-0.5)),x0=Math.floor(fx),x1=Math.min(511,x0+1),ax=fx-x0,k=(y0*512+x0)*4;
+          if(d[k+3]<128)continue;var e=decode(d,k);if(e>4)continue;                                  // well above the tide
+          if(e>-3)e=(e*(1-ax)+decode(d,(y0*512+x1)*4)*ax)*(1-ay)+(decode(d,(y1*512+x0)*4)*(1-ax)+decode(d,(y1*512+x1)*4)*ax)*ay;
+          var q=(j*256+i)*4;if(e<SEA_CUT){o[q+3]=0;continue;}if(e>=top)continue;
+          var t=(e<=0?0.76:e<top-0.35?0.76-0.12*e/(top-0.35):0.64*(top-e)/0.35)*bandAt(B,(x+(i+0.5)/256)/n,(y+(j+0.5)/256)/n);
+          if(t>0)for(var s=0;s<3;s++)o[q+s]+=(SAND[s]-o[q+s])*t;}}
       g.putImageData(im,0,0);return {data:c.transferToImageBitmap()};});});});
-
-// the tide zone: ground between the map's zero (about the average low tide) and the average high tide at La Jolla
-// (NOAA 9410230: 5.1 ft / 1.56 m above the map's zero). Dry at low tide, under water at high tide.
-var TIDE_TOP=1.56;
 
 // live contours: traced in a background worker straight from the elevation tiles, so they follow the real seafloor
 var demSrc=new mlcontour.DemSource({url:BASE+'t/dem/{z}/{x}/{y}.webp',encoding:'terrarium',minzoom:9,maxzoom:16,sparse:true,worker:true,cacheSize:120});
@@ -519,11 +538,6 @@ var map=new maplibregl.Map({
     layers:[
       {id:'bg',type:'background',paint:{'background-color':'#1b2f3b'}},
       {id:'sat',type:'raster',source:'sat'},
-      // beaches and reef tops that dry out at low tide: sand tint over the photo (was the dark sea colour, which read as deep holes)
-      {id:'tide',type:'color-relief',source:'shade',paint:{'color-relief-color':['interpolate',['linear'],['elevation'],
-        -1.2,'rgba(214,197,152,0)',-1,'rgba(214,197,152,0.76)',0,'rgba(214,197,152,0.76)',TIDE_TOP-0.15,'rgba(214,197,152,0.64)',TIDE_TOP+0.2,'rgba(214,197,152,0)']}},
-      // lakes, lagoons and rivers only: the sea itself is the depth colours, and outside them the map's own dark background
-      {id:'water',type:'fill',source:'omt','source-layer':'water',filter:['!=',['get','class'],'ocean'],paint:{'fill-color':'#1b2f3b','fill-antialias':true}},
       {id:'roads',type:'line',source:'omt','source-layer':'transportation',minzoom:11,
         filter:['match',['get','class'],['motorway','trunk','primary','secondary','tertiary','minor'],true,false],
         layout:{'line-join':'round','line-cap':'round'},
@@ -775,12 +789,12 @@ function showMpa(p){var box=document.getElementById('mpainfo');if(!p){box.hidden
 var tapEl=document.createElement('div');tapEl.className='tapmark';
 var tapMark=new maplibregl.Marker({element:tapEl});
 map.on('click',function(e){if(measuring){mClick(e);return;}var lo=e.lngLat.lng,la=e.lngLat.lat;showMpa(mpaAt(la,lo));
-  elevAt(lo,la).then(function(h){var rd=document.getElementById('rd'),rl=document.getElementById('rl');
-    if(h===null||h>TIDE_TOP){return;}   // land / no data: no depth reading
+  groundAt(lo,la).then(function(G){var rd=document.getElementById('rd'),rl=document.getElementById('rl');
+    if(!G)return;var h=G.h;   // land / no data: no depth reading
     tapMark.setLngLat(e.lngLat).addTo(map);
     var co='<span class="co"> · '+la.toFixed(4)+', '+lo.toFixed(4)+'</span>';
     document.getElementById('readout').classList.remove('idle');
-    if(h>0){rd.textContent='Dry at low tide';rl.innerHTML='about '+Math.max(1,Math.round(h/0.3048))+' ft above low tide'+co;return;}
+    if(G.dry){rd.textContent='Dry at low tide';rl.innerHTML='about '+Math.max(1,Math.round(h/0.3048))+' ft above low tide'+co;return;}
     rd.innerHTML=Math.round(-h/0.3048)+'<span class="ft"> ft</span>';
     rl.innerHTML='≈ '+(Math.round(-h*10)/10)+' m deep'+co;});});
 
@@ -871,7 +885,7 @@ document.addEventListener('keydown',function(e){if(!measuring)return;
 document.addEventListener('keyup',function(e){if(e.key==='Shift'){mShift=false;if(measuring&&mPts.length>=2){setLine('mghost',[]);drawMeasure();}}});
 window.addEventListener('blur',function(){mShift=false;});
 </script>
-<script src="swell.js?v=22"></script>
+<script src="swell.js?v=23"></script>
 <script>
 // desktop: the swell box takes the title box's width, so it never sticks out past it
 (function(){var t=document.getElementById('title');if(!t||!window.ResizeObserver)return;

@@ -361,10 +361,10 @@ function waveText(w,depthFt){if(w.ft<0.25)return 'Almost no waves here';var n='~
   return n+' · '+(Math.abs(p)<10?'same as offshore':p>0?'bigger than offshore':p<-55?'mostly blocked here':'smaller than offshore');}
 var lastTap=null,tapN=0;
 function showWaves(){var t=lastTap,el=$('rw'),n=++tapN;if(!t)return;
-  if(t.h>0){el.hidden=true;return;}   // dry at low tide: no waves to give
+  if(t.dry){el.hidden=true;return;}   // dry at low tide: no waves to give
   wavesAt(t.lng,t.lat).then(function(w){if(n!==tapN)return;el.hidden=!w;if(w)el.textContent=waveText(w,-t.h*FT);});}
 map.on('click',function(e){if(typeof measuring!=='undefined'&&measuring)return;var lo=e.lngLat.lng,la=e.lngLat.lat;
-  elevAt(lo,la).then(function(h){if(h===null||h>TIDE_TOP)return;lastTap={lng:lo,lat:la,h:h};showWaves();});});   // land: leave the last reading alone
+  groundAt(lo,la).then(function(G){if(!G)return;lastTap={lng:lo,lat:la,h:G.h,dry:G.dry};showWaves();});});   // land: leave the last reading alone
 
 // attribution + go
 map.once('load',function(){var a=map._controls.filter(function(c){return c._updateAttributions;})[0];
