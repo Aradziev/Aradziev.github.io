@@ -71,6 +71,11 @@ html.bgonly .scn .ic-pic{display:none}html.bgonly .scn .ic-back{display:block}
   <p class="lede">Small apps I designed and built with Claude.</p>
 
   <div class="apps">
+    <a class="app" href="https://undertopo.com/">
+      <img src="undertopo/icon-192.webp?v=1" alt="">
+      <div><h2>UnderTopo SD</h2>
+      <p>San Diego's seafloor in 3D with the daily dive forecast on it. Pick a day and drag along the tide, and the beach ratings, swell and depths follow. Tap a beach for its best time to dive, or any spot of water for its depth. At undertopo.com.</p></div>
+    </a>
     <a class="app" href="dive/">
       <img src="dive/icon-192.webp?v=1" alt="">
       <div><h2>Dive Forecast</h2>
@@ -161,8 +166,7 @@ async function unlock(code){
   return out;
 }
 /* Private cards that don't need hiding behind encryption (the apps themselves are open by link) */
-const PLAIN=[{href:'undertopo/',icon:'undertopo/icon-192.webp?v=1',name:'UnderTopo SD',desc:'The 3D seafloor and the daily dive forecast in one map. Pick a day, drag the tide, and the beach ratings, swell and depths follow.'},
-  {href:'depth/',icon:'depth/icon-192.webp?v=1',name:'SD Depth Map',desc:'The original 3D depth map, without swell.'},
+const PLAIN=[{href:'depth/',icon:'depth/icon-192.webp?v=1',name:'SD Depth Map',desc:'The original 3D depth map, without swell.'},
   {href:'swell/',icon:'swell/icon-192.webp?v=1',name:'SD Swell Map',desc:'The swell map on its own, from before SD3D.'}];
 function show(list){
   list=list.concat(PLAIN);

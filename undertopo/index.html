@@ -2,102 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="description" content="A 3D map of the San Diego seafloor with the daily dive forecast on it: rated beaches, visibility, swell and tide on one timeline.">
 <meta name="theme-color" content="#07141d">
-<title>UnderTopo SD</title>
-<link rel="icon" href="icon-192.webp?v=f0b8f04c" type="image/webp" sizes="192x192">
-<link rel="apple-touch-icon" href="icon-180.png?v=b7ec3dfc">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="preload" as="font" type="font/woff2" href="fonts/barlow-semi-condensed-600.woff2" crossorigin>
-<link rel="preload" as="font" type="font/woff2" href="fonts/barlow-condensed-700.woff2" crossorigin>
-<link rel="preload" as="image" href="load-tall.webp?v=3640c43e" media="(max-aspect-ratio:1/1)">
-<link rel="preload" as="image" href="load-wide.webp?v=1faecf62" media="(min-aspect-ratio:1/1)">
-<link rel="preload" as="fetch" href="https://aradziev.github.io/depth/t/index.json" crossorigin>
-<link rel="preconnect" href="https://pub-7c9ac260e7bb45b48e326a0ea27b81f1.r2.dev" crossorigin>
-<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
-<link rel="preconnect" href="https://thredds.cdip.ucsd.edu" crossorigin>
-<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css" rel="stylesheet">
-<link href="style.css?v=1ff6b6aa" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/maplibre-contour@0.2.0/dist/index.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/deck.gl@9.1.15/dist.min.js"></script>
+<title>UnderTopo SD has moved</title>
+<link rel="icon" href="icon-192.webp" type="image/webp" sizes="192x192">
+<link rel="canonical" href="https://undertopo.com/">
+<script>location.replace('https://undertopo.com/'+location.search+location.hash)</script>
+<noscript><meta http-equiv="refresh" content="0;url=https://undertopo.com/"></noscript>
+<style>
+html{color-scheme:dark;background:#07141d}
+body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;color:#eaf3f9;font:18px/1.5 system-ui,sans-serif}
+a{color:#7fd6ee}
+</style>
 </head>
-<body class="booting">
-<div id="map"></div>
-<header id="title" class="panel">
-<h1 class="wm">UnderTopo<span class="rg">SD</span></h1>
-<button id="btnInfo" type="button" class="ib" title="How to read this map" aria-label="How to read this map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 11v6"/><path d="M12 7.2v.1"/></svg></button>
-</header>
-<div id="swell" class="panel closed">
-<button class="sh" id="swHead" type="button" aria-expanded="false"><b>Swell</b><span class="sum" id="swSum">loading…</span><svg class="car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-<div class="sb">
-<div class="cap" id="swCap"></div>
-<div id="swList"></div>
-<div class="ft"><span class="sev"><span class="bar"></span><span>biggest waves, 0 to 10+ ft</span></span><button id="lyHs" type="button" aria-pressed="false" title="Wave height from the CDIP nearshore model">Wave height map</button></div>
-<div class="src" id="swSrc"></div>
-</div>
-</div>
-<button id="northc" type="button" title="Compass · click to face north" aria-label="Compass: face north"><span class="disc"><svg viewBox="-20 -20 40 40" aria-hidden="true">
-<circle r="18.2" fill="none" stroke="#46c9da" stroke-width=".8"/><g class="rose" stroke="rgba(4,12,18,.75)" stroke-width=".35" stroke-linejoin="round">
-<path d="M0-15 L2.3-2.3 L0 0Z" fill="#e5484d"/><path d="M0-15 L-2.3-2.3 L0 0Z" fill="#a8282d"/>
-<path d="M15 0 L2.3 2.3 L0 0Z" fill="#8fa3ad"/><path d="M15 0 L2.3-2.3 L0 0Z" fill="#dfe8ec"/>
-<path d="M0 15 L-2.3 2.3 L0 0Z" fill="#8fa3ad"/><path d="M0 15 L2.3 2.3 L0 0Z" fill="#dfe8ec"/>
-<path d="M-15 0 L-2.3-2.3 L0 0Z" fill="#8fa3ad"/><path d="M-15 0 L-2.3 2.3 L0 0Z" fill="#dfe8ec"/>
-<g fill="#46c9da" fill-opacity=".85"><path d="M7.4-7.4 L1.1 0 L0 0 L0-1.1Z"/><path d="M7.4 7.4 L0 1.1 L0 0 L1.1 0Z"/><path d="M-7.4 7.4 L-1.1 0 L0 0 L0 1.1Z"/><path d="M-7.4-7.4 L0-1.1 L0 0 L-1.1 0Z"/></g>
-<circle r="1.4" fill="#7fe3f0"/>
-<text stroke="rgba(4,12,18,.8)" stroke-width=".9" paint-order="stroke" x="0" y="-15.9" text-anchor="middle" font-size="6.8" font-weight="700" fill="#ff6b70" font-family="Georgia,'Times New Roman',serif">N</text></g></svg></span></button>
-<section id="sheet" aria-label="Forecast">
-<button id="grab" type="button" aria-label="Open or close the forecast" aria-expanded="false"><i></i></button>
-<div id="time" class="panel">
-<div class="tmh"><span id="tmCap"></span><output id="tmOut" for="scrub"></output><button id="btnNow" type="button" hidden>Now</button></div>
-<div id="days" role="tablist" aria-label="Day"></div>
-<div id="scrub" role="slider" tabindex="0" aria-label="Time of day" aria-valuemin="0" aria-valuemax="1435" aria-valuenow="0"></div>
-</div>
-<button id="peek" type="button"></button>
-<aside id="dock" class="panel"><div id="dockIn"><p class="dload">Loading the forecast…</p></div></aside>
-</section>
-<button id="dockTab" type="button" aria-expanded="true" aria-controls="dock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span>Forecast</span></button>
-<div id="hint" class="panel" hidden></div>
-<div id="readout" class="panel" role="status" hidden>
-<button type="button" class="x" id="rdX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-<div class="mpa" id="rMpa" hidden><span class="badge" id="mb"></span><b id="mn"></b><p id="mr"></p><a href="https://wildlife.ca.gov/Conservation/Marine/MPAs" target="_blank" rel="noopener">Official CDFW rules</a></div>
-<div class="nums" id="rNums"><div class="a"><b id="rdA"></b><span id="rdAl"></span></div><div class="b" id="rdBx"><b id="rdB"></b><span id="rdBl"></span></div></div>
-<div class="wv" id="rw" hidden></div>
-</div>
-<div id="tools" class="panel">
-<button id="btnMeasure" type="button" aria-pressed="false" title="Measure distance" aria-label="Measure distance">
-<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg>
-<span class="txt" id="btnMeasureTxt">Measure</span>
-</button>
-<button id="tgSwell" aria-pressed="true" title="Swell box and needle" aria-label="Swell"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12c2-2.5 4-2.5 6 0s4 2.5 6 0 4-2.5 6 0"/><path d="M2 17c2-2.5 4-2.5 6 0s4 2.5 6 0 4-2.5 6 0"/></svg><span class="txt">Swell</span></button>
-<button id="tg3d" aria-pressed="true" title="3D view" aria-label="3D view"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg><span class="txt">3D view</span></button>
-<button id="btnRelief" type="button" title="Relief (height exaggeration)" aria-label="Relief"><span id="reliefTxt">3×</span></button>
-<div class="relief" id="reliefRow"><span>Relief</span><input id="exag" type="range" min="1" max="8" step="0.5" value="3" aria-label="Relief"><b id="exv">3×</b></div>
-<button id="tgCon" aria-pressed="true" title="Contour lines: Subtle / Bold / Off" aria-label="Contour lines"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7c3-3 6 3 9 0s6 3 9 0"/><path d="M3 12c3-3 6 3 9 0s6 3 9 0"/><path d="M3 17c3-3 6 3 9 0s6 3 9 0"/></svg><span class="txt">Lines: <b id="lnMode">Subtle</b></span><span class="lnum" id="lnNum" aria-hidden="true">1</span></button>
-</div>
-<div id="orbit" title="Drag to turn (left/right) and tilt (up/down). Double-tap to face north."><span>drag to<br>turn &amp; tilt</span></div>
-<div id="measure" class="panel" hidden>
-<div class="mstep" id="mStep">Click your starting point</div>
-<div class="mtot" id="mDist" hidden></div>
-<div class="msub" id="mSub" hidden></div>
-<div class="mhint" id="mHint"></div>
-<div class="mbtns"><button id="mAdd" type="button" aria-pressed="false" hidden>Add points</button><button id="mUndo" type="button" disabled>Undo</button><button id="mClear" type="button" disabled>Clear</button><button id="mDone" type="button">Done</button></div>
-</div>
-<dialog id="about" aria-labelledby="abH"></dialog>
-<dialog id="cam" aria-label="Scripps Pier cam"></dialog>
-<div id="load"><div class="lcard">
-<h2 class="wm">UnderTopo<span class="rg">SD</span></h2>
-<div class="track"><div class="fill" id="lfill"></div></div>
-<p id="lmsg">Loading the seafloor…</p>
-</div></div>
-<script>
-(function(){
-var go=function(){['app.js?v=86cd1b5a'].forEach(function(s){var e=document.createElement('script');e.src=s;e.async=false;document.body.appendChild(e);});};
-var f=document.fonts?Promise.all(['600 24px "UT Semibold"','700 24px "Barlow Condensed"','600 15px "Barlow"'].map(function(x){return document.fonts.load(x);})):Promise.resolve();
-Promise.race([f.catch(function(){}),new Promise(function(r){setTimeout(r,2500);})]).then(go);
-})();
-</script>
+<body>
+<p>UnderTopo SD is now at<br><a href="https://undertopo.com/">undertopo.com</a></p>
 </body>
 </html>
