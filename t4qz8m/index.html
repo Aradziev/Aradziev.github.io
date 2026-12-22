@@ -122,10 +122,6 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .list{display:grid;gap:22px;align-content:start}
 .day{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px 14px}
 .dayh{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--dusk);margin-bottom:12px}
-.dayr{display:flex;align-items:center;gap:12px}
-.seg{display:inline-flex;background:rgba(6,12,28,.5);border:1px solid var(--line);border-radius:999px;padding:2px}
-.seg button{font-size:12px;padding:4px 10px;border-radius:999px;color:var(--dusk);min-height:28px}
-.seg button[aria-pressed=true]{background:rgba(255,255,255,.12);color:var(--ink);font-weight:600}
 .dayh>span:first-child{color:var(--ink);font:500 15px Inter,sans-serif}
 .lanes{position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent;padding-top:4px}
 .lanes.scroll{padding-bottom:10px}
@@ -148,8 +144,6 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .blk.gone{opacity:.45}
 .single .blk,.single .blk.shift{--c:#8fc4ff;background:color-mix(in srgb,var(--c) 30%,rgba(9,16,34,.72))}
 .single .ulab::before{background:#8fc4ff}
-.blab{position:absolute;display:flex;flex-direction:column;justify-content:center;gap:1px;pointer-events:none;white-space:nowrap;color:var(--ink)}
-.blab b{font:500 13px/1.25 Inter,sans-serif}.blab small{font-size:11.5px;line-height:1.25;color:var(--dusk);font-variant-numeric:tabular-nums}
 .ovl{position:absolute;z-index:60;height:4px;border:0;padding:0;border-radius:2px;background:#ff6b81;cursor:pointer}
 .ovl::before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-8px}
 .ovb{position:absolute;z-index:4;top:-9px;min-width:18px;height:18px;padding:0 5px;margin-left:-9px;border:0;border-radius:9px;background:#ff6b81;color:#fff;font:700 11px/18px Inter,sans-serif;text-align:center;cursor:pointer;box-shadow:0 0 0 2px #0e1830}
@@ -285,8 +279,8 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .hint{font-size:13px;color:var(--dusk);margin:0}
 </style>
 <section class="list">
-  <section class="day" id="day" aria-label="Day timeline">
-    <div class="dayh"><span>Your day</span><span class="dayr"><span id="daysum"></span><span class="seg" role="group" aria-label="Bar layout"><button id="mSingle" aria-pressed="true">Single</button><button id="mRows" aria-pressed="false">Rows</button></span></span></div>
+  <section class="day single" id="day" aria-label="Day timeline">
+    <div class="dayh"><span>Your day</span></div>
     <div class="lanes" id="lanes">
       <div class="tl" id="tl"><div class="axis" id="ticks"></div><div class="track" id="lplan"></div></div>
     </div>
@@ -447,7 +441,7 @@ function make(){
   return li;
 }
 function fill(li,t,early){
-  li.dataset.id=t.id;li.style.setProperty('--c',barMode==='single'?'transparent':colorOf(t));
+  li.dataset.id=t.id;li.style.setProperty('--c','transparent');
   li.classList.toggle('done',!!t.done&&!ticking.has(t.id));
   const tx=li.querySelector('.text');
   if(document.activeElement!==tx&&tx.textContent!==t.text)tx.textContent=t.text||'';
@@ -471,22 +465,6 @@ const spent=t=>(t.sessions||[]).reduce((s,[a,b])=>s+Math.max(0,b-a),0)+(t.run?Da
 const dur=ms=>{const m=Math.round(ms/60e3);return m<60?m+'m':Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'')};
 const clockDur=ms=>{const s=Math.floor(ms/1e3);return(s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60)};
 let barRange={lo:420,hi:1380};
-// Each task gets its own color, and no two tasks on the same day share one. A task keeps the same color
-// day to day where it can (picked from its name), and only moves to the next free color on a clash.
-const PAL=['#ff7a88','#5fd3a8','#f5c56b','#8cc3ff','#c59bff','#ffb38a','#4fd1d9','#b8e07a','#ff9bd6','#8f9bff'];
-const SHIFT_C='#a7b6cf';
-let colorMap=new Map();
-const prefIdx=t=>{let h=0;for(const ch of (t.text||t.id||'').toLowerCase())h=(h*31+ch.charCodeAt(0))>>>0;return h%PAL.length};
-function assignColors(tasks){
-  const m=new Map(),used=new Set();
-  for(const t of [...tasks].sort((a,b)=>(a.createdAt||a.order||0)-(b.createdAt||b.order||0))){
-    if(t.kind==='shift'){m.set(t.id,SHIFT_C);continue}
-    let i=prefIdx(t);for(let k=0;k<PAL.length&&used.has(i);k++)i=(i+1)%PAL.length;
-    used.add(i);m.set(t.id,PAL[i]);
-  }
-  colorMap=m;
-}
-const colorOf=t=>t.kind==='shift'?SHIFT_C:colorMap.get(t.id)||PAL[prefIdx(t)];
 const barTitle=t=>t.kind==='shift'?'Work':(t.text||'');
 function drawAxis(lo,hi,pxh,X){
   // hour labels on top, where a scrollbar can't cover them
@@ -505,12 +483,8 @@ function nowPill(isToday,nowM,lo,hi,X){
 }
 function finishDay(plan,ln,isToday,nowM,X,W,pxh,lo){
   const key=view+'|'+lo+'|'+W;if(ln.dataset.k!==key){ln.dataset.k=key;ln.scrollLeft=isToday?Math.max(0,X(nowM)-pxh):Math.max(0,plan[0]?X(plan[0].a)-pxh/2:0)}
-  const pm=plan.reduce((a,x)=>a+x.b-x.a,0);
-  $('daysum').textContent=pm?'Planned '+dur(pm*6e4):'';
   $('dayhint').classList.toggle('hidden',plan.length>0);
 }
-let barMode=ls.get('todo-barmode')||'single';
-function setBarMode(m){barMode=m;ls.set('todo-barmode',m);$('mSingle').setAttribute('aria-pressed',String(m==='single'));$('mRows').setAttribute('aria-pressed',String(m==='rows'));$('lanes').dataset.k='';render()}
 function renderDay(day){
   const sec=$('day');if(!sec)return;
   const tr=$('lplan');if(tr.querySelector('.drag'))return; // don't redraw under a drag
@@ -525,8 +499,7 @@ function renderDay(day){
   $('tl').style.width=W+'px';ln.classList.toggle('scroll',W>avail+1);
   barRange={lo,hi,pxh};
   const X=m=>(m-lo)/60*pxh;
-  $('day').classList.toggle('single',barMode==='single');
-  if(barMode==='single'){
+  {
     // One rail with names inside the blocks. Where tasks overlap, that stretch splits into thinner rows.
     const RH=46,gone=x=>isToday&&x.b<=nowM;
     tr.innerHTML='';tr.style.setProperty('--pxh',pxh+'px');tr.style.backgroundSize='';tr.style.backgroundRepeat='';
@@ -554,35 +527,8 @@ function renderDay(day){
       tr.append(b);
     });
     if(isToday&&nowM>=lo&&nowM<=hi){const nw=document.createElement('div');nw.className='now';nw.style.left=X(nowM)+'px';tr.append(nw)}
-    drawAxis(lo,hi,pxh,X);nowPill(isToday,nowM,lo,hi,X);finishDay(plan,ln,isToday,nowM,X,W,pxh,lo);return;
+    drawAxis(lo,hi,pxh,X);nowPill(isToday,nowM,lo,hi,X);finishDay(plan,ln,isToday,nowM,X,W,pxh,lo);
   }
-  $('tl').style.paddingBottom='';
-  // stack overlapping blocks into rows so nothing hides behind anything else
-  const cv=renderDay.cv||(renderDay.cv=document.createElement('canvas').getContext('2d'));
-  const tw=(txt,f)=>{cv.font=f;return cv.measureText(txt).width};
-  for(const x of plan){
-    x.w=Math.max(X(x.b)-X(x.a)-3,10);
-    x.lw=Math.ceil(Math.max(tw(barTitle(x.t),'600 13px Inter, sans-serif'),tw(slotText(x.t.slot),'11.5px Inter, sans-serif')))+18;
-    x.out=x.t.kind!=='shift'; // every task's name and time sit just right of its block, the same way every time
-    x.endPx=X(x.a)+(x.out?x.w+8+x.lw-12:x.w)+6;
-  }
-  const rows=[];for(const x of plan){let r=rows.findIndex(end=>end<=X(x.a));if(r<0){r=rows.length;rows.push(0)}rows[r]=x.endPx;x.r=r}
-  tr.style.backgroundSize='';tr.style.backgroundRepeat='';
-  const RH=48,n=Math.max(1,rows.length);
-  tr.style.height=n*RH+6+'px';tr.style.setProperty('--pxh',pxh+'px');tr.innerHTML='';
-  for(const x of plan){
-    const b=document.createElement('button'),w=x.w;
-    b.className='blk '+(x.t.kind==='shift'?'shift':'plan')+(x.out?' mini':'')+(isToday&&x.b<=nowM?' gone':'');if(x.t.kind!=='shift')b.style.setProperty('--c',colorOf(x.t));
-    Object.assign(b.style,{left:X(x.a)+1+'px',width:w+'px',top:3+x.r*RH+'px',height:RH-6+'px'});
-    const t1=document.createElement('b'),t2=document.createElement('small');t1.textContent=barTitle(x.t);t2.textContent=slotText(x.t.slot);
-    b.title=barTitle(x.t)+' · '+slotText(x.t.slot);b.dataset.id=x.t.id;b.setAttribute('aria-label',b.title);
-    if(x.out){const lab=document.createElement('div');lab.className='blab';lab.append(t1,t2);
-      Object.assign(lab.style,{left:X(x.a)+1+w+8+'px',top:3+x.r*RH+'px',height:RH-6+'px'});lab.dataset.for=x.t.id;tr.append(b,lab)}
-    else{b.append(t1,t2);tr.append(b)}
-  }
-  if(isToday&&nowM>=lo&&nowM<=hi){const nw=document.createElement('div');nw.className='now';nw.style.left=X(nowM)+'px';nw.title='Now';tr.append(nw)}
-  drawAxis(lo,hi,pxh,X);nowPill(isToday,nowM,lo,hi,X);
-  finishDay(plan,ln,isToday,nowM,X,W,pxh,lo);
 }
 // Put a task on the bar at the first free gap: from now (rounded up to 15 min) on today, 9 AM on other days.
 function placeOnBar(t){
@@ -708,7 +654,6 @@ function render(){
   syncLogs(logs);
   const open=day.filter(t=>!t.done||ticking.has(t.id)).sort(cmp);
   const done=day.filter(t=>t.done&&!ticking.has(t.id)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
-  assignColors(day.filter(t=>!t.deleted));
   const early=view===today?all.filter(t=>!t.done&&t.date<today).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:cmp(a,b)):[];
   sync($('list'),open,false);syncDone(done);renderDay(day);sync($('early'),early,true);
   $('earlysec').classList.toggle('hidden',!early.length);
@@ -874,8 +819,6 @@ async function registerSched(){
 $('schf').onsubmit=async e=>{e.preventDefault();const u=$('schurl').value.trim();if(!/^(https|webcal):\/\//i.test(u)){schedLabel('Paste the full link');return}
   change(CFG,{kind:'cfg',url:u,deleted:false});$('schurl').value='';await syncSchedule(true);registerSched()};
 $('schnow').onclick=()=>syncSchedule(true);
-$('mSingle').onclick=()=>setBarMode('single');$('mRows').onclick=()=>setBarMode('rows');
-$('mSingle').setAttribute('aria-pressed',String(barMode==='single'));$('mRows').setAttribute('aria-pressed',String(barMode==='rows'));
 setInterval(()=>{if(K&&$('alertbtn').getAttribute('aria-pressed')==='true')saveAlertKeys()},60e3);
 $('schoff').onclick=()=>{if(!cfg())return;post('/todo/sched/del',{list:K.id}).catch(()=>{});change(CFG,{deleted:true});for(const t of Object.values(items))if(t.kind==='shift'&&!t.deleted&&t.date>=today&&!t.done)change(t.id,{deleted:true,byShift:true});schedLabel('Not connected')};
 
