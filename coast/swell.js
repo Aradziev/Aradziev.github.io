@@ -158,12 +158,14 @@ function drawHs(fr){var H=NR*2,W=NC,c=document.createElement('canvas');c.width=W
     for(var cc=0;cc<W;cc++){var v=fr.hs[ri*NC+cc],p=(r*W+cc)*4;if(!(v>=0))continue;var col=hsColor(v*FT);o[p]=col[0];o[p+1]=col[1];o[p+2]=col[2];o[p+3]=col[3];}}
   g.putImageData(img,0,0);return new Promise(function(res){c.toBlob(function(b){res(URL.createObjectURL(b));});});}
 function hsCoords(){return [[HB.w,HB.n],[HB.e,HB.n],[HB.e,HB.s],[HB.w,HB.s]];}
-function loadFrame(){var t=S.times[S.sel];if(!t)return;var k=S.sel;
-  frame(t).then(function(fr){if(S.sel!==k)return;curFrame=fr;return drawHs(fr).then(function(url){if(S.sel!==k)return;
+var frameFailed=false;
+function loadFrame(){var t=S.times[S.sel];if(!t)return;var k=S.sel;curFrame=null;frameFailed=false;   // never read the old time's waves
+  frame(t).then(function(fr){if(S.sel!==k)return;curFrame=fr;showWaves();return drawHs(fr).then(function(url){if(S.sel!==k)return;
     whenStyle(function(){var src=map.getSource('mophs');if(src)src.updateImage({url:url,coordinates:hsCoords()});
     else map.addSource('mophs',{type:'image',url:url,coordinates:hsCoords()}),map.addLayer({id:'mophs',type:'raster',source:'mophs',paint:{'raster-opacity':1,'raster-fade-duration':0,'raster-resampling':'linear'}},'mpafill');
-    if(hsUrl)setTimeout(URL.revokeObjectURL.bind(URL,hsUrl),2000);hsUrl=url;showHs();});});})
-  .catch(function(){if(S.sel===k){curFrame=null;}});}
+    if(hsUrl)setTimeout(URL.revokeObjectURL.bind(URL,hsUrl),2000);hsUrl=url;showHs();});});},
+    function(){if(S.sel===k){frameFailed=true;showWaves();}})   // CDIP out of reach: fall back to our own estimate
+  .catch(function(){});}
 function showHs(){if(map.getLayer('mophs'))map.setLayoutProperty('mophs','visibility',S.lay.hs&&!S.wi?'visible':'none');}
 
 // ---------- swell lines + focus (worker)
@@ -202,7 +204,7 @@ W.onmessage=function(e){var m=e.data,j=W.cur;busy=false;
   if(m.type==='solved'){var w=want[j.slot];
     if(w&&w.dir===m.dir&&w.tp===m.tp){var h=have[j.slot];if(!h||h.dir!==m.dir||h.tp!==m.tp)h=have[j.slot]={dir:m.dir,tp:m.tp};
       if(m.coarse)h.coarse=m.coarse;if(m.fine){h.fine=m.fine;h.fc=j.fc;}h.v=(h.v||0)+1;
-      updateShelter();pushDeck();}}
+      updateShelter();pushDeck();if(frameFailed)showWaves();}}
   else console.warn('wave worker',m.msg);
   pump();setBusy();};
 function setBusy(){var b=$('swSum');if(!b)return;var on=busy||queue.length>0,s=b.querySelector('.busy');
@@ -326,24 +328,43 @@ function drawPointer(){if(!S.lay.crest){ptr.hidden=true;return;}ptr.hidden=false
   elevAt(c.lng,c.lat).then(function(h){if(ptr.dataset.k!==k)return;swellRows(off,zone?zone.name+' · almost none reaches here':'Open ocean (buoy)');});}
 window.swellDeckLayers=function(){schedulePointer();return [];};
 
-// ---------- tap: add the waves at that spot to the depth readout
+// ---------- tap: the waves at that spot, as one number next to the depth
 function cellAt(lat,lng){var gi=Math.round((lat-G0.lat)/G0.d),gj=Math.round((lng-G0.lon)/G0.d);
-  return {r:Math.round((gi-I0)/SH),c:Math.round((gj-J0)/SH),r4:Math.round((gi-I0)/SD),c4:Math.round((gj-J0)/SD)};}
+  return {r:Math.round((gi-I0)/SH),c:Math.round((gj-J0)/SH)};}
 function gridAt(g,lng,lat){if(!g||!g.F)return null;var b=g.bounds,
   x=(lon2x(lng)-lon2x(b[0][0]))/(lon2x(b[1][0])-lon2x(b[0][0])),y=(mercY(lat)-mercY(b[0][1]))/(mercY(b[2][1])-mercY(b[0][1]));
   if(x<0||y<0||x>=1||y>=1)return null;var v=g.F[Math.floor(y*g.ny)*g.nx+Math.floor(x*g.nx)];return v===v?v:null;}
-map.on('click',function(e){if(typeof measuring!=='undefined'&&measuring)return;var la=e.lngLat.lat,lo=e.lngLat.lng,el=$('rw');
-  elevAt(lo,la).then(function(hgt){if(hgt===null||hgt>0.3){el.hidden=true;return;}var parts=[],fine=useFine();
-    var phone=matchMedia('(max-width:640px), (pointer:coarse) and (max-height:500px)').matches,nShown=0;for(var k=0;k<(want.n||0);k++)if(shown(k)&&have[k]&&want[k])nShown++;
-    // each swell at this spot: its offshore height scaled by how much the seafloor lets through here
-    for(var i=0;i<(want.n||0);i++){if(!shown(i))continue;var h=have[i],w=want[i];if(!h||!w)continue;var f=gridAt(fine?h.fine:h.coarse,lo,la);if(f===null)continue;
-      var r=Math.sqrt(f),pct=Math.round((r-1)*100),tag=Math.abs(pct)<8?'about the same as offshore':pct>0?'bigger here: reef/canyon bends it in':pct<-55?'mostly blocked here':'smaller here: blocked or spread out';
-      if(phone){tag=Math.abs(pct)<8?'same as offshore':pct>0?'reef/canyon bends it in':pct<-55?'mostly blocked':'blocked or spread out';
-        parts.push((nShown>1?dirName(w.dir0)+' ':'')+(S.wi?Math.round(r*100)+'% of offshore':'~'+ft(w.hs*r)+' ft waves')+' · '+tag);}
-      else parts.push(dirName(w.dir0)+' '+Math.round(w.tp0)+' s: '+(S.wi?Math.round(r*100)+'% of offshore':'~'+ft(w.hs*r)+' ft')+' ('+tag+')');}
-    if(curFrame&&!S.wi&&!phone){var c=cellAt(la,lo),v=c.r>=0&&c.r<NR&&c.c>=0&&c.c<NC?curFrame.hs[c.r*NC+c.c]:-1;
-      if(v>=0)parts.push('CDIP model: '+ft(v)+' ft');}
-    el.textContent=parts.join(' · ');el.hidden=!parts.length;});});
+// can a wave get from b to a without crossing land? (checks the ground every ~1/8 of the way)
+function overWater(ax,ay,bx,by){var ps=[];for(var i=1;i<8;i++)ps.push(elevAt(ax+(bx-ax)*i/8,ay+(by-ay)*i/8));
+  return Promise.all(ps).then(function(h){return h.every(function(v){return v===null||v<TIDE_TOP;});});}
+// wave height at a spot and in open water (feet). It comes from CDIP's nearshore model for the chosen time: the nearest few
+// cells that reach the spot over water, closer ones counting more. The model stops at ~15 ft of water, so closer in this is
+// the height arriving from just outside. Only if CDIP can't be reached: the buoy's swells and our own refraction estimate.
+function wavesAt(lng,lat){
+  if(curFrame){var fr=curFrame,o=cellAt(lat,lng),cl=Math.cos(lat*Math.PI/180),near=[],deep=fr.hs[Math.round((430-I0)/SH)*NC+Math.round((207-J0)/SH)];
+    for(var r=Math.max(0,o.r-4);r<=Math.min(NR-1,o.r+4);r++)for(var c=Math.max(0,o.c-4);c<=Math.min(NC-1,o.c+4);c++){var v=fr.hs[r*NC+c];if(!(v>=0))continue;
+      var x=G0.lon+(J0+c*SH)*G0.d,y=G0.lat+(I0+r*SH)*G0.d,m=Math.hypot((x-lng)*cl,y-lat)*111320;if(m<700)near.push({v:v,x:x,y:y,m:m});}
+    near=near.sort(function(a,b){return a.m-b.m;}).slice(0,6);
+    return Promise.all(near.map(function(n){return overWater(lng,lat,n.x,n.y);})).then(function(ok){var s=0,w=0,m0=null;
+      near.forEach(function(n,i){if(!ok[i])return;if(m0===null)m0=n.m;if(n.m>m0+250)return;var q=1/(n.m*n.m+2500);s+=q*n.v;w+=q;});
+      return w?{ft:s/w*FT,off:deep>0?deep*FT:null}:null;});}
+  if(!frameFailed)return Promise.resolve(null);   // still loading: the line appears when the frame arrives
+  var fine=useFine(),e=0,e0=0;for(var i=0;i<(want.n||0);i++){var h=have[i],w=want[i],f=h&&w?gridAt(fine?h.fine:h.coarse,lng,lat):null;if(f===null)continue;e+=w.hs*w.hs*f;e0+=w.hs*w.hs;}
+  return Promise.resolve(e0>0?{ft:Math.sqrt(e)*FT,off:Math.sqrt(e0)*FT}:null);}
+// whole feet, half feet when small: the model isn't more exact than that
+function roundFt(f){return f>=4?String(Math.round(f)):String(Math.round(f*2)/2);}
+// Waves can't stand taller than the water lets them: on Torrey Pines Beach the wave height tops out at ~0.6 x the depth
+// (Thornton & Guza 1982). Shallower than that, they've already broken farther out, so say so instead of giving a height.
+function waveText(w,depthFt){if(w.ft<0.25)return 'Almost no waves here';var n='~'+roundFt(w.ft)+' ft waves';
+  if(w.ft>0.6*depthFt)return 'Surf zone · '+n+' break outside here';
+  var p=w.off?Math.round((w.ft/w.off-1)*100):0;
+  return n+' · '+(Math.abs(p)<10?'same as offshore':p>0?'bigger than offshore':p<-55?'mostly blocked here':'smaller than offshore');}
+var lastTap=null,tapN=0;
+function showWaves(){var t=lastTap,el=$('rw'),n=++tapN;if(!t)return;
+  if(t.h>0){el.hidden=true;return;}   // dry at low tide: no waves to give
+  wavesAt(t.lng,t.lat).then(function(w){if(n!==tapN)return;el.hidden=!w;if(w)el.textContent=waveText(w,-t.h*FT);});}
+map.on('click',function(e){if(typeof measuring!=='undefined'&&measuring)return;var lo=e.lngLat.lng,la=e.lngLat.lat;
+  elevAt(lo,la).then(function(h){if(h===null||h>TIDE_TOP)return;lastTap={lng:lo,lat:la,h:h};showWaves();});});   // land: leave the last reading alone
 
 // attribution + go
 map.once('load',function(){var a=map._controls.filter(function(c){return c._updateAttributions;})[0];

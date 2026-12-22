@@ -82,7 +82,7 @@
     display:flex;align-items:center;justify-content:center;font-size:9.5px;text-align:center;user-select:none;-webkit-user-select:none}
   #orbit:active{cursor:grabbing;background:var(--accent);color:#fff}
   #orbit span{pointer-events:none;line-height:1.25}
-  #mpainfo{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:11;width:min(340px,calc(100% - 24px));
+  #mpainfo{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 22px + var(--rh,62px));z-index:11;width:min(340px,calc(100% - 24px));
     padding:10px 12px;font-size:12.5px;line-height:1.35}
   /* compass: top right; the red end points north. Tap/click to face north again */
   #northc{position:absolute;z-index:10;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;width:84px;height:84px;padding:0;border:none;background:none;
@@ -155,10 +155,10 @@
     #readout.idle .lbl{margin:0;font-size:12.5px;color:var(--ink)}
     #measure{width:min(360px,calc(100% - 24px));padding:10px 14px}
     #measure .mtot{font-size:22px}
-    #mpainfo{bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
-    /* round buttons stacked on the right, above the bottom card */
+    #mpainfo{bottom:calc(env(safe-area-inset-bottom,0px) + 28px + var(--rh,56px))}
+    /* round buttons stacked on the right, above the bottom card (and above the reserve card while it shows: --mh = its height) */
     #readout .co{display:none}
-    #tools{right:12px;left:auto;bottom:calc(env(safe-area-inset-bottom,0px) + max(80px, var(--rh,0px) + 32px));flex-direction:column;gap:10px;padding:0;
+    #tools{right:12px;left:auto;bottom:calc(env(safe-area-inset-bottom,0px) + max(80px, var(--rh,0px) + 32px + var(--mh,0px)));flex-direction:column;gap:10px;padding:0;
       background:none;border:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
     #tools button{width:46px;height:46px;min-width:0;padding:0;justify-content:center;border-radius:50%;color:var(--ink);
       background:var(--panel);border:1px solid var(--panel-brd);box-shadow:var(--shadow);
@@ -170,7 +170,7 @@
     #tools #btnRelief{display:flex;font-family:var(--tab-font);font-size:13px;font-weight:600}
     #tools button[aria-pressed="true"]:not(#btnMeasure){color:#5fe0ee;border-color:rgba(95,224,238,.55)}
     #tools #btnMeasure.on,#tools #btnMeasure.on:hover{background:var(--accent);border-color:var(--accent);color:#fff}
-    #orbit{width:58px;height:58px;font-size:8.5px;bottom:calc(env(safe-area-inset-bottom,0px) + max(80px, var(--rh,0px) + 32px))}
+    #orbit{width:58px;height:58px;font-size:8.5px;bottom:calc(env(safe-area-inset-bottom,0px) + max(80px, var(--rh,0px) + 32px + var(--mh,0px)))}
     #tools,#orbit{transition:bottom .2s}
     .maplibregl-ctrl-bottom-right{bottom:0}
     .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{display:none}
@@ -187,7 +187,7 @@
     #orbit{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
     #readout,#measure{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
     #readout{max-width:calc(100% - 200px)}
-    #mpainfo{bottom:calc(env(safe-area-inset-bottom,0px) + 76px)}
+    #mpainfo{bottom:calc(env(safe-area-inset-bottom,0px) + 20px + var(--rh,56px))}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
   /* ---- swell card (top-left under the title on desktop; a pill under the title on phones that opens into the card) */
@@ -424,6 +424,25 @@ maplibregl.addProtocol('divecol',function(p){var m=p.url.match(/(\d+)\/(\d+)\/(\
         g.drawImage(bm,(x-tx*f)*512/f,(y-ty*f)*512/f,512/f,512/f,0,0,512,512);return c.convertToBlob({type:'image/png'});}).then(function(b){return b.arrayBuffer();});}
     return new OffscreenCanvas(1,1).convertToBlob({type:'image/png'}).then(function(b){return b.arrayBuffer();});}).then(function(b){return {data:b};});});
 
+// Land photos, cut off just below the low-tide line: the sea part of every photo is made see-through, so no ocean photo
+// ever shows, not even for a moment while the depth colours load. Squares with no sea in them pass straight through.
+var PHOTO_URL='https://pub-7c9ac260e7bb45b48e326a0ea27b81f1.r2.dev/naip/',SEA_CUT=-0.6;
+maplibregl.addProtocol('land',function(p,ac){var m=p.url.match(/(\d+)\/(\d+)\/(\d+)/),z=+m[1],x=+m[2],y=+m[3];
+  var photo=fetch(PHOTO_URL+z+'/'+x+'/'+y+'.webp',{signal:ac.signal}).then(function(r){
+    if(!r.ok){var e=new Error('no photo here');e.status=r.status;throw e;}return r.blob();});   // 404 = the map keeps the wider photo
+  return Promise.all([photo,hdFor(z,x,y)]).then(function(r){var blob=r[0],H=r[1],sea=null;
+    if(H){var d=H.d;for(var j=0;j<256;j++){var row=Math.min(511,Math.floor(H.oy+(j+0.5)*H.sc))*512;
+      for(var i=0;i<256;i++){var k=(row+Math.min(511,Math.floor(H.ox+(i+0.5)*H.sc)))*4;
+        if(d[k+3]>128&&decode(d,k)<SEA_CUT)(sea||(sea=new Uint8Array(65536)))[j*256+i]=1;}}}
+    if(!sea)return blob.arrayBuffer().then(function(b){return {data:b};});
+    return createImageBitmap(blob).then(function(bm){var c=new OffscreenCanvas(256,256),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0,256,256);
+      var im=g.getImageData(0,0,256,256),o=im.data;for(var q=0;q<65536;q++)if(sea[q])o[q*4+3]=0;
+      g.putImageData(im,0,0);return {data:c.transferToImageBitmap()};});});});
+
+// the tide zone: ground between the map's zero (about the average low tide) and the average high tide at La Jolla
+// (NOAA 9410230: 5.1 ft / 1.56 m above the map's zero). Dry at low tide, under water at high tide.
+var TIDE_TOP=1.56;
+
 // live contours: traced in a background worker straight from the elevation tiles, so they follow the real seafloor
 var demSrc=new mlcontour.DemSource({url:BASE+'t/dem/{z}/{x}/{y}.webp',encoding:'terrarium',minzoom:9,maxzoom:16,sparse:true,worker:true,cacheSize:120});
 demSrc.setupMaplibre(maplibregl);
@@ -485,7 +504,7 @@ var map=new maplibregl.Map({
     sources:{
       sat:{type:'raster',tileSize:256,minzoom:9,maxzoom:18,bounds:[BOUNDS.w,BOUNDS.s,BOUNDS.e,BOUNDS.n],
         attribution:'Aerial photos: USDA NAIP 2022 via USGS The National Map',
-        tiles:['https://pub-7c9ac260e7bb45b48e326a0ea27b81f1.r2.dev/naip/{z}/{x}/{y}.webp']},
+        tiles:['land://{z}/{x}/{y}']},
       omt:{type:'vector',url:'https://tiles.openfreemap.org/planet',
         attribution:'<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>'},
       dem:{type:'raster-dem',tiles:['dive://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:17,attribution:'Topobathy: USGS CoNED · Land beyond: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">AWS Terrain Tiles</a> · MPAs: CDFW'},
@@ -500,7 +519,11 @@ var map=new maplibregl.Map({
     layers:[
       {id:'bg',type:'background',paint:{'background-color':'#1b2f3b'}},
       {id:'sat',type:'raster',source:'sat'},
-      {id:'water',type:'fill',source:'omt','source-layer':'water',paint:{'fill-color':'#1b2f3b','fill-antialias':true}},
+      // beaches and reef tops that dry out at low tide: sand tint over the photo (was the dark sea colour, which read as deep holes)
+      {id:'tide',type:'color-relief',source:'shade',paint:{'color-relief-color':['interpolate',['linear'],['elevation'],
+        -1.2,'rgba(214,197,152,0)',-1,'rgba(214,197,152,0.76)',0,'rgba(214,197,152,0.76)',TIDE_TOP-0.15,'rgba(214,197,152,0.64)',TIDE_TOP+0.2,'rgba(214,197,152,0)']}},
+      // lakes, lagoons and rivers only: the sea itself is the depth colours, and outside them the map's own dark background
+      {id:'water',type:'fill',source:'omt','source-layer':'water',filter:['!=',['get','class'],'ocean'],paint:{'fill-color':'#1b2f3b','fill-antialias':true}},
       {id:'roads',type:'line',source:'omt','source-layer':'transportation',minzoom:11,
         filter:['match',['get','class'],['motorway','trunk','primary','secondary','tertiary','minor'],true,false],
         layout:{'line-join':'round','line-cap':'round'},
@@ -753,12 +776,13 @@ var tapEl=document.createElement('div');tapEl.className='tapmark';
 var tapMark=new maplibregl.Marker({element:tapEl});
 map.on('click',function(e){if(measuring){mClick(e);return;}var lo=e.lngLat.lng,la=e.lngLat.lat;showMpa(mpaAt(la,lo));
   elevAt(lo,la).then(function(h){var rd=document.getElementById('rd'),rl=document.getElementById('rl');
-    if(h===null||h>0.3){return;}   // land / no data: no depth reading
+    if(h===null||h>TIDE_TOP){return;}   // land / no data: no depth reading
     tapMark.setLngLat(e.lngLat).addTo(map);
-    var ft=Math.round(-h/0.3048);
+    var co='<span class="co"> · '+la.toFixed(4)+', '+lo.toFixed(4)+'</span>';
     document.getElementById('readout').classList.remove('idle');
-    rd.innerHTML=ft+'<span class="ft"> ft</span>';
-    rl.innerHTML='≈ '+(Math.round(-h*10)/10)+' m deep<span class="co"> · '+la.toFixed(4)+', '+lo.toFixed(4)+'</span>';});});
+    if(h>0){rd.textContent='Dry at low tide';rl.innerHTML='about '+Math.max(1,Math.round(h/0.3048))+' ft above low tide'+co;return;}
+    rd.innerHTML=Math.round(-h/0.3048)+'<span class="ft"> ft</span>';
+    rl.innerHTML='≈ '+(Math.round(-h*10)/10)+' m deep'+co;});});
 
 // ---- phone relief button: cycles 1x 3x 5x 8x (desktop has the slider)
 document.getElementById('btnRelief').onclick=function(){var v=[1,3,5,8],c=+exEl.value,n=v[(v.indexOf(c)+1)%v.length]||3;exEl.value=n;exEl.oninput();};
@@ -847,16 +871,18 @@ document.addEventListener('keydown',function(e){if(!measuring)return;
 document.addEventListener('keyup',function(e){if(e.key==='Shift'){mShift=false;if(measuring&&mPts.length>=2){setLine('mghost',[]);drawMeasure();}}});
 window.addEventListener('blur',function(){mShift=false;});
 </script>
-<script src="swell.js?v=21"></script>
+<script src="swell.js?v=22"></script>
 <script>
 // desktop: the swell box takes the title box's width, so it never sticks out past it
 (function(){var t=document.getElementById('title');if(!t||!window.ResizeObserver)return;
   new ResizeObserver(function(){document.documentElement.style.setProperty('--tw',t.offsetWidth+'px');}).observe(t);})();
 </script>
 <script>
-// phones: keep the round buttons and turn pad above the bottom card, however tall it gets
-(function(){var r=document.getElementById('readout');if(!r||!window.ResizeObserver)return;
-  new ResizeObserver(function(){document.documentElement.style.setProperty('--rh',(r.hidden?0:r.offsetHeight)+'px');}).observe(r);})();
+// heights of the depth readout and the reserve card, so the card stacks on the readout, and on phones the round buttons
+// and turn pad stay above both, however tall they get
+(function(){if(!window.ResizeObserver)return;
+  [['readout','--rh',0],['mpainfo','--mh',8]].forEach(function(a){var e=document.getElementById(a[0]);if(!e)return;
+    new ResizeObserver(function(){document.documentElement.style.setProperty(a[1],(e.offsetHeight?e.offsetHeight+a[2]:0)+'px');}).observe(e);});})();
 </script>
 </body>
 </html>
