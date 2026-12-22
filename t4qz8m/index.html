@@ -207,6 +207,13 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .add input{flex:1;background:none;border:0;outline:0;color:var(--ink);font:16px Inter,sans-serif;padding:12px 0}
 .add input::placeholder{color:var(--dusk)}
 .add .star{width:44px;height:44px}
+.add{flex-wrap:wrap}
+.nclk{width:44px;height:44px;display:grid;place-items:center;color:var(--dusk);position:relative}
+.nclk:hover{background:var(--bg)}
+.nclk.on{color:var(--rose)}
+.nclk.on::after{content:"";position:absolute;top:9px;right:9px;width:6px;height:6px;border-radius:50%;background:var(--rose)}
+.nest{padding:6px 0 8px;border-top:1px solid var(--line);margin:4px 6px 0 0}
+.nest .erow input{flex:none;background:rgba(6,12,28,.5);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:16px}
 .go{height:44px;padding:0 18px;background:var(--rose);color:#0b1428;font-weight:600}
 .go:disabled{opacity:.4}
 .sec h2{font:500 13px Inter,sans-serif;color:var(--dusk);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
@@ -290,8 +297,13 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
   </section>
   <form class="add" id="addf" autocomplete="off">
     <input id="new" placeholder="Add a task…" aria-label="New task" maxlength="300" enterkeyhint="done">
+    <button type="button" class="nclk" id="newclk" aria-label="Set length and start time" aria-expanded="false"><svg viewBox="0 0 24 24" width="20"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
     <button type="button" class="star" id="newstar" aria-label="Mark important" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8-4.3-4.1 5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
     <button class="go" id="go" disabled>Add</button>
+    <div class="est nest hidden" id="newest">
+      <div class="erow" id="newdur"><span>How long?</span></div>
+      <div class="erow"><span>Starts at</span><input type="time" id="newstart" step="300" aria-label="Start time"><button type="button" class="clr hidden" id="newclr">Clear</button></div>
+    </div>
   </form>
 
   <div class="sec early hidden" id="earlysec">
@@ -714,11 +726,27 @@ function render(){
 
 /* ---- actions ---- */
 const newId=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+// Optional length and start time for a new task. A start time puts it straight on the bar.
+let newDur=0;
+function setNewTime(){
+  const st=$('newstart').value,on=!!(newDur||st);
+  for(const b of $('newdur').querySelectorAll('button'))b.classList.toggle('on',+b.dataset.m===newDur);
+  $('newclk').classList.toggle('on',on);$('newclr').classList.toggle('hidden',!on);
+  const parts=[];if(newDur)parts.push(dur(newDur*6e4));if(st){const a=toMin(st);parts.push('at '+fmtMin(a)+' '+apOf(a))};
+  $('newclk').setAttribute('aria-label',on?'Length and start: '+parts.join(' '):'Set length and start time');
+  $('newclk').title=on?parts.join(' '):'';
+}
+function toggleNewTime(open){const p=$('newest'),o=open??p.classList.contains('hidden');p.classList.toggle('hidden',!o);$('newclk').setAttribute('aria-expanded',o)}
+for(const m of[15,30,45,60,90,120,180,240]){const b=document.createElement('button');b.type='button';b.dataset.m=m;b.textContent=dur(m*6e4);
+  b.onclick=()=>{newDur=newDur===m?0:m;setNewTime()};$('newdur').append(b)}
 function add(){
   const text=$('new').value.trim().slice(0,300);if(!text)return;
   $('new').value='';$('go').disabled=true;
-  change(newId(),{text,date:view,done:false,star:newStar,order:Date.now(),createdAt:Date.now(),by:'you'});
-  newStar=false;setNewStar();
+  const row={text,date:view,done:false,star:newStar,order:Date.now(),createdAt:Date.now(),by:'you'},st=$('newstart').value;
+  if(newDur)row.est=newDur;
+  if(/^\d\d:\d\d$/.test(st))row.slot={s:st,m:newDur||30};
+  change(newId(),row);
+  newStar=false;setNewStar();newDur=0;$('newstart').value='';setNewTime();toggleNewTime(false);
 }
 function setNewStar(){$('newstar').classList.toggle('on',newStar);$('newstar').setAttribute('aria-pressed',newStar)}
 let undoId=null,tt;
@@ -761,6 +789,9 @@ for(const b of['list','done','early']){$(b).addEventListener('click',onList);$(b
 $('addf').addEventListener('submit',e=>{e.preventDefault();add()});
 $('new').addEventListener('input',()=>{$('go').disabled=!$('new').value.trim()});
 $('newstar').onclick=()=>{newStar=!newStar;setNewStar()};
+$('newclk').onclick=()=>toggleNewTime();
+$('newstart').addEventListener('input',setNewTime);
+$('newclr').onclick=()=>{newDur=0;$('newstart').value='';setNewTime()};
 $('prev').onclick=()=>{view=shift(view,-1);render()};
 $('next').onclick=()=>{view=shift(view,1);render()};
 $('tdy').onclick=()=>{view=today;render()};
