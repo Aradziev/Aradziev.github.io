@@ -15,7 +15,7 @@ workers_dev = true
 crons = ["30 15 * * *", "0 16 * * *", "30 16 * * *", "0 11 * * *", "0 12 * * *"]
 
 [vars]
-ALLOWED_ORIGINS = "https://aradziev.github.io"
+ALLOWED_ORIGINS = "https://aradziev.github.io,https://undertopo.com,https://www.undertopo.com"
 VAPID_SUBJECT = "https://aradziev.github.io"
 
 # Database for dive logs, push subscriptions and settings.

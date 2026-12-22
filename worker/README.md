@@ -5,7 +5,7 @@ One small backend for the site's apps. Free Cloudflare plan covers it.
 | Route | Who | What |
 |---|---|---|
 | `GET /health` | anyone | `{"ok":true}` |
-| `POST /dive/logs` | anyone (from aradziev.github.io) | Log a dive. Others' logs wait for review; with your owner code they're approved at once. 5 per hour per visitor. |
+| `POST /dive/logs` | anyone (from aradziev.github.io or undertopo.com) | Log a dive. Others' logs wait for review; with your owner code they're approved at once. 5 per hour per visitor. |
 | `GET /dive/logs` | anyone | Approved logs, for the daily forecast to read. |
 | `GET /dive/logs/pending` | owner | Review queue. |
 | `POST /dive/logs/<id>/approve` · `/reject` | owner | Review. |
