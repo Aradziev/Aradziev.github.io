@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="../img/chart4-tall.webp" media="(max-aspect-ratio:1/1)">
-<link rel="preload" as="image" href="../img/chart4-wide.webp" media="(min-aspect-ratio:1/1)">
+<link rel="preload" as="image" href="../img/chart5-tall.webp" media="(max-aspect-ratio:1/1)">
+<link rel="preload" as="image" href="../img/chart5-wide.webp" media="(min-aspect-ratio:1/1)">
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-contour@0.2.0/dist/index.min.js"></script>
@@ -123,8 +123,8 @@
     box-shadow:0 0 0 1.5px rgba(10,30,45,.5),0 1px 4px rgba(0,0,0,.4)}
   /* loading: antique chart photo behind the card, tall on phones, 21:9 on wide screens */
   #load{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    color:#cfe3ea;font-family:var(--body-font);background:#1e2f3a url(../img/chart4-tall.webp) center/cover;transition:opacity .4s}
-  @media (min-aspect-ratio:1/1){#load{background-image:url(../img/chart4-wide.webp)}}
+    color:#cfe3ea;font-family:var(--body-font);background:#1e2f3a url(../img/chart5-tall.webp) center/cover;transition:opacity .4s}
+  @media (min-aspect-ratio:1/1){#load{background-image:url(../img/chart5-wide.webp)}}
   #load::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(10,25,35,0) 30%,rgba(10,25,35,.35) 100%)}
   #load .lcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 26px;border-radius:16px;
     background:rgba(14,30,40,.78);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 4px 24px rgba(0,0,0,.35)}
