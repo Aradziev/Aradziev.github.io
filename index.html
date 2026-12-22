@@ -161,7 +161,8 @@ async function unlock(code){
   return out;
 }
 /* Private cards that don't need hiding behind encryption (the apps themselves are open by link) */
-const PLAIN=[{href:'depth/',icon:'depth/icon-192.webp?v=1',name:'SD Depth Map',desc:'The original 3D depth map, without swell.'},
+const PLAIN=[{href:'undertopo/',icon:'undertopo/icon-192.webp?v=1',name:'UnderTopo SD',desc:'The 3D seafloor and the daily dive forecast in one map. Pick a day, drag the tide, and the beach ratings, swell and depths follow.'},
+  {href:'depth/',icon:'depth/icon-192.webp?v=1',name:'SD Depth Map',desc:'The original 3D depth map, without swell.'},
   {href:'swell/',icon:'swell/icon-192.webp?v=1',name:'SD Swell Map',desc:'The swell map on its own, from before SD3D.'}];
 function show(list){
   list=list.concat(PLAIN);

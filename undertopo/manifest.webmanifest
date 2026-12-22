@@ -1,0 +1,15 @@
+{
+  "name": "UnderTopo SD",
+  "short_name": "UnderTopo SD",
+  "description": "A 3D map of the San Diego seafloor with the daily dive forecast on it: rated beaches, visibility, swell and tide on one timeline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07141d",
+  "theme_color": "#07141d",
+  "icons": [
+    { "src": "icon-192.png?v=f67a22ef", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png?v=dfa1aaed", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512-maskable.png?v=a9e40114", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
