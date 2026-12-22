@@ -210,6 +210,8 @@ h1{font:200 clamp(52px,11vw,104px)/0.95 "Inter Tight",sans-serif;letter-spacing:
 .add{flex-wrap:wrap}
 .nclk{width:44px;height:44px;display:grid;place-items:center;color:var(--dusk);position:relative}
 .nclk:hover{background:var(--bg)}
+.tip{position:fixed;left:0;top:0;z-index:50;pointer-events:none;padding:5px 9px;border-radius:7px;background:rgba(240,244,252,.96);color:#0b1428;font:500 12px/16px Inter,sans-serif;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35);opacity:0;transform:translateY(2px);transition:opacity .12s,transform .12s}
+.tip.show{opacity:1;transform:none}
 .nclk.on{color:var(--rose)}
 .nclk.on::after{content:"";position:absolute;top:9px;right:9px;width:6px;height:6px;border-radius:50%;background:var(--rose)}
 .nest{padding:6px 0 8px;border-top:1px solid var(--line);margin:4px 6px 0 0}
@@ -468,7 +470,9 @@ function fill(li,t,early){
   const ob=li.querySelector('.onbar');ob.classList.toggle('on',!!t.slot);ob.setAttribute('aria-label',t.slot?'Take off your day':'Put on your day');
   ob.classList.toggle('hidden',!!t.done||early||t.kind==='shift');li.querySelector('.clk').classList.toggle('hidden',!!t.done||early||t.kind==='shift');
   li.querySelector('.clk').classList.toggle('on',!!(t.est||t.slot));
-  const st=li.querySelector('.star');st.classList.toggle('on',!!t.star);st.setAttribute('aria-pressed',!!t.star);
+  const st=li.querySelector('.star');st.classList.toggle('on',!!t.star);st.setAttribute('aria-pressed',!!t.star);st.setAttribute('aria-label',t.star?'Remove important':'Mark important');
+  li.querySelector('.clk').setAttribute('aria-label',t.slot||t.est?'Change length and start time':'Set length and start time');
+  li.querySelector('.check').setAttribute('aria-label',t.done?'Mark not done':'Mark done');
   li.querySelector('.move').classList.toggle('hidden',!early);
 }
 const toMin=s=>{const[h,m]=(s||'0:0').split(':').map(Number);return h*60+m};
@@ -748,7 +752,7 @@ function add(){
   change(newId(),row);
   newStar=false;setNewStar();newDur=0;$('newstart').value='';setNewTime();toggleNewTime(false);
 }
-function setNewStar(){$('newstar').classList.toggle('on',newStar);$('newstar').setAttribute('aria-pressed',newStar)}
+function setNewStar(){$('newstar').classList.toggle('on',newStar);$('newstar').setAttribute('aria-pressed',newStar);$('newstar').setAttribute('aria-label',newStar?'Remove important':'Mark important')}
 let undoId=null,tt;
 function toast(msg,id){
   undoId=id||null;$('ttxt').textContent=msg;$('undo').classList.toggle('hidden',!id);
@@ -790,6 +794,24 @@ $('addf').addEventListener('submit',e=>{e.preventDefault();add()});
 $('new').addEventListener('input',()=>{$('go').disabled=!$('new').value.trim()});
 $('newstar').onclick=()=>{newStar=!newStar;setNewStar()};
 $('newclk').onclick=()=>toggleNewTime();
+// Hover hints (mouse only): icon buttons show what they do, read from their label
+{
+  const tip=document.createElement('div');tip.className='tip';tip.setAttribute('aria-hidden','true');document.body.append(tip);
+  let tm,cur=null,mx=0,my=0;
+  const hide=()=>{clearTimeout(tm);tip.classList.remove('show');cur=null};
+  const pick=el=>{const b=el?.closest?.('button[aria-label]');if(!b||b.closest('.week,.lanes,.nbub'))return null;
+    return b.textContent.replace(/[‹›×]/g,'').trim()?null:b};
+  const show=()=>{ // the list can redraw under the mouse, so look up what's under the pointer now
+    const b=pick(document.elementFromPoint(mx,my));if(!b||b.classList.contains('hidden')){cur=null;return}cur=b;
+    tip.textContent=b.getAttribute('aria-label');
+    const r=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+    let top=r.top-h-8;if(top<6)top=r.bottom+8;
+    tip.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2))+'px';tip.style.top=top+'px';tip.classList.add('show')};
+  addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;mx=e.clientX;my=e.clientY;
+    const b=pick(e.target);if(b&&b===cur)return;hide();if(!b)return;cur=b;tm=setTimeout(show,350)},{passive:true});
+  document.addEventListener('pointerleave',hide);
+  addEventListener('pointerdown',hide);addEventListener('scroll',hide,{passive:true});addEventListener('keydown',hide);
+}
 $('newstart').addEventListener('input',setNewTime);
 $('newclr').onclick=()=>{newDur=0;$('newstart').value='';setNewTime()};
 $('prev').onclick=()=>{view=shift(view,-1);render()};
