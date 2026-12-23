@@ -1,16 +1,10 @@
-# Dive Forecast
+# Dive Forecast (moved)
 
-Phone app for Claude's daily San Diego shore-dive forecast (La Jolla Shores, La Jolla Reefs, Point Loma & OB):
-visibility ratings, surge, best time to go, alerts, Scripps Pier cam, buoys and track record.
+The page is now https://undertopo.com/diveforecast/ (code in the private `dive-conditions` repo, `undertopo/diveforecast/`).
+`index.html` here only forwards there. **Keep this folder:** the forecast data still lives here and both undertopo.com pages read it.
 
-Live at https://aradziev.github.io/dive/ — Chrome on Android → ⋮ → Install app.
-
-`data/forecast.json` is rewritten every morning by the "Daily dive forecast" scheduled task in Claude,
-which runs `tools/build_data.py` and pushes the result. Log dives on the Claude dashboard.
-
-Updating the page: change files and push; bump `CACHE` in `sw.js` when icons or the manifest change.
-
-Also in the app: good-day alerts (Web Push from the Cloudflare Worker's morning cron, see `worker/`),
-a daily share image `og.png` (made by `tools/build_data.py`, Manrope font in `tools/fonts`, OFL),
-and an owner-only "Last forecast run" panel (open owner sign-in with `?owner` or a long press on "Log a dive").
-Tides for the day chart come straight from NOAA in the browser (station 9410230), like Tideline.
+- `data/forecast.json`, `cam/`, `og.png`: rewritten at 7 AM and 7 PM by the "Dive forecast" scheduled task in Claude, which
+  runs `tools/build_data.py` and pushes the result. Nothing changes for that task.
+- `data/logs.json`: approved dive logs, copied each morning by the "Sync dive logs" workflow.
+- Good-day alerts come from the Cloudflare Worker's morning run (see `worker/`), which reads `data/forecast.json`.
+- `sw.js` keeps alerts working on phones that turned them on at this address.
