@@ -151,7 +151,7 @@ def share_image():
     b = next((r for r in outlook if r.get("day") == summary.get("best_day") and r.get("spot") == summary.get("best_spot")), None)
     if not b:
         return False
-    SCALE = {1: "#d64545", 1.5: "#e0663a", 2: "#e8913a", 2.5: "#a19700", 3: "#1e9e62", 3.5: "#0095a4", 4: "#1479c9", 4.5: "#4767d6", 5: "#6b4fd8"}
+    SCALE = {1: "#c9383c", 1.5: "#c2521a", 2: "#e8913a", 2.5: "#a19700", 3: "#15804c", 3.5: "#007b8a", 4: "#1473c0", 4.5: "#4767d6", 5: "#6b4fd8"}
     WORD = ["Terrible", "Bad", "Fair", "Good", "Epic"]
     sc = max(1, min(5, round(float(b.get("score") or 1) * 2) / 2))
     fg = (26, 18, 6) if sc in (2, 2.5) else (255, 255, 255)
