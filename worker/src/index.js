@@ -23,6 +23,7 @@
 //   POST /todo/remind/sub           {list, subscription} this device gets an alert when a planned task starts
 //   POST /todo/remind/unsub         {list, subscription}
 //   POST /todo/remind/times         {list, times:[ms]} start times of upcoming planned tasks (times only, no names)
+//   GET  /cam/checks                Scripps Pier cam uptime log (checked hourly in daylight, see cam.js)
 //
 // Every morning (cron in wrangler.toml) the Worker reads the dive forecast and sends one empty
 // push to each Dive Forecast subscriber when a day this week newly reaches their rating.
@@ -30,6 +31,7 @@
 // Owner routes need header  Authorization: Bearer <OWNER_CODE>  (a Worker secret).
 
 import { DurableObject } from 'cloudflare:workers';
+import { camCheck, camList } from './cam.js';
 
 const SPOTS = new Set(['carlsbad', 'leucadia', 'solana', 'shores', 'boomer', 'wipeout',
   'windansea', 'oceanbeach', 'sunsetcliffs', 'lajolla', 'pointloma', 'moonlight']);
@@ -59,6 +61,7 @@ export default {
       if (p.startsWith('/push/')) return await push(req, env, p, cors);
       if (p.startsWith('/tiles/')) return await tiles(req, env, p, cors, ctx);
       if (p.startsWith('/sync/')) return await sync(req, env, p, cors);
+      if (p === '/cam/checks' && req.method === 'GET') return json({ checks: await camList(env) }, 200, { ...cors, 'Cache-Control': 'max-age=60' });
       if (p.startsWith('/todo/')) return await todo(req, env, p, cors);
       return json({ error: 'not found' }, 404, cors);
     } catch (e) {
@@ -67,8 +70,12 @@ export default {
   },
   // Cron: a few tries after the 7 AM forecast; each run sends at most once per forecast.
   async scheduled(event, env, ctx) {
+    if (event.cron === '55 * * * *') {
+      ctx.waitUntil(camCheck(env, event.scheduledTime).then(m => console.log('cam check:', m)));
+      return;
+    }
     // 11:00 and 12:00 UTC cover 4 AM Pacific in both PDT and PST; only the one that is 4 AM runs.
-    if (event.cron === '0 11 * * *' || event.cron === '0 12 * * *') {
+    if (event.cron === '0 11,12 * * *') {
       if (laParts(new Date()).hour === 4 || env.SCHED_ANY_HOUR) ctx.waitUntil(schedAll(env).then(m => console.log('schedule check:', m)));
       return;
     }

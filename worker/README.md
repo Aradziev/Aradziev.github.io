@@ -15,6 +15,7 @@ One small backend for the site's apps. Free Cloudflare plan covers it.
 | `POST /sync/push` `{id, app, data}` | app | Store an app's backup. The phone encrypts it with its sync key first, so only ciphertext is stored. |
 | `POST /sync/pull` `{id, app}` | app | Read the backup back (only a phone with the key can decrypt it). |
 | `POST /todo/pull` `{list, since}` · `POST /todo/push` `{list, rows}` · `POST /todo/ics` `{list, url}` | app | Private daily to-do list. Each task is encrypted on the device with a key from your private code; the server stores only ciphertext. `/todo/ics` fetches your Restaurant365 calendar link so the app can add shifts. `/todo/sched/set·del·status`: daily 4 AM Pacific check that adds new or changed shifts, encrypted to the app's public key so the worker can write them but not read your list. |
+| `GET /cam/checks` | anyone | Scripps Pier underwater cam uptime log, newest first (`at` ms, `status` up/down/unknown). The worker checks at :55 each daylight hour (`src/cam.js`); the page is `/scrippscam/`. |
 | `GET /tiles/<path>` | anyone | Depth-map tiles from R2 (off until R2 is turned on). |
 
 Owner = header `Authorization: Bearer <OWNER_CODE>`.

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scripps cam uptime</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071a24);--ink:light-dark(#0b2632,#e6f3f5);--soft:light-dark(#4b6570,#9dbac3);--none:light-dark(#e3ebed,#14303c);--up:light-dark(#0b8f9c,#3cc9d0);--down:light-dark(#d9482b,#ff7a59);--unk:light-dark(#97a6ac,#6b828b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif}
+.w{max-width:960px;margin:auto;padding:24px 16px}
+header{background:#0a3a4a;color:#fff}
+h1{font-size:18px;margin:0;font-weight:500}
+#now{font-size:44px;line-height:1.1;font-weight:700;margin:6px 0}
+header p{margin:0;color:#cfe5ea}header a{color:#fff}
+h2{font-size:21px;margin:8px 0 10px}
+.k{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--soft);font-size:14px;margin-bottom:12px}
+.k i{display:inline-block;width:13px;height:13px;margin-right:6px;vertical-align:-1px}
+.r{display:grid;grid-template-columns:74px minmax(0,1fr) 44px;gap:8px;align-items:center;margin-bottom:4px;font-size:13px}
+.c{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px}
+.c b{height:24px;background:var(--none)}
+.c span{color:var(--soft)}
+b.up,i.up{background:var(--up)!important}b.down,i.down{background:var(--down)!important}b.unknown,i.unknown{background:var(--unk)!important}i.none{background:var(--none)}
+.r em{font-style:normal;text-align:right}
+ul{list-style:none;padding:0;margin:0}li{padding:9px 0;border-bottom:1px solid var(--none)}
+</style></head><body>
+<header><div class="w"><h1>Scripps Pier underwater cam</h1><div id="now">Loading</div><p id="sub"></p>
+<p><a href="https://hdontap.com/stream/018408/scripps-pier-underwater-live-webcam/">Open the cam</a></p></div></header>
+<main class="w">
+<h2>Hour by hour</h2>
+<div class="k"><span><i class="up"></i>Up</span><span><i class="down"></i>Down</span><span><i class="unknown"></i>Couldn't tell</span><span><i class="none"></i>No check or night</span></div>
+<div id="grid"></div>
+<h2 style="margin-top:32px">Ups and downs</h2><ul id="ch"></ul>
+<p style="color:var(--soft);font-size:14px">San Diego time. Checked once an hour in daylight, so changes are accurate to about an hour. The percentage is the share of that day's checks that found it up.</p>
+</main>
+<script>{
+const $=i=>document.getElementById(i),Z='America/Los_Angeles';
+const F=o=>new Intl.DateTimeFormat('en-US',{timeZone:Z,...o});
+const day=F({weekday:'short',month:'numeric',day:'numeric'}),hr=F({hour:'numeric',hourCycle:'h23'}),full=F({weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const W={up:'Up',down:'Down',unknown:"Couldn't tell"};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const span=ms=>{const h=Math.round(ms/36e5);return h<1?'under an hour':h<48?h+(h===1?' hour':' hours'):Math.round(h/24)+' days'};
+function draw(rows){
+ rows=rows.filter(r=>W[r.status]&&r.at>0).map(r=>({s:r.status,d:r.detail||'',t:+r.at})).sort((a,b)=>a.t-b.t);
+ if(!rows.length){$('now').textContent='No checks yet';return}
+ const known=rows.filter(r=>r.s!=='unknown'),runs=[];
+ for(const r of known){if(!runs.length||runs.at(-1).s!==r.s)runs.push({s:r.s,t:r.t})}
+ const last=rows.at(-1),cur=runs.at(-1);
+ $('now').textContent=last.s==='unknown'?"Couldn't tell":W[last.s];
+ $('sub').textContent='Last checked '+full.format(last.t)+(cur&&last.s!=='unknown'?(runs.length>1?'. Since ':'. Every check since ')+full.format(cur.t):'');
+ const days=new Map();
+ for(const r of rows){const k=day.format(r.t);if(!days.has(k))days.set(k,[]);days.get(k).push(r)}
+ const g=$('grid');g.replaceChildren();
+ const h=el('div','r'),hc=el('div','c');h.append(el('span'),hc,el('em'));
+ [['12a',0],['6a',6],['12p',12],['6p',18]].forEach(([x,i])=>{const s=el('span','',x);s.style.gridColumn=(i+1)+' / span 6';hc.append(s)});g.append(h);
+ for(const [k,v] of [...days].reverse()){
+  const r=el('div','r'),c=el('div','c'),by={};v.forEach(x=>by[+hr.format(x.t)]=x);
+  for(let i=0;i<24;i++){const x=by[i],b=el('b',x?x.s:'');if(x)b.title=full.format(x.t)+': '+W[x.s]+(x.d?' ('+x.d+')':'');c.append(b)}
+  const n=v.filter(x=>x.s!=='unknown'),u=n.filter(x=>x.s==='up').length;
+  r.append(el('span','',k),c,el('em','',n.length?Math.round(100*u/n.length)+'%':''));g.append(r)}
+ $('ch').replaceChildren(...runs.map((r,i)=>{const e=runs[i+1];return el('li','',(i?(r.s==='up'?'Came up ':'Went down '):(r.s==='up'?'Up at first check ':'Down at first check '))+full.format(r.t)+(e?', for about '+span(e.t-r.t):', and still '+r.s+' at the last check'))}).reverse());
+}
+const load=()=>fetch('https://aradziev-api.aradziev.workers.dev/cam/checks').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>draw(j.checks)).catch(()=>{if(!$('sub').textContent){$('now').textContent="Couldn't load the log";$('sub').textContent='Reload to try again.'}});
+load();setInterval(load,3e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+}</script></body></html>

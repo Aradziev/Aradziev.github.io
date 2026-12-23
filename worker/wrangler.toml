@@ -3,6 +3,7 @@
 #          /push/*  Workout App rest-timer notifications
 #          /tiles/* depth-map tiles (needs R2, see README)
 #          /sync/*  encrypted cloud backup for Workout App, Apnea Tables, Tip Calculator
+#          /cam/*   Scripps Pier cam uptime log
 #          /todo/*  encrypted daily to-do list (private app), schedule feed, task-start alerts
 name = "aradziev-api"
 main = "src/index.js"
@@ -11,8 +12,11 @@ workers_dev = true
 
 # Dive Forecast good-day alerts: after the ~7 AM Pacific forecast (15:30-16:30 UTC covers PST and PDT).
 # Today app: 11:00/12:00 UTC = 4 AM Pacific (PDT/PST) work-schedule check; the handler runs only the 4 AM one.
+# Scripps cam uptime: every hour at :55; the handler skips the night.
+# Cloudflare's free plan allows 5 schedules, so times are combined where possible. The strings must
+# match the ones compared in scheduled() in src/index.js.
 [triggers]
-crons = ["30 15 * * *", "0 16 * * *", "30 16 * * *", "0 11 * * *", "0 12 * * *"]
+crons = ["30 15,16 * * *", "0 16 * * *", "0 11,12 * * *", "55 * * * *"]
 
 [vars]
 ALLOWED_ORIGINS = "https://aradziev.github.io,https://undertopo.com,https://www.undertopo.com"
