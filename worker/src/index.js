@@ -61,7 +61,7 @@ export default {
       if (p.startsWith('/push/')) return await push(req, env, p, cors);
       if (p.startsWith('/tiles/')) return await tiles(req, env, p, cors, ctx);
       if (p.startsWith('/sync/')) return await sync(req, env, p, cors);
-      if (p === '/cam/checks' && req.method === 'GET') return json({ checks: await camList(env) }, 200, { ...cors, 'Cache-Control': 'max-age=60' });
+      if (p === '/cam/checks' && req.method === 'GET') return json({ until: env.CAM_UNTIL || null, checks: await camList(env) }, 200, { ...cors, 'Cache-Control': 'max-age=60' });
       if (p.startsWith('/todo/')) return await todo(req, env, p, cors);
       return json({ error: 'not found' }, 404, cors);
     } catch (e) {
@@ -71,6 +71,7 @@ export default {
   // Cron: a few tries after the 7 AM forecast; each run sends at most once per forecast.
   async scheduled(event, env, ctx) {
     if (event.cron === '55 * * * *') {
+      if (env.CAM_UNTIL && laDate(new Date(event.scheduledTime)) > env.CAM_UNTIL) return; // finished
       ctx.waitUntil(camCheck(env, event.scheduledTime).then(m => console.log('cam check:', m)));
       return;
     }

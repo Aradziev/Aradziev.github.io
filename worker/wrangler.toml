@@ -21,6 +21,8 @@ crons = ["30 15,16 * * *", "0 16 * * *", "0 11,12 * * *", "55 * * * *"]
 [vars]
 ALLOWED_ORIGINS = "https://aradziev.github.io,https://undertopo.com,https://www.undertopo.com"
 VAPID_SUBJECT = "https://aradziev.github.io"
+# Last day (Pacific) of the Scripps cam uptime checks. Move it later to extend.
+CAM_UNTIL = "2026-12-30"
 
 # Database for dive logs, push subscriptions and settings.
 # database_id is filled in once the database exists (see README step 3).

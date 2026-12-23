@@ -30,7 +30,7 @@ ul{list-style:none;padding:0;margin:0}li{padding:9px 0;border-bottom:1px solid v
 <div class="k"><span><i class="up"></i>Up</span><span><i class="down"></i>Down</span><span><i class="unknown"></i>Couldn't tell</span><span><i class="none"></i>No check or night</span></div>
 <div id="grid"></div>
 <h2 style="margin-top:32px">Ups and downs</h2><ul id="ch"></ul>
-<p style="color:var(--soft);font-size:14px">San Diego time. Checked once an hour in daylight, so changes are accurate to about an hour. The percentage is the share of that day's checks that found it up.</p>
+<p style="color:var(--soft);font-size:14px">San Diego time. Checked once an hour in daylight, so changes are accurate to about an hour. <span id="until"></span> The percentage is the share of that day's checks that found it up.</p>
 </main>
 <script>{
 const $=i=>document.getElementById(i),Z='America/Los_Angeles';
@@ -59,6 +59,6 @@ function draw(rows){
   r.append(el('span','',k),c,el('em','',n.length?Math.round(100*u/n.length)+'%':''));g.append(r)}
  $('ch').replaceChildren(...runs.map((r,i)=>{const e=runs[i+1];return el('li','',(i?(r.s==='up'?'Came up ':'Went down '):(r.s==='up'?'Up at first check ':'Down at first check '))+full.format(r.t)+(e?', for about '+span(e.t-r.t):', and still '+r.s+' at the last check'))}).reverse());
 }
-const load=()=>fetch('https://aradziev-api.aradziev.workers.dev/cam/checks').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>draw(j.checks)).catch(()=>{if(!$('sub').textContent){$('now').textContent="Couldn't load the log";$('sub').textContent='Reload to try again.'}});
+const load=()=>fetch('https://aradziev-api.aradziev.workers.dev/cam/checks').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{draw(j.checks);if(/^\d{4}-\d\d-\d\d$/.test(j.until))$('until').textContent='Last day of checks: '+day.format(Date.parse(j.until+'T20:00:00Z'))+'.'}).catch(()=>{if(!$('sub').textContent){$('now').textContent="Couldn't load the log";$('sub').textContent='Reload to try again.'}});
 load();setInterval(load,3e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }</script></body></html>
