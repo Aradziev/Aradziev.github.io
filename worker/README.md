@@ -18,7 +18,7 @@ One small backend for the site's apps. Free Cloudflare plan covers it.
 | `GET /cam/checks` | anyone | Scripps Pier underwater cam uptime log, newest first (`at` ms, `status` up/down/unknown). The worker checks at :55 each daylight hour (`src/cam.js`); the page is `/scrippscam/`. |
 | `GET /tiles/<path>` | anyone | Depth-map tiles from R2 (off until R2 is turned on). |
 
-Owner = header `Authorization: Bearer <OWNER_CODE>`. Ten wrong codes in a row lock that visitor out for an hour (429), even with the right code.
+Owner = header `Authorization: Bearer <OWNER_CODE>`. Ten wrong codes in a row lock that visitor out for a minute (429), even with the right code; more wrong codes make it 5, 15 and then 60 minutes.
 
 Storage: D1 database `aradziev-db` (logs, push subscriptions, the Worker's own push keys, encrypted app backups),
 one Durable Object per phone for rest timers, R2 bucket `aradziev-tiles` later.

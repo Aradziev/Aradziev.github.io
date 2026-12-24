@@ -30,7 +30,7 @@
 // push to each Dive Forecast subscriber when a day this week newly reaches their rating.
 //
 // Owner routes need header  Authorization: Bearer <OWNER_CODE>  (a Worker secret).
-// Ten wrong codes in a row lock that visitor out for an hour, even with the right code (ownerCheck).
+// Ten wrong codes in a row lock that visitor out, a minute at first and then longer, even with the right code (ownerCheck).
 
 import { DurableObject } from 'cloudflare:workers';
 import { camCheck, camList } from './cam.js';
@@ -38,8 +38,8 @@ import { camCheck, camList } from './cam.js';
 const SPOTS = new Set(['carlsbad', 'leucadia', 'solana', 'shores', 'boomer', 'wipeout',
   'windansea', 'oceanbeach', 'sunsetcliffs', 'lajolla', 'pointloma', 'moonlight']);
 const MAX_PER_HOUR = 5;          // public submissions per IP per hour
-const MAX_TRIES = 10;            // wrong owner codes in a row per visitor, then locked out
-const LOCK_MS = 60 * 60 * 1000;  // for this long
+// Wrong owner codes in a row, per visitor: the 10th locks for 1 minute, the 15th for 5, the 20th for 15, then every 5th for an hour.
+const LOCKS = [[10, 1], [15, 5], [20, 15], [25, 60]], MIN = 60 * 1000, DAY = 24 * 60 * MIN;
 const MAX_TIMER_S = 60 * 60;     // longest rest timer
 
 export default {
@@ -545,13 +545,18 @@ function int(v, lo, hi) { const n = num(v, lo, hi); return n == null ? null : Ma
 // The right code clears the count. While locked, the right code is refused too, otherwise a guesser could tell when it's right.
 async function ownerCheck(req, env) {
   if (!env.OWNER_CODE || !req.headers.get('Authorization')) return { ok: false };
-  const now = Date.now(), id = await sha('try:' + netOf(req.headers.get('CF-Connecting-IP') || 'x'));
-  const t = await env.DB.prepare(`INSERT INTO owner_tries (who,n,until) VALUES (?1,1,?2) ON CONFLICT(who) DO UPDATE SET
-      n = CASE WHEN until<=?3 THEN 1 ELSE n+1 END,
-      until = CASE WHEN until<=?3 OR n<?4 THEN ?2 ELSE until END RETURNING n, until`).bind(id, now + LOCK_MS, now, MAX_TRIES).first();
-  if (t.n > MAX_TRIES) return { ok: false, locked: true, wait: Math.max(1, Math.ceil((t.until - now) / 1000)) };
-  if (!isOwner(req, env)) return { ok: false, left: MAX_TRIES - t.n };
-  await env.DB.prepare('DELETE FROM owner_tries WHERE who=? OR until<=?').bind(id, now).run();
+  const now = Date.now(), id = await sha('try:' + netOf(req.headers.get('CF-Connecting-IP') || 'x')), me = crypto.randomUUID();
+  const [a, b, c, d] = LOCKS.map(l => l[0]), [la, lb, lc, ld] = LOCKS.map(l => l[1] * MIN);
+  const t = await env.DB.prepare(`INSERT INTO owner_tries (who,n,until,seen,try) VALUES (?1,1,0,?2,?3) ON CONFLICT(who) DO UPDATE SET
+      n     = CASE WHEN until>?2 THEN n WHEN seen<?2-${DAY} THEN 1 ELSE n+1 END,
+      until = CASE WHEN until>?2 THEN until WHEN seen<?2-${DAY} THEN 0
+                   WHEN n+1=${a} THEN ?2+${la} WHEN n+1=${b} THEN ?2+${lb} WHEN n+1=${c} THEN ?2+${lc}
+                   WHEN n+1>=${d} AND (n+1)%5=0 THEN ?2+${ld} ELSE 0 END,
+      seen  = CASE WHEN until>?2 THEN seen ELSE ?2 END,
+      try   = CASE WHEN until>?2 THEN try ELSE ?3 END RETURNING n, until, try`).bind(id, now, me).first();
+  if (t.try !== me) return { ok: false, locked: true, wait: Math.max(1, Math.ceil((t.until - now) / 1000)) };
+  if (!isOwner(req, env)) return { ok: false, left: t.until > now ? 0 : (t.n < a ? a : (Math.floor(t.n / 5) + 1) * 5) - t.n };
+  await env.DB.prepare('DELETE FROM owner_tries WHERE who=? OR seen<?').bind(id, now - DAY).run();
   return { ok: true };
 }
 // One home has one IPv4 address but countless IPv6 ones, all sharing the first four groups.
