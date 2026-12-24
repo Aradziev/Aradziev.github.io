@@ -1,5 +1,5 @@
 // Service worker: works offline. Bump CACHE when files change.
-const CACHE = 't-v7';
+const CACHE = 't-v8';
 const SHELL = ['./', 'index.html', '../lock.js?v=1', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'bg/t.webp', 'bg/w.webp'];
 
 self.addEventListener('install', e => {
