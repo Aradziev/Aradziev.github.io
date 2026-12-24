@@ -4,6 +4,7 @@
 //   POST /dive/logs                 anyone: submit a dive (owner code => approved at once)
 //   GET  /dive/logs                 approved logs (the daily forecast reads these)
 //   GET  /dive/logs/pending         owner: review queue
+//   GET  /dive/feed                 which copy of the forecast the good-day alerts read, and its time
 //   POST /dive/logs/:id/approve     owner
 //   POST /dive/logs/:id/reject      owner
 //   GET  /push/key                  public VAPID key for subscribing
@@ -124,6 +125,7 @@ async function dive(req, env, p, cors) {
       FROM dive_logs WHERE status='approved' ORDER BY date DESC, id DESC LIMIT 500`).all();
     return json({ logs: results }, 200, { ...cors, 'Cache-Control': 'max-age=60' });
   }
+  if (p === '/dive/feed' && req.method === 'GET') { const g = await diveFeed(); return json({ from: g && g.f, generated_at: g && g.d.generated_at }, 200, cors); }
   if (!isOwner(req, env)) return json({ error: env.OWNER_CODE ? 'owner code required' : 'OWNER_CODE secret not set' }, 401, cors);
   if (p === '/dive/logs/pending' && req.method === 'GET') {
     const { results } = await env.DB.prepare(`SELECT id,created_at,date,spot_id,score,vis_low_ft,vis_high_ft,note,name,dive_time,surge,water_f,activity
@@ -180,10 +182,18 @@ async function push(req, env, p, cors) {
 // After each morning forecast, every subscriber gets one push if any day still ahead in the forecast
 // (today included, if its best-time window hasn't ended) reaches their rating and they haven't
 // already been alerted about that day. A day that drops below and comes back alerts again.
+// The forecast lives at undertopo.com; the old copy on GitHub Pages is the fallback. The newer of the two counts.
+async function diveFeed() {
+  const from = ['https://undertopo.com/feed/', 'https://aradziev.github.io/dive/'];
+  const got = await Promise.all(from.map(async f => {
+    try { const r = await fetch(f + 'data/forecast.json?t=' + Date.now(), { cf: { cacheTtl: 0 } }); return r.ok ? { f, d: await r.json() } : null; } catch { return null; }
+  }));
+  return got.filter(x => x && x.d.generated_at).sort((a, b) => (a.d.generated_at < b.d.generated_at ? 1 : -1))[0] || null;
+}
 async function diveAlerts(env) {
-  const r = await fetch('https://aradziev.github.io/dive/data/forecast.json?t=' + Date.now(), { cf: { cacheTtl: 0 } });
-  if (!r.ok) return 'forecast ' + r.status;
-  const d = await r.json();
+  const got = await diveFeed();
+  if (!got) return 'no forecast';
+  const d = got.d;
   const tz = 'America/Los_Angeles';
   const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
   const today = fmt.format(new Date());
