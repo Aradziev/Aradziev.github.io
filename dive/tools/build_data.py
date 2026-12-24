@@ -92,6 +92,26 @@ for day in sorted(frames):
 if cam.get("image") and cam_hist and cam_hist[-1].get("img") and cam_hist[-1].get("at") == cam.get("at"):
     cam = {k: v for k, v in cam.items() if k != "image"}
     cam["img"] = cam_hist[-1]["img"]
+# No picture this time: say why. The cam's own page tells an offline cam ("Currently Offline", no stream address) from a changed
+# page, which the forecast can't tell by itself. The evening run keeps what the morning run found.
+alerts = load("alerts.json", [])
+if cam.get("at") and cam.get("vis_low_ft") is None and not cam.get("image") and not cam.get("img"):
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from cam_retry import look, without_cam, pt, clock
+        try:
+            before = json.load(open(out)).get("cam") or {}
+        except Exception:
+            before = {}
+        off = before.get("status") == "offline" if before.get("at") == cam["at"] else look()[0] == "offline"
+        if off:
+            text = f"The Scripps Pier cam was offline at {clock(pt(cam['at']))}, so today's ratings were made without it."
+            cam = dict(cam, status="offline", pilings="No picture: the cam was offline.")
+            alerts = without_cam(alerts) + [{"id": "cam-offline", "kind": "Cam check", "text": text}]
+            print("pier cam: OFFLINE, its own page says so. In the notification and reply give the reason as just \"cam offline\"; "
+                  "the page hasn't changed and the script isn't broken.")
+    except Exception as e:
+        print("pier cam: could not check why there's no picture:", e)
 if new_files:
     # Stage the new frames so the task's commit of forecast.json includes them.
     try:
@@ -195,7 +215,7 @@ data = {
     "generated_at": summary.get("generated_at") or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     "summary": summary,
     "outlook": load("outlook.json", []),
-    "alerts": load("alerts.json", []),
+    "alerts": alerts,
     "buoys": load("buoys.json", []),
     "cam": cam,
     "cam_history": cam_hist,
