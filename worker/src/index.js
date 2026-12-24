@@ -567,7 +567,7 @@ function netOf(ip) {
   return all.slice(0, 4).map(x => parseInt(x || '0', 16).toString(16)).join(':');
 }
 function isOwner(req, env) {
-  const code = env.OWNER_CODE;
+  const code = (env.OWNER_CODE || '').trim();   // a line break pasted along with the code doesn't count
   const got = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   if (!code || !got || got.length !== code.length) return false;
   let d = 0; for (let i = 0; i < code.length; i++) d |= code.charCodeAt(i) ^ got.charCodeAt(i);
