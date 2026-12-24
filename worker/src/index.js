@@ -188,7 +188,8 @@ async function diveFeed() {
   const got = await Promise.all(from.map(async f => {
     try { const r = await fetch(f + 'data/forecast.json?t=' + Date.now(), { cf: { cacheTtl: 0 } }); return r.ok ? { f, d: await r.json() } : null; } catch { return null; }
   }));
-  return got.filter(x => x && x.d.generated_at).sort((a, b) => (a.d.generated_at < b.d.generated_at ? 1 : -1))[0] || null;
+  const ok = got.filter(x => x && x.d.generated_at);
+  return ok.reduce((a, b) => (a && a.d.generated_at >= b.d.generated_at ? a : b), null); // a tie goes to undertopo.com
 }
 async function diveAlerts(env) {
   const got = await diveFeed();
