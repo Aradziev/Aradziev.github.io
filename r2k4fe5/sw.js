@@ -1,6 +1,6 @@
 // Service worker: works offline. Bump CACHE when files change.
-const CACHE = 't-v6';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'bg/t.webp', 'bg/w.webp'];
+const CACHE = 't-v7';
+const SHELL = ['./', 'index.html', '../lock.js?v=1', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'bg/t.webp', 'bg/w.webp'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Private</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<style>
+html,body{height:100%;margin:0;background:#0b0e14;color:#e8edf4;font:16px/1.4 system-ui,sans-serif}
+form{box-sizing:border-box;width:min(340px,100%);margin:0 auto;padding:18vh 20px 0;display:grid;gap:12px}
+form[hidden]{display:none}
+h1{font-size:22px;font-weight:600;margin:0 0 4px}
+input,button{font:inherit;min-height:48px;border-radius:12px;box-sizing:border-box}
+input{padding:0 14px;border:1px solid #36404f;background:#151b25;color:inherit}
+button{border:0;background:#7cc4e8;color:#0b1f2e;font-weight:600;cursor:pointer}
+input:focus-visible,button:focus-visible{outline:3px solid #7cc4e8;outline-offset:2px}
+p{min-height:1.4em;margin:0;color:#ffb4a6;font-size:15px}
+</style>
+</head>
+<body>
+<form id="f" hidden autocomplete="off"><h1>Private</h1><input id="code" type="password" placeholder="Code" aria-label="Code"><button>Open</button><p id="msg" role="status"></p></form>
+<script src="../lock.js?v=1"></script>
+<script>
+{
+const LOCK=null;
+const PAGE="";
+const $=i=>document.getElementById(i),ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+// the same remembered code as the homepage: 30 days, then asked again
+const forget=()=>['pk','pk-at','staticrypt_passphrase','staticrypt_expiration'].forEach(ls.del);
+async function go(code){const k=await Lock.open(LOCK,code);if(!k)return false;const h=await Lock.unseal(k,PAGE);document.open();document.write(h);document.close();return true}
+$('f').onsubmit=async e=>{e.preventDefault();const c=$('code').value.trim();if(!c)return;$('msg').textContent='Checking…';ls.set('pk',c);ls.set('pk-at',String(Date.now()));
+  try{if(await go(c))return;$('msg').textContent='Wrong code'}catch{$('msg').textContent='Could not open it. Try again.'}ls.del('pk')};
+(async()=>{
+  if(/staticrypt_logout/.test(location.search+location.hash))forget();
+  let c=ls.get('pk');if(c&&Date.now()-(+ls.get('pk-at')||0)>30*864e5){forget();c=null}
+  if(c&&await go(c).catch(()=>false))return;
+  $('f').hidden=false;$('code').focus();
+})();
+}
+</script>
+</body>
+</html>

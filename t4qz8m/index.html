@@ -353,11 +353,13 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
   <button>Unlock</button><output id="gmsg"></output>
 </form></div>
 
+<script src="../lock.js?v=1"></script>
 <script>
 {
 const API='https://aradziev-api.aradziev.workers.dev';
 /* The list has its own random key, kept here encrypted with your private site code.
-   Your code opens it once per device; after that only the list key is remembered. */
+   Your code opens it once per device; after that only the list key is remembered. How the lock works: lock.js. */
+const LOCK=null;
 const LIST={"s":"FaY6tLpfjRnVCBrMTrgrrg==","i":"syYI/mXMumFod78w","c":"Be3V4DPHotsMITtJu/1uQi1oJ/NYFXjOatoOdOgC/WboreZYs1Lx35IQyK4="};
 const $=i=>document.getElementById(i);
 const pad=n=>String(n).padStart(2,'0');
@@ -388,6 +390,7 @@ async function derive(code){
 }
 async function listKey(code){
   if(!LIST)return null;
+  if(LOCK){const k=await Lock.open(LOCK,code);return k?Lock.unseal(k,LIST).catch(()=>null):null}
   try{const base=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveKey']);
     const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:d64(LIST.s),iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
     return dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d64(LIST.i)},k,d64(LIST.c)))}catch{return null}

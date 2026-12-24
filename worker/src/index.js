@@ -333,7 +333,7 @@ async function tiles(req, env, p, cors, ctx) {
 // The phone sends {id, app, data}: id is SHA-256 of its private sync key (with a prefix), data is
 // AES-GCM ciphertext made with a different hash of the same key. So this Worker never sees the key
 // or the contents, and only a phone holding the key can find or read a backup.
-const SYNC_APPS = new Set(['workout', 'apnea', 'tip']);
+const SYNC_APPS = new Set(['workout', 'apnea', 'tip', 'lock']) /* lock: the homepage's Change code button, see tools/lock.mjs */;
 const SYNC_MAX = 900 * 1024; // D1 rows top out near 1 MB
 async function sync(req, env, p, cors) {
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405, cors);
