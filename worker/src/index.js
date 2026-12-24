@@ -30,6 +30,7 @@
 // push to each Dive Forecast subscriber when a day this week newly reaches their rating.
 //
 // Owner routes need header  Authorization: Bearer <OWNER_CODE>  (a Worker secret).
+// Ten wrong codes in a row lock that visitor out for an hour, even with the right code (ownerCheck).
 
 import { DurableObject } from 'cloudflare:workers';
 import { camCheck, camList } from './cam.js';
@@ -37,6 +38,8 @@ import { camCheck, camList } from './cam.js';
 const SPOTS = new Set(['carlsbad', 'leucadia', 'solana', 'shores', 'boomer', 'wipeout',
   'windansea', 'oceanbeach', 'sunsetcliffs', 'lajolla', 'pointloma', 'moonlight']);
 const MAX_PER_HOUR = 5;          // public submissions per IP per hour
+const MAX_TRIES = 10;            // wrong owner codes in a row per visitor, then locked out
+const LOCK_MS = 60 * 60 * 1000;  // for this long
 const MAX_TIMER_S = 60 * 60;     // longest rest timer
 
 export default {
@@ -87,9 +90,11 @@ export default {
 
 // ---------- dive logs ----------
 async function dive(req, env, p, cors) {
+  const who = await ownerCheck(req, env);   // {ok} | {ok:false, left} | {locked, wait}
+  if (who.locked) return json({ error: 'too many wrong owner codes, try again later', locked: true, wait_s: who.wait }, 429, { ...cors, 'Retry-After': String(who.wait) });
   if (p === '/dive/logs' && req.method === 'POST') {
     const b = await body(req);
-    const owner = isOwner(req, env);
+    const owner = who.ok;
     const d = {
       date: String(b.date || ''), spot_id: String(b.spot_id || ''),
       score: num(b.score, 1, 5), vis_low_ft: int(b.vis_low_ft, 0, 120), vis_high_ft: int(b.vis_high_ft, 0, 120),
@@ -126,7 +131,7 @@ async function dive(req, env, p, cors) {
     return json({ logs: results }, 200, { ...cors, 'Cache-Control': 'max-age=60' });
   }
   if (p === '/dive/feed' && req.method === 'GET') { const g = await diveFeed(); return json({ from: g && g.f, generated_at: g && g.d.generated_at }, 200, cors); }
-  if (!isOwner(req, env)) return json({ error: env.OWNER_CODE ? 'owner code required' : 'OWNER_CODE secret not set' }, 401, cors);
+  if (!who.ok) return json({ error: env.OWNER_CODE ? 'owner code required' : 'OWNER_CODE secret not set', left: who.left }, 401, cors);
   if (p === '/dive/logs/pending' && req.method === 'GET') {
     const { results } = await env.DB.prepare(`SELECT id,created_at,date,spot_id,score,vis_low_ft,vis_high_ft,note,name,dive_time,surge,water_f,activity
       FROM dive_logs WHERE status='pending' ORDER BY id`).all();
@@ -536,6 +541,26 @@ async function body(req) {
 }
 function num(v, lo, hi) { if (v === '' || v == null) return null; const n = +v; return Number.isFinite(n) && n >= lo && n <= hi ? n : null; }
 function int(v, lo, hi) { const n = num(v, lo, hi); return n == null ? null : Math.round(n); }
+// The try is counted before the code is looked at, in one database step, so many guesses sent at once can't slip past the limit.
+// The right code clears the count. While locked, the right code is refused too, otherwise a guesser could tell when it's right.
+async function ownerCheck(req, env) {
+  if (!env.OWNER_CODE || !req.headers.get('Authorization')) return { ok: false };
+  const now = Date.now(), id = await sha('try:' + netOf(req.headers.get('CF-Connecting-IP') || 'x'));
+  const t = await env.DB.prepare(`INSERT INTO owner_tries (who,n,until) VALUES (?1,1,?2) ON CONFLICT(who) DO UPDATE SET
+      n = CASE WHEN until<=?3 THEN 1 ELSE n+1 END,
+      until = CASE WHEN until<=?3 OR n<?4 THEN ?2 ELSE until END RETURNING n, until`).bind(id, now + LOCK_MS, now, MAX_TRIES).first();
+  if (t.n > MAX_TRIES) return { ok: false, locked: true, wait: Math.max(1, Math.ceil((t.until - now) / 1000)) };
+  if (!isOwner(req, env)) return { ok: false, left: MAX_TRIES - t.n };
+  await env.DB.prepare('DELETE FROM owner_tries WHERE who=? OR until<=?').bind(id, now).run();
+  return { ok: true };
+}
+// One home has one IPv4 address but countless IPv6 ones, all sharing the first four groups.
+function netOf(ip) {
+  if (!ip.includes(':') || ip.includes('.')) return ip;
+  const [a, b] = ip.split('::'), h = a ? a.split(':') : [], z = b ? b.split(':') : [];
+  const all = b === undefined ? h : [...h, ...Array(Math.max(0, 8 - h.length - z.length)).fill('0'), ...z];
+  return all.slice(0, 4).map(x => parseInt(x || '0', 16).toString(16)).join(':');
+}
 function isOwner(req, env) {
   const code = env.OWNER_CODE;
   const got = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
