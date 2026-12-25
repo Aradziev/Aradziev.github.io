@@ -31,7 +31,7 @@ first time, applies `migrations/`, deploys, and sets the owner code. Repo secret
 - `CLOUDFLARE_API_TOKEN` — Cloudflare → My Profile → API Tokens → Create Token →
   "Edit Cloudflare Workers" template, then add **Account · D1 · Edit**.
 - `CLOUDFLARE_ACCOUNT_ID` — shown on the Cloudflare dashboard (Workers & Pages, right side).
-- `OWNER_CODE` — any long private code you pick.
+- `OWNER_CODE` — any long private code you pick (no spaces). A new one works only after the next deploy: push any change in `worker/`, or run the workflow by hand.
 
 The account also needs a workers.dev subdomain (Workers & Pages page, first visit).
 
