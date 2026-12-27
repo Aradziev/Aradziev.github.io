@@ -221,7 +221,7 @@ input.tdisp{-webkit-background-clip:border-box;background:transparent;color:var(
     <h2 id="optH">Options</h2>
     <label class="chk"><input type="checkbox" id="auto"> Start rest automatically when I add a set</label>
     <label class="chk" id="pushRow" hidden><input type="checkbox" id="pushOn"> Alert me when rest is over, even with the screen off</label>
-    <p class="sub" id="pushMsg" hidden style="margin:-6px 0 0 30px;font-size:13px"></p>
+    <p class="sub" id="pushMsg" hidden style="margin:-6px 0 0 30px;font-size:13px;text-transform:none;letter-spacing:0"></p>
     <div class="optrow" id="testRow" hidden><span>Alert outside the app</span><div class="seg"><button type="button" id="pushTest">Test</button></div></div>
     <p class="sub" id="testMsg" role="status" hidden style="margin:0;font-size:13px;text-transform:none;letter-spacing:0"></p>
     <label class="chk" id="wakeRow" hidden><input type="checkbox" id="wake"> Keep screen on while the app is open</label>
@@ -708,6 +708,8 @@ const API='https://aradziev-api.aradziev.workers.dev';
 const pushOK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol==='https:';
 var pushSub=null,pushSent=null,pushT=null,pushErr=false,pushJob=null; // var: drawTimer runs before this line
 const pushMsg=t=>{$('pushMsg').textContent=t||'';$('pushMsg').hidden=!t};
+// Once blocked, Chrome never shows its prompt again for a page, so spell out how to unblock.
+var BLOCKED='Chrome is blocking notifications for this site, so it won\'t ask again. Tap the icon just left of the web address, then Permissions, then turn on Notifications. Alerts then switch on here by themselves.';
 const b64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'='.repeat((4-s.length%4)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
 async function getSub(create){
   const reg=await navigator.serviceWorker.ready;
@@ -743,9 +745,9 @@ async function pushInit(){
   if(!pushOK)return;
   $('pushRow').hidden=false;
   const want=store.get('bench-push',true),perm=Notification.permission;
-  $('pushOn').checked=want&&perm!=='denied';
+  $('pushOn').checked=want&&perm==='granted'; // unticked until allowed, so tapping it brings up Chrome's prompt
   if(want&&perm==='granted'){try{pushSub=await getSub(true);pushSent=undefined;pushSync()}catch{pushMsg('Screen-off alerts couldn\'t start.')}}
-  if(want&&perm==='denied')pushMsg('Notifications are blocked for this app in Chrome settings.');
+  if(want&&perm==='denied')pushMsg(BLOCKED);
 }
 /* Alerts are on by default; Chrome only shows its permission prompt after a tap, so the first rest you start asks once. */
 let pushAsked=false;
@@ -753,13 +755,13 @@ window.pushAsk=async()=>{
   if(!pushOK||pushAsked||pushSub||!store.get('bench-push',true)||Notification.permission!=='default')return;
   pushAsked=true;
   const perm=await Notification.requestPermission();
-  if(perm!=='granted'){$('pushOn').checked=false;if(perm==='denied')pushMsg('Notifications are blocked. Allow them for this app in Chrome settings to get screen-off alerts.');return}
+  if(perm!=='granted'){$('pushOn').checked=false;if(perm==='denied')pushMsg(BLOCKED);return}
   try{pushSub=await getSub(true);pushSent=undefined;pushSync()}catch{pushMsg('Screen-off alerts couldn\'t start.')}
 };
 $('pushOn').onchange=async()=>{
   if($('pushOn').checked){
     const perm=await Notification.requestPermission();
-    if(perm!=='granted'){$('pushOn').checked=false;pushMsg(perm==='denied'?'Notifications are blocked. Allow them for this app in Chrome settings, then try again.':'');return}
+    if(perm!=='granted'){$('pushOn').checked=false;pushMsg(perm==='denied'?BLOCKED:'');return}
     try{pushSub=await getSub(true);store.set('bench-push',true);pushSent=undefined;pushSync();pushMsg(endAt?'':'On. Start a rest and you\'ll get an alert when it ends.')}
     catch{$('pushOn').checked=false;pushMsg('Couldn\'t turn on alerts. Check your connection and try again.')}
   }else{
@@ -773,12 +775,18 @@ $('testRow').hidden=!pushOK;
 $('pushTest').onclick=async()=>{
   const say=t=>{$('testMsg').textContent=t;$('testMsg').hidden=false};
   if(endAt&&endAt>Date.now())return say('Finish or reset the current rest first.');
-  if(!pushSub)return say(Notification.permission==='denied'?'Notifications are blocked for this app in your phone\'s settings.':'Turn on "Alert me when rest is over" first.');
+  if(!pushSub)return say(Notification.permission==='denied'?BLOCKED:'Turn on "Alert me when rest is over" first.');
   say('Setting it…');
   try{await pushPost('/push/timer',{subscription:pushSub.toJSON(),seconds:8});say('Set. Switch to another app or lock the phone now. The alert comes in 8 seconds.')}
   catch{say('The alert server couldn\'t be reached. Check your connection.')}
 };
 pushInit();
+/* Notifications allowed (or reset) in Chrome's settings while the app is open: catch up without a reload. */
+if(pushOK)navigator.permissions?.query({name:'notifications'}).then(st=>{st.onchange=()=>{
+  $('testMsg').hidden=true;
+  if(st.state==='granted'){store.set('bench-push',true);pushMsg('On. Start a rest and you\'ll get an alert when it ends.')}else pushMsg('');
+  pushInit();
+}}).catch(()=>{});
 
 /* ---------- cloud backup (encrypted, see ../sync.js) ---------- */
 window.cloud=window.CloudSync?CloudSync({app:'workout',get:()=>workouts,merge:list=>{
