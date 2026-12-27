@@ -37,11 +37,15 @@ for k in range(3): shot(f'6_over_{k}'); time.sleep(1)
 note(); time.sleep(4); print(log()); vib(); time.sleep(8); note()
 print('== screen off'); sh(f'am start -n {PK}/.MainActivity'); time.sleep(3); go(); time.sleep(2); clear(); go(); sh('input keyevent 223'); time.sleep(22); print(log()); vib(); sh('input keyevent 224'); sh('wm dismiss-keyguard')
 print('== killed mid-rest'); time.sleep(2); sh(f'am start -n {PK}/.MainActivity'); time.sleep(3); go(); time.sleep(2); clear(); go(); sh('input keyevent 3'); time.sleep(2); sh(f'su 0 kill -9 $(pidof {PK})'); time.sleep(20); print(log()); vib()
-print('== tap stops it'); sh(f'am start -n {PK}/.MainActivity'); time.sleep(12); sh('input swipe 500 1500 500 900 300'); time.sleep(2); go(); time.sleep(2); clear(); t0 = time.time(); go(); time.sleep(0.1)
-for _ in range(60):
-    if 'ring late' in log(): break
-    time.sleep(.3)
-sh('input tap 30 1200'); time.sleep(5); print(log()); vib()
+def untilring():
+    for _ in range(90):
+        if 'ring late' in log(): return
+        time.sleep(.3)
+print('== taps do not stop it'); sh(f'am start -n {PK}/.MainActivity'); time.sleep(12); sh('input swipe 500 1500 500 900 300'); time.sleep(2); go(); time.sleep(2); clear(); go(); untilring()
+sh('input tap 30 1200'); time.sleep(1); sh('input tap 30 1200'); time.sleep(8); print(log()); vib()
+print('== opening the app does not stop it'); go(); time.sleep(2); clear(); go(); sh('input keyevent 3'); untilring(); sh(f'am start -n {PK}/.MainActivity'); time.sleep(8); print(log()); vib()
+print('== Reset stops it'); go(); time.sleep(2); clear(); go(); print('wait', tap(lambda t: 'nothing' in t, 1)); untilring()
+b = [n for n in nodes() if (n.get('resource-id') or '') == 'tgo']; print('reset', len(b), tap(lambda t: t.endswith('|tgo'), 1)); time.sleep(8); print(log()); vib()
 print('== backup save and import')
 def find(name):
     for _ in range(25):

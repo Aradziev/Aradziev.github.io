@@ -72,7 +72,6 @@ public class MainActivity extends Activity {
       JSONObject o = new JSONObject(json);
       switch (o.getString("t")) {
         case "rest" -> RestService.set(this, o.getLong("endAt"));
-        case "stop" -> RestService.quiet();
         case "wake" -> {
           if (o.getBoolean("on")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
           else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -104,7 +103,7 @@ public class MainActivity extends Activity {
     picking.onReceiveValue(res == RESULT_OK && d != null && d.getData() != null ? new Uri[] { d.getData() } : null);
     picking = null;
   }
-  @Override protected void onStart() { super.onStart(); visible = true; RestService.quiet(); }
+  @Override protected void onStart() { super.onStart(); visible = true; }
   @Override protected void onStop() { visible = false; super.onStop(); }
   @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 }

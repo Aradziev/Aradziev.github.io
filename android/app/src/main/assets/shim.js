@@ -13,7 +13,6 @@
   HTMLMediaElement.prototype.play = () => Promise.resolve();
   window.AudioContext = window.webkitAudioContext = undefined;
   try { delete window.PushManager; } catch {}
-  document.addEventListener('pointerdown', () => post({ t: 'stop' }), { capture: true });
   // Things a plain WebView lacks.
   const lock = { request: async () => { post({ t: 'wake', on: true }); const l = new EventTarget(); l.release = async () => { post({ t: 'wake', on: false }); l.dispatchEvent(new Event('release')); }; return l; } };
   Object.defineProperty(Navigator.prototype, 'wakeLock', { value: lock, configurable: true });

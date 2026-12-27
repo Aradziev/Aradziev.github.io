@@ -25,8 +25,6 @@ public class RestService extends Service {
     if (at > System.currentTimeMillis()) c.startForegroundService(new Intent(c, RestService.class).putExtra("endAt", at));
     else if (live != null) live.finish(false);
   }
-  /** A tap in the app, or coming back to it: stop the alarm if it's sounding. */
-  static void quiet() { if (live != null && live.ringing) live.finish(false); }
 
   @Override public IBinder onBind(Intent i) { return null; }
   @Override public void onCreate() {
@@ -50,6 +48,9 @@ public class RestService extends Service {
     long left = Math.max(0, endAt - System.currentTimeMillis());
     wake.acquire(left + 30_000);
     if (left > 0) alarm(true);
+    // The sound starts a second early with silence, so headphones are awake for the first beep.
+    double lead = Math.min(1000, left) / 1000.0;
+    h.postDelayed(() -> beep(lead), left - (long) (lead * 1000));
     h.postDelayed(this::ring, left);
     Log.i(TAG, "scheduled in " + left + " ms backup=" + backup);
     return START_NOT_STICKY;
@@ -70,28 +71,31 @@ public class RestService extends Service {
     getSystemService(NotificationManager.class).notify(ID, over(seen, 0));
     Vibrator vib = getSystemService(VibratorManager.class).getDefaultVibrator();
     long[] t = new long[18]; int[] a = new int[18]; // buzzes in time with the nine beeps
-    for (int k = 0; k < 9; k++) { t[2 * k] = k == 0 ? 0 : k % 3 == 0 ? 300 : 50; t[2 * k + 1] = 300; a[2 * k + 1] = 255; }
+    for (int k = 0; k < 9; k++) { t[2 * k] = k == 0 ? 0 : k % 3 == 0 ? 1000 : 50; t[2 * k + 1] = 300; a[2 * k + 1] = 255; }
     vib.vibrate(VibrationEffect.createWaveform(t, a, -1), VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM));
-    beep();
-    Log.i(TAG, "ring late=" + (System.currentTimeMillis() - endAt) + " ms seen=" + seen + " track=" + track.getPlayState());
-    h.postDelayed(() -> { Log.i(TAG, "played " + track.getPlaybackHeadPosition() + " frames"); finish(!seen); }, 4000);
-  }
-
-  /** The web app's sound: three 880 Hz beeps, looped three times. Media volume, music lowered meanwhile. */
-  private void beep() {
-    final int rate = 44100, n = (int) (3.9 * rate);
-    short[] pcm = new short[n];
-    for (int i = 0; i < n; i++) {
-      double t = i / (double) rate % 1.3, u = t % .35;
-      if (t < 1.05 && u < .3) pcm[i] = (short) (32767 * .3 * Math.pow(.001 / .3, Math.min(1, u / .25)) * Math.sin(2 * Math.PI * 880 * u));
-    }
-    AudioAttributes at = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+    AudioAttributes at = media();
     focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(at).build();
     Log.i(TAG, "focus=" + getSystemService(AudioManager.class).requestAudioFocus(focus));
-    track = new AudioTrack.Builder().setAudioAttributes(at).setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(n * 2)
+    Log.i(TAG, "ring late=" + (System.currentTimeMillis() - endAt) + " ms seen=" + seen + " track=" + track.getPlayState());
+    h.postDelayed(() -> { Log.i(TAG, "played " + track.getPlaybackHeadPosition() + " frames"); finish(!seen); }, 6500); // sets end at 5 s; the rest covers Bluetooth delay
+  }
+
+  /** The web app's sound: three 880 Hz beeps, looped three times a second apart. Media volume. */
+  private void beep(double lead) {
+    final int rate = 44100, n = (int) ((lead + 5.1) * rate);
+    short[] pcm = new short[n];
+    for (int i = 0; i < n; i++) {
+      double s = i / (double) rate - lead, t = s % 2, u = t % .35;
+      if (s >= 0 && t < 1.05 && u < .3) pcm[i] = (short) (32767 * .3 * Math.pow(.001 / .3, Math.min(1, u / .25)) * Math.sin(2 * Math.PI * 880 * u));
+    }
+    track = new AudioTrack.Builder().setAudioAttributes(media()).setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(n * 2)
       .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build()).build();
     track.write(pcm, 0, n);
     track.play();
+  }
+
+  private static AudioAttributes media() {
+    return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
   }
 
   private void silence() {
@@ -106,7 +110,7 @@ public class RestService extends Service {
     h.removeCallbacksAndMessages(null);
     silence(); alarm(false);
     stopForeground(STOP_FOREGROUND_REMOVE);
-    if (keepNote) getSystemService(NotificationManager.class).notify(ID + 1, over(true, 6000)); // up for about 10 s in all
+    if (keepNote) getSystemService(NotificationManager.class).notify(ID + 1, over(true, 4000)); // up for about 10 s in all
     if (wake.isHeld()) wake.release();
     live = null;
     stopSelf();
