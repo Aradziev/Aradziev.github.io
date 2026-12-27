@@ -1,6 +1,6 @@
 name: Android app
 on: { push: { branches: [android-app], paths: ['android/**', '.github/workflows/android.yml'] } }
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,8 +12,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.10.2 }
       - run: gradle -p android assembleRelease --no-daemon -q && cp android/app/build/outputs/apk/release/app-release.apk workout.apk && ls -l workout.apk
-      - uses: actions/upload-artifact@v4
-        with: { name: apk, path: workout.apk }
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -23,6 +21,10 @@ jobs:
           profile: pixel_7
           disable-animations: true
           script: adb install -r workout.apk && python3 android/test/run.py
+      # The finished app and the emulator screenshots go to their own one-commit branch.
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: shots, path: out }
+        run: |
+          mkdir -p pub && cp workout.apk pub/ && cp out/* pub/ || true
+          cd pub && git init -q -b android-build && git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Workout app build ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-build

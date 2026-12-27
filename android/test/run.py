@@ -42,4 +42,15 @@ for _ in range(60):
     if 'ring late' in log(): break
     time.sleep(.3)
 sh('input tap 30 1200'); time.sleep(5); print(log()); vib()
+print('== backup save and import')
+def find(name):
+    for _ in range(25):
+        for n in nodes():
+            if n.get('text') == name:
+                a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds')))
+                if d - b > 40 and 200 < (b + d) // 2 < 2250: sh(f'input tap {(a+c)//2} {(b+d)//2}'); return True
+        sh('input swipe 30 1900 30 700 250'); time.sleep(1)
+    return False
+print('download', find('Download backup')); time.sleep(3); shot('7_backup'); print(sh('ls -l /sdcard/Download; head -c 200 /sdcard/Download/*'))
+print('import', find('Import from file')); time.sleep(4); shot('8_import'); print('focus', sh('dumpsys window | grep mCurrentFocus')); print('picked', tap(lambda t: 'workout-backup' in t, 4)); time.sleep(4); shot('9_imported')
 print('== crashes'); print(sh('logcat -d -b crash')[-3000:])
