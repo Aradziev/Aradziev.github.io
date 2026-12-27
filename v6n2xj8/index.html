@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0d0f0f;--ink:#f1f4f1;--soft:#b3bbb6;--line:#2a302d;--green:#2a9d63;--blue:#3b7be0;--gold:#d3ab5c}
+:root{color-scheme:dark;--bg:#0d0f0f;--ink:#f1f4f1;--soft:#b3bbb6;--line:#2a302d;--green:#2a9d63;--blue:#3b7be0;--black:#060707}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
 .w{max-width:1180px;margin-inline:auto;padding-inline:max(16px,4vw)}
@@ -24,7 +24,7 @@ h2{font-size:28px;line-height:1.1;font-weight:600;margin:44px 0 4px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;padding:24px 0;border-top:1px solid var(--line)}
 .row h3{margin:0;font-size:21px;line-height:1.25;font-weight:600}
 .row h3 i{display:inline-block;width:15px;height:15px;border-radius:50%;margin-right:10px;vertical-align:-1px;box-shadow:inset 0 0 0 1px #ffffff40}
-.green i,.green .p{background:var(--green)}.blue i,.blue .p{background:var(--blue)}.two i{background:linear-gradient(90deg,var(--blue) 50%,var(--gold) 50%)}.two .p{background:linear-gradient(var(--blue) 65%,var(--gold) 65%)}
+.green i,.green .p{background:var(--green)}.blue i,.blue .p{background:var(--blue)}.row.black h3 i{background:var(--black);box-shadow:inset 0 0 0 1.5px #aab3ae}.black .p{background:var(--black);box-shadow:inset 0 0 0 1px #8d9892}
 .pr{font-size:30px;line-height:1;font-weight:600;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pr small{display:block;font-size:15px;font-weight:400;color:var(--soft);margin-top:6px}
 .d{margin:2px 0 0;color:var(--soft);max-width:68ch}.warn{margin:6px 0 0;color:#ffc2ac;font-weight:500;max-width:68ch}
@@ -34,7 +34,10 @@ h2{font-size:28px;line-height:1.1;font-weight:600;margin:44px 0 4px}
 .f{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 20px;color:var(--soft);font-size:15px}
 .go{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-size:17px;font-weight:500;text-underline-offset:4px}
 #key{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;color:var(--soft);margin:14px 0 22px}#key span::before{content:"";display:inline-block;width:18px;height:12px;margin-right:8px;background:var(--c);vertical-align:-1px}#key .l::before{width:2px;height:18px;vertical-align:-4px;background:#fff}
-#ref{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:0 40px;margin:12px 0 0}#ref div{border-top:1px solid var(--line);padding:18px 0}#ref dt{color:var(--soft)}#ref dd{margin:0;font-size:28px;font-weight:600;line-height:1.2}
+.tabs{display:flex;gap:28px;border-bottom:1px solid var(--line);margin-top:8px}
+.tabs button{font:inherit;font-size:20px;font-weight:500;color:var(--soft);background:none;border:0;border-bottom:3px solid transparent;padding:12px 0;min-height:48px;margin-bottom:-1px;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}.tabs button:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:4px}
+.lead{margin:20px 0 14px;max-width:64ch;color:#d5dbd7}.sold{padding:18px 0}
 footer{color:var(--soft);font-size:15px;padding-block:32px 56px}
 @media(max-width:600px){.pr{font-size:25px}.row{column-gap:14px}.row h3{font-size:19px}#hero{min-height:560px}}
 </style>
@@ -43,7 +46,9 @@ footer{color:var(--soft);font-size:15px;padding-block:32px 56px}
 <div id="shut" class="w" hidden><a class="home" href="../">← Home</a><h1>Locked</h1><p>Open this page from the Private section of the homepage.</p></div>
 <div id="page" hidden>
 <header id="hero"><div class="w"><a class="home" id="home" href="../">← Home</a><h1 id="t"></h1><p id="sub"></p></div></header>
-<main class="w"><div id="key"></div><div id="s"></div><h2 id="rt"></h2><dl id="ref"></dl></main>
+<main class="w"><div class="tabs" role="tablist" aria-label="Lists"><button role="tab" id="ta" aria-controls="pa" aria-selected="true">For sale</button><button role="tab" id="tb" aria-controls="pb" aria-selected="false" tabindex="-1">Sold</button></div>
+<section id="pa" role="tabpanel" aria-labelledby="ta"><div id="key"></div><div id="s"></div></section>
+<section id="pb" role="tabpanel" aria-labelledby="tb" hidden><p class="lead" id="sl"></p><div id="d"></div></section></main>
 <footer class="w" id="foot"></footer>
 </div>
 <script src="../lock.js?v=1"></script>
@@ -57,17 +62,17 @@ function draw(d,pic){
   const m=matchMedia('(max-aspect-ratio:1/1),(max-width:760px)'),bg=()=>{$('hero').style.backgroundImage=`url(${m.matches?pic.tall:pic.wide})`};bg();m.onchange=bg;
   for(const [c,x] of [['var(--green)','Price, in the item\'s color'],['#7c8781','Shipping and import fees']]){const s=el('span','',x);s.style.setProperty('--c',c);$('key').append(s)}
   $('key').append(el('span','l',`Your ${usd(d.limit)} limit`));
-  for(const s of d.sections){
-    $('s').append(el('h2','',s.title));if(s.note)$('s').append(el('p','note',s.note));
-    for(const i of s.items){
-      const r=el('article','row '+i.color),a=el('div'),h=el('h3');h.append(el('i'),i.name);a.append(h,el('p','d',i.about));if(i.warn)a.append(el('p','warn',i.warn));
-      const p=el('div','pr',usd(i.price));p.append(el('small','',i.kind));
-      const b=el('div','bar'),q=el('b','p'),u=el('u');q.style.width=pc(i.price);u.style.left=pc(d.limit);
-      if(i.extra){const x=el('b','x');x.style.width=pc(i.price+i.extra);b.append(x)}b.append(q,u);b.setAttribute('role','img');b.setAttribute('aria-label',i.total);
-      const f=el('div','f'),g=el('a','go','Open on '+i.site);g.href=/^https:\/\//.test(i.url)?i.url:'#';g.target='_blank';g.rel='noopener noreferrer';
-      f.append(el('span','',i.total+(i.ends?' · '+left(i.ends):'')+' · Checked '+i.checked),g);r.append(a,p,b,f);$('s').append(r)}
-  }
-  $('rt').textContent=d.refTitle;for(const [k,v] of d.refs){const x=el('div');x.append(el('dd','',v),el('dt','',k));$('ref').append(x)}
+  const row=(i,sold)=>{
+    const r=el('article',(sold?'row sold ':'row ')+i.color),a=el('div'),h=el('h3');h.append(el('i'),i.name);a.append(h,el('p','d',i.about));if(i.warn)a.append(el('p','warn',i.warn));
+    const p=el('div','pr',usd(i.price+(i.extra||0)));p.append(el('small','',i.plus||'delivered'));r.append(a,p);
+    if(!sold){const b=el('div','bar'),q=el('b','p'),u=el('u');q.style.width=pc(i.price);u.style.left=pc(d.limit);
+      if(i.extra){const x=el('b','x');x.style.width=pc(i.price+i.extra);b.append(x)}b.append(q,u);b.setAttribute('role','img');b.setAttribute('aria-label',i.total);r.append(b)}
+    const f=el('div','f'),g=el('a','go','Open on '+i.site);g.href=/^https:\/\//.test(i.url)?i.url:'#';g.target='_blank';g.rel='noopener noreferrer';
+    f.append(el('span','',[i.total,i.kind,i.ends&&left(i.ends),sold?'Sold '+i.when:'Checked '+i.checked].filter(Boolean).join(' · ')),g);r.append(f);return r};
+  for(const s of d.sections){if(s.title)$('s').append(el('h2','',s.title));if(s.note)$('s').append(el('p','note',s.note));for(const i of s.items)$('s').append(row(i))}
+  $('sl').textContent=d.sold.sub;for(const i of d.sold.items)$('d').append(row(i,1));
+  const T=[$('ta'),$('tb')],P=[$('pa'),$('pb')],pick=n=>T.forEach((t,k)=>{t.setAttribute('aria-selected',k===n);t.tabIndex=k===n?0:-1;P[k].hidden=k!==n});
+  T.forEach((t,k)=>{t.onclick=()=>pick(k);t.onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){pick(1-k);T[1-k].focus()}}});
   $('page').hidden=false;
 }
 (async()=>{
