@@ -5,6 +5,7 @@
 //   node tools/sealed.mjs page <folder> <page.html>     replaces the page itself
 //   node tools/sealed.mjs data <folder> <data.json>     replaces the words (what the page shows: see draw() in the page)
 //   node tools/sealed.mjs pics <folder> <wide.webp> <tall.webp>
+//   SEAL_KEY=<key> node tools/sealed.mjs open <folder>    prints the words again (a page's own key is only in its card; <folder>/p has another key)
 import fs from 'node:fs'; import path from 'node:path'; import {webcrypto as C} from 'node:crypto'; import {createRequire} from 'node:module';
 const Lock = createRequire(import.meta.url)('../lock.js'), [cmd, dir, a, b] = process.argv.slice(2), at = f => path.join(dir, f);
 const BOOT = `(async()=>{
@@ -29,4 +30,5 @@ if (cmd === 'new') {
 } else if (cmd === 'page') page(a);
 else if (cmd === 'data') await put('d.txt', JSON.parse(fs.readFileSync(a, 'utf8')));
 else if (cmd === 'pics') { const u = f => 'data:image/webp;base64,' + fs.readFileSync(f).toString('base64'); await put('i.txt', {wide: u(a), tall: u(b)}); }
+else if (cmd === 'open') { const K = await C.subtle.importKey('pkcs8', Buffer.from(process.env.SEAL_KEY || '', 'base64url'), {name: 'ECDH', namedCurve: 'P-256'}, false, ['deriveKey']); console.log(JSON.stringify(JSON.parse(await Lock.unseal(K, fs.readFileSync(at('d.txt'), 'utf8').trim())), null, 1)); }
 else { console.error('see the top of this file'); process.exit(1); }
