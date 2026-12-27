@@ -357,7 +357,46 @@ let dur=store.get('bench-rest',150), endAt=savedT?.endAt||null, ac=null, beeped=
 let lastSavedT='';
 function saveTimer(){const s=JSON.stringify({endAt});if(s!==lastSavedT){lastSavedT=s;store.set('bench-timer',{endAt})}}
 function fmt(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-function beep(){try{navigator.vibrate?.([300,120,300,120,300]);if(!ac)return;[0,.35,.7].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.setValueAtTime(.3,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+.25);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.3)})}catch{}}
+/* Rest-over alarm: 4.8 s of long two-note rings with a matching buzz; any tap stops it.
+   Played as an audio clip under 5 s on purpose: Chrome on Android then asks other apps to lower their music while it
+   plays (5 s or longer would pause it). If the clip is blocked, the same sound goes through Web Audio. */
+const RING_S=.8,RINGS=6,RATE=22050;
+let clip=null,ringSrc=null,ringing=0,ringRun=0;
+function ringPcm(){
+  const n=Math.round(RING_S*RINGS*RATE),a=new Float32Array(n);
+  for(let i=0;i<n;i++){
+    const t=(i/RATE)%RING_S; if(t>=.56)continue;
+    const u=t%.28,f=t<.28?1760:2349,env=Math.min(1,u/.008,(.28-u)/.02),w=2*Math.PI*f*u;
+    a[i]=.9*env*Math.tanh(2.2*(Math.sin(w)+.35*Math.sin(2*w)));
+  }
+  return a;
+}
+function ringClip(){
+  if(clip)return clip;
+  const a=ringPcm(),v=new DataView(new ArrayBuffer(44+a.length*2)),str=(o,x)=>[...x].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  str(0,'RIFF');v.setUint32(4,36+a.length*2,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,RATE,true);v.setUint32(28,RATE*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,a.length*2,true);
+  a.forEach((x,i)=>v.setInt16(44+i*2,x*32767,true));
+  return clip=new Audio(URL.createObjectURL(new Blob([v],{type:'audio/wav'})));
+}
+function ringFallback(){
+  if(!ac)return; ac.resume?.();
+  const a=ringPcm(),b=ac.createBuffer(1,a.length,RATE);b.copyToChannel(a,0);
+  ringSrc=ac.createBufferSource();ringSrc.buffer=b;ringSrc.connect(ac.destination);ringSrc.start();
+}
+function beep(){
+  const run=ringing=++ringRun;
+  try{navigator.vibrate?.(Array(RINGS).fill([560,240]).flat().slice(0,-1))}catch{}
+  const fall=()=>{if(run===ringing)try{ringFallback()}catch{}};
+  try{const c=ringClip();c.currentTime=0;c.play().catch(fall)}catch{fall()}
+  setTimeout(()=>{if(run===ringing)ringing=0},RING_S*RINGS*1000+300);
+}
+function stopBeep(){
+  if(!ringing)return; ringing=0;
+  try{navigator.vibrate?.(0)}catch{}
+  clip?.pause(); try{ringSrc?.stop()}catch{} ringSrc=null;
+}
+document.addEventListener('pointerdown',stopBeep,{capture:true});
 const OVER_MAX=600; // forgotten timer stops itself 10 minutes after rest is over
 function drawTimer(){
   if(endAt&&Date.now()-endAt>=OVER_MAX*1000)endAt=null;
