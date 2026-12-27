@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Private files</title>
+<style>
+:root{color-scheme:dark;--bg:#171412;--panel:#221d19;--line:#3b322b;--ink:#f4ece2;--soft:#bfb0a1;--gold:#e0b45c}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;padding:max(20px,env(safe-area-inset-top)) max(16px,5vw) 60px}
+main{max-width:1060px;margin:0 auto}
+a{color:var(--gold)}.home{display:inline-block;padding:8px 0;text-decoration:none;font-size:15px}
+h1{font:400 clamp(34px,6vw,52px)/1.05 Georgia,serif;margin:10px 0 8px}h2{font:400 26px/1.15 Georgia,serif;margin:44px 0 6px}
+p{margin:0;color:var(--soft);max-width:68ch}.warn{border-left:3px solid var(--gold);padding:2px 0 2px 12px;margin-top:8px;color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-top:16px}
+.f{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.f img{width:100%;height:190px;object-fit:contain;background:#2c2621;display:block;cursor:zoom-in}
+.f div{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}.f b{font-size:17px;overflow-wrap:anywhere}.f p{font-size:15px;flex:1}
+button{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:10px;border:0;background:var(--gold);color:#221a0c;cursor:pointer;padding:0 16px;margin-top:6px}
+button:disabled{opacity:.7;cursor:progress}button:focus-visible,a:focus-visible,img:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#big{position:fixed;inset:0;background:rgba(10,8,7,.94);display:grid;place-items:center;padding:14px;cursor:zoom-out}#big img{max-width:100%;max-height:96vh;object-fit:contain}
+</style>
+</head>
+<body>
+<main>
+<a class="home" href="../">&larr; Home</a>
+<div id="shut"><h1>Locked</h1><p>Open this page from the Private section of the homepage.</p></div>
+<div id="open" hidden><h1 id="t"></h1><p id="in"></p><div id="s"></div></div>
+</main>
+<div id="big" hidden><img alt=""></div>
+<script>
+const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const mb=n=>n<1e6?Math.max(1,Math.round(n/1e3))+' KB':(n/1e6).toFixed(n<1e7?1:0)+' MB';
+let K;const get=async f=>{const r=await fetch(f);if(!r.ok)throw new Error('Could not download it. Check your connection and try again.');const b=new Uint8Array(await r.arrayBuffer());return crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},K,b.subarray(12))};
+const type=n=>({png:'image/png',webp:'image/webp',jpg:'image/jpeg'})[n.split('.').pop().toLowerCase()]||'application/octet-stream';
+(async()=>{
+  /* the key arrives after the # from the unlocked homepage: it is never sent to a server, and it leaves the address bar at once */
+  let k=(location.hash.match(/^#k=([\w-]{43})$/)||[])[1];try{if(k)sessionStorage.setItem('vk'+location.pathname,k);else k=sessionStorage.getItem('vk'+location.pathname)}catch(_){}
+  if(location.hash)history.replaceState(null,'',location.pathname);if(!k)return;
+  try{K=await crypto.subtle.importKey('raw',Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
+    const p=JSON.parse(new TextDecoder().decode(await get('m.bin?'+Date.now())));
+    $('t').textContent=document.title=p.title;$('in').textContent=p.intro||'';
+    for(const s of p.sections){const w=el('section');w.append(el('h2',s.title));if(s.text)w.append(el('p',s.text));if(s.note)w.append(el('p',s.note,'warn'));const g=el('div',null,'grid');
+      for(const f of s.files){const c=el('div',null,'f'),d=el('div'),b=el('button','Download · '+mb(f.size));
+        if(f.thumb){const i=el('img');i.src=f.thumb;i.alt=f.name;i.tabIndex=0;const full=async()=>{const im=$('big').firstChild;im.src=f.thumb;im.alt=f.name;$('big').hidden=false;if(/\.(png|webp|jpe?g)$/i.test(f.name))try{im.src=URL.createObjectURL(new Blob([await get(f.id)],{type:type(f.name)}))}catch(_){}};i.onclick=full;i.onkeydown=e=>{if(e.key==='Enter')full()};c.append(i)}
+        b.onclick=async()=>{const t=b.textContent;b.disabled=true;b.textContent='Unlocking…';try{const a=el('a');a.href=URL.createObjectURL(new Blob([await get(f.id)],{type:type(f.name)}));a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);b.textContent=t}catch(e){b.textContent=e.message||'That did not work. Try again.'}b.disabled=false};
+        d.append(el('b',f.name),el('p',f.about||''),b);c.append(d);g.append(c)}
+      w.append(g);$('s').append(w)}
+    if(p.links){const w=el('section');w.append(el('h2','Guides'));for(const l of p.links){const q=el('p'),a=el('a',l.name);a.href=l.url;a.rel='noreferrer';q.append(a,' '+l.about);q.style.marginTop='10px';w.append(q)}$('s').append(w)}
+    $('shut').hidden=true;$('open').hidden=false}catch(e){try{sessionStorage.removeItem('vk'+location.pathname)}catch(_){}$('shut').lastChild.textContent='This page did not open. Go back to the homepage and open it from the Private section again.'}
+})();
+$('big').onclick=()=>{$('big').hidden=true};addEventListener('keydown',e=>{if(e.key==='Escape')$('big').hidden=true});
+</script>
+</body>
+</html>
