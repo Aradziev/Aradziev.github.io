@@ -222,6 +222,8 @@ input.tdisp{-webkit-background-clip:border-box;background:transparent;color:var(
     <label class="chk"><input type="checkbox" id="auto"> Start rest automatically when I add a set</label>
     <label class="chk" id="pushRow" hidden><input type="checkbox" id="pushOn"> Alert me when rest is over, even with the screen off</label>
     <p class="sub" id="pushMsg" hidden style="margin:-6px 0 0 30px;font-size:13px"></p>
+    <div class="optrow" id="testRow" hidden><span>Alert outside the app</span><div class="seg"><button type="button" id="pushTest">Test</button></div></div>
+    <p class="sub" id="testMsg" role="status" hidden style="margin:0;font-size:13px;text-transform:none;letter-spacing:0"></p>
     <label class="chk" id="wakeRow" hidden><input type="checkbox" id="wake"> Keep screen on while the app is open</label>
     <div class="optrow"><span>Weight buttons step by</span><div class="seg" id="stepSeg" role="group" aria-label="Weight step"><button type="button" data-step="5">5 lb</button><button type="button" data-step="2.5">2.5 lb</button></div></div>
   </section>
@@ -357,17 +359,16 @@ let dur=store.get('bench-rest',150), endAt=savedT?.endAt||null, ac=null, beeped=
 let lastSavedT='';
 function saveTimer(){const s=JSON.stringify({endAt});if(s!==lastSavedT){lastSavedT=s;store.set('bench-timer',{endAt})}}
 function fmt(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-/* Rest-over alarm: 4.8 s of long two-note rings with a matching buzz; any tap stops it.
+/* Rest-over alarm: the original three beeps, looped three times (3.9 s), with a matching buzz; any tap stops it.
    Played as an audio clip under 5 s on purpose: Chrome on Android then asks other apps to lower their music while it
    plays (5 s or longer would pause it). If the clip is blocked, the same sound goes through Web Audio. */
-const RING_S=.8,RINGS=6,RATE=22050;
-let clip=null,ringSrc=null,ringing=0,ringRun=0;
+const RING_S=1.3,RINGS=3,RATE=22050;
+let clip=null,ringSrc=null,ringing=0,ringRun=0,bgSrc=null;
 function ringPcm(){
   const n=Math.round(RING_S*RINGS*RATE),a=new Float32Array(n);
   for(let i=0;i<n;i++){
-    const t=(i/RATE)%RING_S; if(t>=.56)continue;
-    const u=t%.28,f=t<.28?1760:2349,env=Math.min(1,u/.008,(.28-u)/.02),w=2*Math.PI*f*u;
-    a[i]=.9*env*Math.tanh(2.2*(Math.sin(w)+.35*Math.sin(2*w)));
+    const t=(i/RATE)%RING_S,u=t%.35; if(t>=1.05||u>=.3)continue;
+    a[i]=.3*Math.pow(.001/.3,Math.min(1,u/.25))*Math.sin(2*Math.PI*880*u); // 880 Hz, fading out over a quarter second
   }
   return a;
 }
@@ -379,14 +380,23 @@ function ringClip(){
   a.forEach((x,i)=>v.setInt16(44+i*2,x*32767,true));
   return clip=new Audio(URL.createObjectURL(new Blob([v],{type:'audio/wav'})));
 }
-function ringFallback(){
-  if(!ac)return; ac.resume?.();
-  const a=ringPcm(),b=ac.createBuffer(1,a.length,RATE);b.copyToChannel(a,0);
-  ringSrc=ac.createBufferSource();ringSrc.buffer=b;ringSrc.connect(ac.destination);ringSrc.start();
+/* Plays the ring through Web Audio, `wait` seconds from now. */
+function ringNode(wait){
+  const a=ringPcm(),b=ac.createBuffer(1,a.length,RATE),n=ac.createBufferSource();
+  b.copyToChannel(a,0);n.buffer=b;n.connect(ac.destination);n.start(ac.currentTime+wait);
+  return n;
 }
+function ringFallback(){if(!ac)return;ac.resume?.();ringSrc=ringNode(0)}
+/* Leaving the app mid-rest: page timers stall in the background, so hand the ring to the audio clock in advance.
+   Best effort (Android may still freeze the app); the push notification is the main alert there. */
+function bgRing(on){
+  try{bgSrc?.stop()}catch{} bgSrc=null;
+  if(on&&ac&&endAt&&endAt>Date.now()&&!beeped)try{bgSrc=ringNode((endAt-Date.now())/1000)}catch{}
+}
+document.addEventListener('visibilitychange',()=>bgRing(document.hidden));
 function beep(){
   const run=ringing=++ringRun;
-  try{navigator.vibrate?.(Array(RINGS).fill([560,240]).flat().slice(0,-1))}catch{}
+  try{navigator.vibrate?.(Array(RINGS).fill([300,120,300,120,300,160]).flat().slice(0,-1))}catch{}
   const fall=()=>{if(run===ringing)try{ringFallback()}catch{}};
   try{const c=ringClip();c.currentTime=0;c.play().catch(fall)}catch{fall()}
   setTimeout(()=>{if(run===ringing)ringing=0},RING_S*RINGS*1000+300);
@@ -408,7 +418,8 @@ function drawTimer(){
   $('tsub').textContent=endAt?(rem<=0?'Rest over — lift!':'Resting'):'Ready';
   $('tgo').textContent=endAt?'Reset':'Start';
   $('tgo').classList.toggle('pri',!endAt);
-  if(endAt&&rem<=0&&!beeped){beeped=true;beep()}
+  // Only ring at the moment rest ends with the app on screen; coming back later just shows how far over you are.
+  if(endAt&&rem<=0&&!beeped){beeped=true;if(!document.hidden&&rem>-1.5)beep()}
   pushSync();
   document.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.preset===dur)));
 }
@@ -695,7 +706,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 /* ---------- screen-off rest alerts (Cloudflare backend sends a push when rest ends) ---------- */
 const API='https://aradziev-api.aradziev.workers.dev';
 const pushOK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol==='https:';
-var pushSub=null,pushSent=null,pushT=null,pushErr=false; // var: drawTimer runs before this line
+var pushSub=null,pushSent=null,pushT=null,pushErr=false,pushJob=null; // var: drawTimer runs before this line
 const pushMsg=t=>{$('pushMsg').textContent=t||'';$('pushMsg').hidden=!t};
 const b64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'='.repeat((4-s.length%4)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
 async function getSub(create){
@@ -708,7 +719,7 @@ async function getSub(create){
   return sub;
 }
 async function pushPost(path,body){
-  const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true});
   if(!r.ok)throw new Error(r.status);
 }
 /* Called on every timer redraw; only talks to the server when the end time changes. */
@@ -716,13 +727,18 @@ function pushSync(){
   if(!pushSub)return;
   const want=endAt&&endAt>Date.now()?endAt:null;
   if(want===pushSent)return;
+  // Rest simply ran out: the alert is about to fire (or just did), so don't cancel it.
+  if(!want&&endAt&&endAt===pushSent)return;
   pushSent=want;clearTimeout(pushT);
-  pushT=setTimeout(()=>{
+  pushJob=()=>{
+    clearTimeout(pushT);pushJob=null;
     const body={subscription:pushSub.toJSON()};
     (want?pushPost('/push/timer',{...body,seconds:Math.max(1,(want-Date.now())/1000)}):pushPost('/push/cancel',body))
       .then(()=>{if(pushErr){pushErr=false;pushMsg('')}}).catch(()=>{pushSent=undefined;pushErr=true;pushMsg(navigator.onLine?'Screen-off alert couldn\'t be set. The in-app beep still works.':'Offline: screen-off alert not set. The in-app beep still works.')});
-  },400);
+  };
+  pushT=setTimeout(pushJob,400);
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pushJob?.()}); // leaving right after Start: send now
 async function pushInit(){
   if(!pushOK)return;
   $('pushRow').hidden=false;
@@ -751,6 +767,16 @@ $('pushOn').onchange=async()=>{
     const sub=pushSub;pushSub=null;pushSent=null;pushMsg('');
     if(sub){pushPost('/push/cancel',{subscription:sub.toJSON()}).catch(()=>{});sub.unsubscribe().catch(()=>{})}
   }
+};
+/* Options: Test sends a real alert in 8 s. */
+$('testRow').hidden=!pushOK;
+$('pushTest').onclick=async()=>{
+  const say=t=>{$('testMsg').textContent=t;$('testMsg').hidden=false};
+  if(endAt&&endAt>Date.now())return say('Finish or reset the current rest first.');
+  if(!pushSub)return say(Notification.permission==='denied'?'Notifications are blocked for this app in your phone\'s settings.':'Turn on "Alert me when rest is over" first.');
+  say('Setting it…');
+  try{await pushPost('/push/timer',{subscription:pushSub.toJSON(),seconds:8});say('Set. Switch to another app or lock the phone now. The alert comes in 8 seconds.')}
+  catch{say('The alert server couldn\'t be reached. Check your connection.')}
 };
 pushInit();
 
