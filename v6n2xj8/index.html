@@ -16,9 +16,13 @@ a{color:inherit}a:focus-visible{outline:3px solid #fff;outline-offset:3px;border
 #hero{position:relative;min-height:clamp(440px,62vh,680px);background:#0d0f0f center/cover;display:flex;flex-direction:column}
 #hero::after{content:"";position:absolute;inset:auto 0 0;height:90px;background:linear-gradient(transparent,var(--bg))}
 #hero .w{width:100%;padding-block:20px;position:relative;z-index:1}
+/* dark pool behind the words, so they read wherever the photo's bright parts land (the column is centered on ultrawides) */
+#hero{overflow:hidden}#hero .w>*{position:relative}
+#hero .w::before{content:"";position:absolute;left:-260px;top:-160px;width:min(1060px,calc(100% + 520px));bottom:-150px;background:radial-gradient(closest-side,#0a0c0cf0 0,#0a0c0ce8 52%,#0a0c0c99 74%,#0a0c0c00);pointer-events:none}
+#hero h1,#sub{text-shadow:0 1px 3px #000c,0 0 14px #000a}
 .home{display:inline-block;padding:10px 0;text-decoration:none;color:var(--soft);font-size:16px}
 h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:600;margin:6px 0 10px;max-width:9em;text-wrap:balance}
-#sub{margin:0;color:#d5dbd7;max-width:24em}
+#sub{margin:0;color:#eef2ef;max-width:24em}
 h2{font-size:28px;line-height:1.1;font-weight:600;margin:44px 0 4px}
 .note{color:var(--soft);margin:0 0 10px;max-width:64ch}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;padding:24px 0;border-top:1px solid var(--line)}
