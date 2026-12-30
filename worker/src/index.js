@@ -36,7 +36,22 @@ import { DurableObject } from 'cloudflare:workers';
 import { camCheck, camList } from './cam.js';
 
 const SPOTS = new Set(['carlsbad', 'leucadia', 'solana', 'shores', 'boomer', 'wipeout',
-  'windansea', 'oceanbeach', 'sunsetcliffs', 'lajolla', 'pointloma', 'moonlight']);
+  'windansea', 'oceanbeach', 'sunsetcliffs', 'lajolla', 'pointloma', 'moonlight',
+  // the Pacific map's other beaches (undertopo.com/pacific)
+  'danapoint', 'woodscove', 'shawsdivers', 'crescentbay', 'reefpoint', 'littlecorona', 'whitepoint', 'terranea',
+  'pelicancove', 'christmastree', 'flatrock', 'malagacove', 'vetspark', 'escondido', 'pointdume', 'westward',
+  'nicholas', 'countyline', 'deercreek', 'silverstrand', 'rincon', 'carpinteria', 'butterfly', 'mesalane',
+  'arroyoburro', 'coaloil', 'refugio', 'tajiguas', 'casino', 'loverscove', 'descanso', 'twoharbors', 'parsons',
+  'littleharbor', 'shellbeachslo', 'spooners', 'leffingwell', 'sansimeon', 'jadecove', 'sanddollar', 'partington',
+  'breakwater', 'mcabee', 'loverspoint', 'coralstreet', 'stillwaterpb', 'carmelriver', 'monastery', 'whalers',
+  'pleasurepoint', 'davenportlanding', 'greyhoundrock', 'pigeonpoint', 'mossbeach', 'shellbeachson', 'fortross',
+  'reefcamp', 'timbercove', 'stillwaterson', 'oceancove', 'gerstle', 'fiskmill', 'anchorbay', 'arenacove', 'albion',
+  'vandamme', 'russiangulch', 'caspar', 'glassbeach', 'lagunapoint', 'sheltercove', 'trinidad', 'crescentcity',
+  'sharkscove', 'threetables', 'waimeaoahu', 'electric', 'makaha', 'hanauma', 'kaimana', 'magicisland', 'makaipier',
+  'honolua', 'mokuleia', 'kapalua', 'napili', 'kahekili', 'blackrock', 'mala', 'olowalu', 'keawakapu', 'ulua',
+  'makena', 'maluaka', 'ahihi', 'laperouse', 'hulopoe', 'kumimi', 'koloa', 'poipu', 'lawai', 'tunnels', 'kee', 'anini',
+  'hideaways', 'lydgate', 'twostep', 'kealakekua', 'hookena', 'kahaluu', 'kailuapier', 'oldairport', 'honokohau',
+  'wawaloli', 'puako', 'waialea', 'hapuna', 'maunakea', 'richardson', 'carlsmith']);
 const MAX_PER_HOUR = 5;          // public submissions per IP per hour
 // Wrong owner codes in a row, per visitor: the 10th locks for 1 minute, the 15th for 5, the 20th for 15, then every 5th for an hour.
 const LOCKS = [[10, 1], [15, 5], [20, 15], [25, 60]], MIN = 60 * 1000, DAY = 24 * 60 * MIN;
