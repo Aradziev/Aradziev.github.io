@@ -9,6 +9,7 @@ One small backend for the site's apps. Free Cloudflare plan covers it.
 | `GET /dive/logs` | anyone | Approved logs, for the daily forecast to read. |
 | `GET /dive/logs/pending` | owner | Review queue. |
 | `POST /dive/logs/<id>/approve` · `/reject` | owner | Review. |
+| `POST /push/review/subscribe` `{subscription}` | owner | Phone alert when someone's log waits for review (at most one per 15 minutes). `/push/review/unsubscribe` stops it. |
 | `GET /push/key` | anyone | Public key the Workout App subscribes with. |
 | `POST /push/timer` `{subscription, seconds}` | app | Rest alert fires on the second, screen off or not. |
 | `POST /push/cancel` `{subscription}` | app | Cancel it. |

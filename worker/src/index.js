@@ -12,6 +12,8 @@
 //   POST /push/cancel               {subscription}
 //   POST /push/dive/subscribe       {subscription, threshold} Dive Forecast good-day alerts
 //   POST /push/dive/unsubscribe     {subscription}
+//   POST /push/review/subscribe     {subscription} owner: an alert when someone's dive log waits for review
+//   POST /push/review/unsubscribe   {subscription}
 //   GET  /tiles/<path>              depth-map tiles from R2 (once R2 is on)
 //   POST /sync/push                 {id, app, data} store an app's encrypted backup
 //   POST /sync/pull                 {id, app} read it back (data is ciphertext; only the phone can decrypt)
@@ -76,7 +78,7 @@ export default {
     try {
       const p = url.pathname.replace(/\/+$/, '') || '/';
       if (p === '/health') return json({ ok: true }, 200, cors);
-      if (p.startsWith('/dive/')) return await dive(req, env, p, cors);
+      if (p.startsWith('/dive/')) return await dive(req, env, p, cors, ctx);
       if (p.startsWith('/push/')) return await push(req, env, p, cors);
       if (p.startsWith('/tiles/')) return await tiles(req, env, p, cors, ctx);
       if (p.startsWith('/sync/')) return await sync(req, env, p, cors);
@@ -90,6 +92,7 @@ export default {
   // Cron: a few tries after the 7 AM forecast; each run sends at most once per forecast.
   async scheduled(event, env, ctx) {
     if (event.cron === '55 * * * *') {
+      ctx.waitUntil(reviewAlert(env).then(m => console.log('review alert:', m)).catch(e => console.log('review alert failed:', e))); // reports that came right after the last alert
       if (env.CAM_UNTIL && laDate(new Date(event.scheduledTime)) > env.CAM_UNTIL) return; // finished
       ctx.waitUntil(camCheck(env, event.scheduledTime).then(m => console.log('cam check:', m)));
       return;
@@ -104,7 +107,7 @@ export default {
 };
 
 // ---------- dive logs ----------
-async function dive(req, env, p, cors) {
+async function dive(req, env, p, cors, ctx) {
   const who = await ownerCheck(req, env);   // {ok} | {ok:false, left} | {locked, wait}
   if (who.locked) return json({ error: 'too many wrong owner codes, try again later', locked: true, wait_s: who.wait }, 429, { ...cors, 'Retry-After': String(who.wait) });
   if (p === '/dive/logs' && req.method === 'POST') {
@@ -138,6 +141,7 @@ async function dive(req, env, p, cors) {
     const res = await env.DB.prepare(`INSERT INTO dive_logs (created_at,date,spot_id,score,vis_low_ft,vis_high_ft,note,name,status,source,ip_hash,reviewed_at,dive_time,surge,water_f,activity)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(now, d.date, d.spot_id, d.score, d.vis_low_ft, d.vis_high_ft, d.note, d.name,
       status, owner ? 'owner' : 'public', ip, owner ? now : null, d.dive_time, d.surge, d.water_f, d.activity).run();
+    if (!owner) ctx.waitUntil(reviewAlert(env).catch(e => console.log('review alert failed:', e)));
     return json({ ok: true, id: res.meta.last_row_id, status }, 200, cors);
   }
   if (p === '/dive/logs' && req.method === 'GET') {
@@ -181,6 +185,22 @@ async function push(req, env, p, cors) {
     const at = await stub.schedule(ep, Date.now() + s * 1000);
     return json({ ok: true, at }, 200, cors);
   }
+  if ((p === '/push/review/subscribe' || p === '/push/review/unsubscribe') && req.method === 'POST') {
+    const b = await body(req);
+    const ep = b.subscription && b.subscription.endpoint;
+    if (!ep || !/^https:\/\//.test(ep)) return json({ error: 'subscription' }, 400, cors);
+    const id = await sha(ep);
+    if (p === '/push/review/unsubscribe') {
+      await env.DB.prepare("DELETE FROM push_subs WHERE id=? AND app='review'").bind(id).run();
+      return json({ ok: true }, 200, cors);
+    }
+    const who = await ownerCheck(req, env);
+    if (who.locked) return json({ error: 'too many wrong owner codes, try again later', locked: true, wait_s: who.wait }, 429, { ...cors, 'Retry-After': String(who.wait) });
+    if (!who.ok) return json({ error: 'owner code required', left: who.left }, 401, cors);
+    await env.DB.prepare('INSERT OR REPLACE INTO push_subs (id,endpoint,app,created_at) VALUES (?,?,?,?)')
+      .bind(id, ep, 'review', new Date().toISOString()).run();
+    return json({ ok: true }, 200, cors);
+  }
   if ((p === '/push/dive/subscribe' || p === '/push/dive/unsubscribe') && req.method === 'POST') {
     const b = await body(req);
     const ep = b.subscription && b.subscription.endpoint;
@@ -196,6 +216,31 @@ async function push(req, env, p, cors) {
     return json({ ok: true, threshold: t }, 200, cors);
   }
   return json({ error: 'not found' }, 404, cors);
+}
+
+// ---------- a dive log waits for review: tell the owner ----------
+// Right after someone sends one, at most once every 15 minutes; the hourly cron picks up those that came in between.
+// Only logs newer than the last alert count, so one left waiting doesn't alert again and again.
+const REVIEW_GAP = 15 * MIN;
+async function reviewAlert(env) {
+  const { results } = await env.DB.prepare("SELECT id,endpoint FROM push_subs WHERE app='review'").all();
+  if (!results.length) return 'nobody to tell';
+  const now = new Date().toISOString();
+  const last = (await env.DB.prepare("SELECT v FROM config WHERE k='review-alerted'").first())?.v || '';
+  const r = await env.DB.prepare("SELECT MAX(created_at) t FROM dive_logs WHERE status='pending' AND created_at>?").bind(last).first();
+  if (!r || !r.t) return 'nothing new';
+  if (last && Date.now() - Date.parse(last) < REVIEW_GAP) return 'just sent one';
+  let sent = 0;
+  for (const s of results) {
+    try {
+      const res = await sendPush(env, s.endpoint, 2 * 24 * 3600); // a phone that is off still gets it later
+      if (res.status === 404 || res.status === 410) await env.DB.prepare('DELETE FROM push_subs WHERE id=?').bind(s.id).run();
+      else if (res.ok) sent++;
+    } catch {}
+  }
+  // noted only when one went out, so a failed send is tried again by the hourly cron
+  if (sent) await env.DB.prepare("INSERT OR REPLACE INTO config (k,v) VALUES ('review-alerted',?)").bind(now).run();
+  return 'sent ' + sent;
 }
 
 // ---------- morning good-day alerts (Dive Forecast) ----------
@@ -298,7 +343,7 @@ export class TodoAlarm extends DurableObject {
 
 // Empty push (no payload, so no message encryption needed); the app's
 // service worker shows "Rest over" when it arrives.
-async function sendPush(env, endpoint) {
+async function sendPush(env, endpoint, ttl = 120) {
   const k = await vapid(env);
   const aud = new URL(endpoint).origin;
   const now = Math.floor(Date.now() / 1000);
@@ -308,7 +353,7 @@ async function sendPush(env, endpoint) {
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(unsigned));
   return fetch(endpoint, {
     method: 'POST',
-    headers: { TTL: '120', Urgency: 'high', Authorization: `vapid t=${unsigned}.${b64u(sig)}, k=${k.pub}`, 'Content-Length': '0' },
+    headers: { TTL: String(ttl), Urgency: 'high', Authorization: `vapid t=${unsigned}.${b64u(sig)}, k=${k.pub}`, 'Content-Length': '0' },
   });
 }
 
