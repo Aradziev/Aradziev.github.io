@@ -145,7 +145,8 @@ async function dive(req, env, p, cors, ctx) {
     return json({ ok: true, id: res.meta.last_row_id, status }, 200, cors);
   }
   if (p === '/dive/logs' && req.method === 'GET') {
-    const { results } = await env.DB.prepare(`SELECT id,date,spot_id,score,vis_low_ft,vis_high_ft,note,source,created_at,dive_time,surge,water_f,activity
+    // anyone can read this list: never the name or the notes (undertopo.com/privacy promises that)
+    const { results } = await env.DB.prepare(`SELECT id,date,spot_id,score,vis_low_ft,vis_high_ft,source,created_at,dive_time,surge,water_f,activity
       FROM dive_logs WHERE status='approved' ORDER BY date DESC, id DESC LIMIT 500`).all();
     return json({ logs: results }, 200, { ...cors, 'Cache-Control': 'max-age=60' });
   }
