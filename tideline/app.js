@@ -542,7 +542,7 @@ function setStation(st) {
   draw(true); loadWeather(st); loadPierTemp(st);
   const sd = st.lat > 32.5 && st.lat < 33.35 && st.lng > -117.45 && st.lng < -117.05;
   $("sdLinks").hidden = !sd;
-  if (sd) $("depthLink").href = `../depth/#13/${st.lat.toFixed(4)}/${st.lng.toFixed(4)}`;
+  if (sd) $("depthLink").href = `https://undertopo.com/pacific/#13/${st.lat.toFixed(4)}/${st.lng.toFixed(4)}`;
 }
 $("fav").addEventListener("click", () => {
   const i = favs.findIndex(f => f.id === station.id);
